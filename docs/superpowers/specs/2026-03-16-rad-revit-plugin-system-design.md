@@ -1,7 +1,9 @@
 # RAD·kit — Modular Revit Plugin System
 
 **Date:** 2026-03-16
-**Status:** Draft
+**Status:** Design record, corrected where it contradicted shipped behaviour. **Last checked against `9335e71` (2026-12-13, TASK-108).**
+Where this spec and a convention disagree, the convention wins: `docs/conventions/` (core-config, versioning,
+module-manifest, command-authoring) describes what ships. Sections marked **Post-v1** describe work not in 1.0.
 **Replaces:** ESA_Tools (monolithic Revit 2024 add-in)
 
 ## Branding
@@ -16,7 +18,7 @@
 
 ## Overview
 
-RAD·kit is a modular, open-source Revit plugin system targeting .NET 8 and Revit 2025+. It provides a core framework that dynamically loads, unloads, and updates independent modules — allowing rapid prototyping, project-specific toolsets, and community contributions without Revit restarts.
+RAD·kit is a modular, open-source Revit plugin system targeting .NET 10 and Revit 2025.5+, 2026.5+ and 2027 (decision-023). It provides a core framework that dynamically loads, unloads, and updates independent modules — allowing rapid prototyping, project-specific toolsets, and community contributions without Revit restarts.
 
 > **Version status (2026-07):** the authoritative build target is `RevitYear` in
 > `Directory.Build.props` — currently Revit **2026** only. V1 ships Revit **2025 + 2026**
@@ -45,13 +47,18 @@ RAD·kit aims to be a PyRevit-style ecosystem for .NET: opinionated about struct
 
 ## Multi-Revit Version Support
 
-Each major Revit version may use a different .NET version (Revit 2025 = .NET 8, Revit 2026 = .NET 9, etc.). RAD·kit handles this at both the core and module level.
+Revit 2025.5, 2026.5 and 2027 all run add-ins on .NET 10, so every RAD·kit project targets `net10.0-windows`
+(decision-023); earlier 2025 and 2026 releases run .NET 8 and are refused at start-up with a message naming the update
+to install ([installation.md](../../installation.md), *Requirements*). The Revit year is a separate axis from the
+framework: one build configuration per year (`Release R25`, `R26`, `R27`) selects the Revit API packages and the
+`REVIT2025`/`REVIT2026`/`REVIT2027` constants.
 
 ### Core Versioning
 
-The RAD·kit core ships separate builds per Revit version, following Nice3point.Revit.Toolkit's pattern:
-- `RadKit.Revit.Core` multi-targets: `<TargetFrameworks>net8.0-windows;net9.0-windows</TargetFrameworks>`
-- Separate `.addin` manifests per Revit version, deployed to `%APPDATA%\Autodesk\Revit\Addins\{year}\`
+The RAD·kit core ships one build per Revit year, from the per-year build configurations (not multi-targeting):
+- `RadKit.Revit.Core` targets `net10.0-windows`; the year comes from the configuration. The Bootstrap alone targets
+  `net8.0-windows` on 2025 and 2026, so a Revit below the .NET 10 floor still loads it and can say why RAD·kit stops.
+- One ApplicationPlugins bundle carries every year's Core ([distribution.md](../../distribution.md))
 - Nice3point provides version-specific NuGet packages that handle Revit API reference differences
 
 ### Module Versioning Strategy
@@ -60,9 +67,14 @@ Two approaches, documented for module developers:
 
 1. **Single-target (recommended for most modules):** Build for one .NET version. Ship separate ZIPs per Revit version with distinct sidecar HUML files. Store file naming: `{id}-{version}-revit{year}.zip`. Simple, predictable, avoids cross-version API issues.
 
-2. **Multi-target (advanced):** Use `<TargetFrameworks>net8.0-windows;net9.0-windows</TargetFrameworks>` in the module csproj. Build produces per-framework output. A packaging MSBuild target (or the Icon Helper CLI extended) creates separate versioned ZIPs automatically.
+2. **Per-year configurations (what the module template does):** one csproj, built once per year with
+   `-c "Release R25"` / `"R26"` / `"R27"`; `<RadKitModule>true</RadKitModule>` supplies the per-year deploy and checks
+   ([module-csproj.md](../../conventions/module-csproj.md)). Multi-targeting is not used: every year is `net10.0-windows`.
 
-### Store Compatibility Filtering
+### Store Compatibility Filtering (Post-v1)
+
+> **Post-v1.** 1.0 has no store dialog; update sources offer only what suits the running year and Core
+> ([update sources model](../../decisions/2026-07-05-update-sources-model.md)).
 
 - Module sidecar HUML files include `min-revit-version` and optional `max-revit-version`
 - The core detects the running Revit version via `application.ControlledApplication.VersionNumber`
@@ -87,7 +99,7 @@ RadKit.Revit/
 ├── RadKit.Revit.sln
 ├── src/
 │   ├── RadKit.Revit.Core/              # Revit Application add-in (the framework)
-│   │   ├── RadKit.Revit.Core.csproj    # net8.0-windows
+│   │   ├── RadKit.Revit.Core.csproj    # net10.0-windows
 │   │   ├── App.cs                    # ExternalApplication entry point
 │   │   ├── Loader/
 │   │   │   ├── ModuleLoader.cs       # Module discovery, loading, state management
@@ -114,7 +126,7 @@ RadKit.Revit/
 │   │       └── CoreConfig.cs         # Core settings (module dir, store URL, developer mode)
 │   │
 │   ├── RadKit.Revit.SDK/               # Shared contract (no Revit API dependency)
-│   │   ├── RadKit.Revit.SDK.csproj     # net8.0-windows, lightweight
+│   │   ├── RadKit.Revit.SDK.csproj     # net10.0-windows, lightweight
 │   │   ├── IRadKitModule.cs            # Module lifecycle interface
 │   │   ├── IRadKitLogger.cs            # Logging interface for modules
 │   │   ├── IRadKitServiceProvider.cs   # Service locator for module initialisation
@@ -132,7 +144,7 @@ RadKit.Revit/
 │
 ├── tools/
 │   └── RadKit.Revit.IconHelper/        # CLI: Material Symbols → PNG generation
-│       ├── RadKit.Revit.IconHelper.csproj  # net8.0 console app
+│       ├── RadKit.Revit.IconHelper.csproj  # net10.0 console app
 │       └── Program.cs
 │
 └── docs/
@@ -292,11 +304,17 @@ ribbon::
 ### Loading Flow (Revit Startup)
 
 1. `App.OnStartup()` initialises `ModuleLoader`
-2. `ModuleLoader` scans `%APPDATA%/RadKit/Revit/2025/Modules/` for subdirectories containing `module.huml`,
+2. `ModuleLoader` scans the `modules-directory` (default `%APPDATA%\RadKit\Revit\{year}\Modules`, the token
+   expanded to the running year, which comes from `ControlledApplication.VersionNumber` and is passed through the
+   `ModuleLoader` constructor) for subdirectories containing `module.huml`,
    skipping an update's transient `.radkit-*` folders
 3. For each discovered module:
    a. Deserialise `module.huml` → `ModuleManifest`
-   b. Validate `min-core-version` and `min-revit-version`/`max-revit-version` compatibility
+   b. `Validate()` (manifest shape), then `ModuleCompatibilityGate`: `min-revit-version`/`max-revit-version`,
+      `min-core-version` (a malformed value is a load error, not ignored), the assembly's compiled RevitAPI major
+      against the running year, and its `RadKit.Revit.SDK` reference against Core's. A module that fails any gate is
+      set to `Error` with a message naming both values; it is never loaded
+      ([versioning.md](../../conventions/versioning.md), *Module manifests*)
    c. Create `ModuleLoadContext` (inherits `AssemblyLoadContext`, `isCollectible: true`)
    d. Shadow-copy the module directory to a temp location (unlocks original files for updates)
    e. Load the module assembly from the shadow copy into its isolated ALC
@@ -367,6 +385,9 @@ Shadow copies are stored in `%TEMP%/RadKit/ShadowCopy/{year}/{pid}/{moduleId}-{t
 ## Icon System
 
 ### Build-Time Generation
+
+> **As shipped:** no build step runs the Icon Helper. Icons are PNGs committed with the module, made by hand with the
+> CLI below; the build copies them.
 
 Icons are generated at build time, not at runtime. This keeps the core simple and predictable.
 
@@ -478,6 +499,10 @@ The logger implementation auto-tags entries with:
 
 ## Module Store & Updater
 
+> **Superseded for 1.0** by the [update sources model](../../decisions/2026-07-05-update-sources-model.md): configured
+> path and GitHub sources, Update Modules, Install from file and Available modules. The store dialog and the
+> decentralised registry below are **Post-v1**.
+
 ### Decentralised Registry
 
 No central manifest file. Each module version exists as a HUML + ZIP pair in the module store:
@@ -525,6 +550,9 @@ release-notes: "Fixed sync issue with merged cells; Added support for multi-shee
 
 ### Update Flow
 
+> **Superseded** by the update sources model: updates are staged and applied at the next start (or in session when
+> the module unloads), with rollback; see the [update sources model](../../decisions/2026-07-05-update-sources-model.md).
+
 1. User selects changes and clicks "Apply"
 2. **Install:** Download ZIP → extract to modules directory → load module
 3. **Update:** Unload module → download new ZIP → replace files → reload module
@@ -566,19 +594,23 @@ The core's `ResourceLinkHandler` intercepts button clicks for resource-link butt
 
 ## Core Configuration
 
+> **Superseded** by [core-config.md](../../conventions/core-config.md), the schema that ships (the `{year}` token,
+> `sources`, the update policy, the machine-wide file). The sample below is that file's start.
+
 The core reads its own config from `%APPDATA%\RadKit\Revit\config.huml` (shared across Revit versions):
 
 ```
 %HUML v0.2.0
 # RAD·kit Core Configuration
-modules-directory: "%APPDATA%\\RadKit\\Revit\\Modules"
+modules-directory: "%APPDATA%\\RadKit\\Revit\\{year}\\Modules"
 developer-mode: false
 log-buffer-size: 1000
 log-to-file: true
 log-directory: "%APPDATA%\\RadKit\\Revit\\Logs"
 ```
 
-All paths use Windows conventions (`%APPDATA%`, backslashes). Environment variables are expanded at runtime. The modules directory is versioned per Revit version to avoid loading assemblies built for incompatible Revit API versions.
+All paths use Windows conventions (`%APPDATA%`, backslashes). Environment variables and the `{year}` token are expanded
+at runtime, so each Revit year scans its own modules directory and never loads assemblies built for another year's API.
 
 ---
 
@@ -605,7 +637,12 @@ All paths use Windows conventions (`%APPDATA%`, backslashes). Environment variab
 - Modules in `Error` state appear in the store dialog with an error badge. Users can attempt to reinstall or remove them.
 
 ### Command Execution Errors
-- Commands that throw unhandled exceptions are caught by the core's command wrapper. The exception is logged with module/command context and shown to the user via `TaskDialog` (Revit's standard error dialog).
+- Commands that throw unhandled exceptions are caught by the core's command proxy (`RadKitCommandProxy`) and logged
+  with module and command context. Two paths:
+  - A command derived from `RadKitCommandBase` writes a traceback to its block in the Output window, and Revit's
+    failure message says "Command failed — see the Output window for details."
+  - A plain `IExternalCommand`, or a failure before the command is created (no registered command, an inactive
+    module), returns `Result.Failed` with a message that Revit shows in its own failure dialog.
 - The module remains active — one command failure does not disable the module.
 
 ### Unload Errors
@@ -613,7 +650,10 @@ All paths use Windows conventions (`%APPDATA%`, backslashes). Environment variab
 - If the ALC fails to unload (stuck references), the module is marked `Error` with a "restart required" message (see ALC Unload Reliability section).
 
 ### Core Version Incompatibility
-- If a module's `min-core-version` exceeds the installed core version, the module is skipped with a log warning: "Module X requires core ≥1.2.0, installed core is 1.1.0". It appears in the store as "incompatible" with a prompt to update the core.
+- If a module's `min-core-version` exceeds the installed core version (or is malformed), the module is set to
+  `Error` with a message naming both versions; Module Management shows it. The same holds for every gate in the
+  loading flow above (Revit year bounds, RevitAPI major, SDK reference). An update source does not offer a module
+  version that needs a newer Core until that Core is installed.
 
 ---
 
@@ -646,14 +686,14 @@ This works across ALC boundaries because WPF resources are resolved at runtime v
 
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
-| Target framework | net8.0-windows | Revit 2025+ requirement |
-| Min Revit version | 2025 | .NET 8 + AssemblyLoadContext isolation |
+| Target framework | net10.0-windows (the Bootstrap net8.0-windows on 2025/2026) | Revit 2025.5+/2026.5+/2027 run .NET 10 (decision-023) |
+| Min Revit version | 2025.5 | .NET 10 + AssemblyLoadContext isolation |
 | Base framework | Nice3point.Revit.Toolkit | Battle-tested, active community, handles ALC deps |
 | UI framework | WPF | Aligns with Revit, better theming than WinForms |
 | Config format | HUML (Huml.Net 0.2.0-alpha.1) | Human-editable, supports comments, stricter than YAML (no Norway problem, no implicit coercion) |
 | Module isolation | AssemblyLoadContext (collectible) | Enables hot-reload and dependency isolation |
 | Icon source | Material.Icons (build-time) | 7000+ icons, strongly-typed, no runtime rendering |
 | Module distribution | HUML + ZIP pairs (decentralised) | No central registry to maintain, hosting-agnostic |
-| Initial store hosting | SharePoint document library | Corporate network, Windows auth, already available |
+| Module distribution (1.0) | Update sources: a folder, a share or a GitHub repository | [Update sources model](../../decisions/2026-07-05-update-sources-model.md); a store is Post-v1 |
 | Logging | Custom IRadKitLogger + optional Serilog backend | Rich metadata, module-aware, dockable viewer |
 | Naming | RadKit.Revit.* (brand: RAD·kit) | Generic, open-source friendly, memorable |
