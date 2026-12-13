@@ -36,6 +36,23 @@ public sealed class UpdateCatalogueTests : IDisposable
         try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
     }
 
+    // ------------------------------------------------------------------ every entry, before reduction (TASK-174)
+
+    [Fact]
+    public async Task CheckAsync_KeepsEveryListedEntry_BeforeTheReductionToOnePerId()
+    {
+        // The available-modules list needs every source's copy of an id to see two that disagree on the GUID.
+        var share = new ListingSource("share", Entry("rad.a", "1.0.0", "share"));
+        var github = new ListingSource("github", Entry("rad.a", "2.0.0", "github"));
+
+        var check = await UpdateCatalogue.CheckAsync(new IModuleSource[] { share, github }, Year, RunningCore,
+            cancellationToken: Ct);
+
+        Assert.Equal("2.0.0", Assert.Single(check.Modules).Version.ToString());
+        Assert.Equal(new[] { "github", "share" }, check.AllModules.Select(e => e.SourceName).Order());
+        Assert.All(check.AllModules, e => Assert.NotNull(e.Source)); // each still knows where to download from
+    }
+
     // ------------------------------------------------------------------ bound and abandonment
 
     [Fact]

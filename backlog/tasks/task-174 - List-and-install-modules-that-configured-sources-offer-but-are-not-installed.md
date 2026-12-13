@@ -1,10 +1,11 @@
 ---
 id: TASK-174
 title: List and install modules that configured sources offer but are not installed
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-07T09:11:06Z'
-updated_date: '2026-12-07T09:14:35Z'
+updated_date: '2026-12-13T03:24:50Z'
 labels:
   - should-v1
 milestone: m-4
@@ -44,3 +45,9 @@ V1-48: a module that exists only on a configured source cannot be discovered fro
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Self-approved (owner delegation). 1. SourceCheck.AllModules: every module entry the answering sources listed, before reduction (Standard). 2. AvailableModules (Updates/, headless, Complex): List(check, installed) -> the modules offered for the running year whose id is not installed, highest version, with version, source, notes; a refusal on (a) the same id from two sources whose known GUIDs differ (names both sources), (b) a known GUID that is an installed module's under another id (names the source and the module). Downloaded(entry, manifest, check) -> refusal when the zip holds another id, or its GUID differs from a GUID another source declares for the id (GitHub entries carry none until download). 3. Post-download hook: UpdateStaging.StageFromZipForInstall and InstallFromFileStage.Stage take an optional refusal callback run on the validated manifest before anything is staged; InstallFromFileFlow.Install takes it and an origin label (Standard). 4. InstallAvailableFlow (Commands/) + AvailableModulesWindow (UI/): policy as Install from file (a new module is Install from file's decision-032 policy), no-sources message, check under ModalProgress, a window of rows (id, version, source, notes toggle shared with UpdatesWindow, Install or the refusal), download one under ModalProgress to a temp zip named by the asset rule, install through Install from file with the hook, temp removed; Module Management's 'Available modules…' button (Standard). 5. Validation: standard verification, Revit 2026 smoke with a path source offering a module that is not installed (listed, installed, staged for next start), a GUID-clash refusal; end-of-plan review by Radberi-ProductionReadiness (Complex task); learning capture.
+<!-- SECTION:PLAN:END -->

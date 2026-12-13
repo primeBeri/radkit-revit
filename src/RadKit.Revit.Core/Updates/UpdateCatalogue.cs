@@ -176,6 +176,7 @@ internal static class UpdateCatalogue
 
         return new SourceCheck(reduced.Now, bundles, answered, failed)
         {
+            AllModules = modules,
             ModulesAwaitingCore = reduced.AfterCoreRestart,
             FailureReasons = reasons,
             ServedFromCache = fromCache,
@@ -215,6 +216,10 @@ internal sealed record SourceCheck(
     IReadOnlyList<string> Answered,
     IReadOnlyList<string> Failed)
 {
+    /// <summary>Every module entry the answering sources listed, before the reduction to one per id: the available-modules
+    /// list compares the GUIDs two sources declare for one id (TASK-174).</summary>
+    public IReadOnlyList<ModuleCatalogueEntry> AllModules { get; init; } = Array.Empty<ModuleCatalogueEntry>();
+
     /// <summary>Module entries installable only after the Core restart (TASK-159).</summary>
     public IReadOnlyList<ModuleCatalogueEntry> ModulesAwaitingCore { get; init; } = Array.Empty<ModuleCatalogueEntry>();
 
