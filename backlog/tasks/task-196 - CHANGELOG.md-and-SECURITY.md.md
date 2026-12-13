@@ -4,7 +4,7 @@ title: CHANGELOG.md and SECURITY.md
 status: To Do
 assignee: []
 created_date: '2026-12-07T09:11:48Z'
-updated_date: '2026-12-07T09:14:36Z'
+updated_date: '2026-12-13T03:06:52Z'
 labels:
   - should-v1
 milestone: m-22
@@ -43,3 +43,9 @@ V1-35: there is no CHANGELOG or SECURITY.md. decision-001 shrinks the migration 
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From TASK-195: once SECURITY.md exists, link it from README's Documentation list and from docs/installation.md beside the trust-model link (TASK-195 AC#5).
+<!-- SECTION:NOTES:END -->

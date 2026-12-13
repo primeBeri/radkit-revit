@@ -5,6 +5,22 @@ RAD·kit ships as an Autodesk **ApplicationPlugins bundle** — one artefact tha
 is **per-user and needs no admin rights**, which is what lets the future updater apply updates
 without elevation.
 
+If you look after RAD·kit for a team, [distribution.md](distribution.md) covers the office share, sources and
+update policy.
+
+## Requirements
+
+| Revit | Supported | Why |
+|---|---|---|
+| 2025 | 2025.5 and later | Earlier 2025 releases run add-ins on .NET 8; RAD·kit needs .NET 10 |
+| 2026 | 2026.5 and later | The same: .NET 10 arrived in 2026.5 |
+| 2027 | every release | |
+
+On an earlier point release RAD·kit does not start, and Revit shows a RAD·kit message at start-up: *"RAD·kit needs
+Revit 2025.5 / 2026.5 or later. This Revit runs .NET 8.0; RAD·kit needs .NET 10. Update Revit, then start it
+again."* Updating Revit is the fix; nothing else needs to change. The floor follows the .NET release that Autodesk
+moves Revit onto (decision-010).
+
 ## Install (per-user — recommended)
 
 1. Download `RADkit.bundle-{version}.zip` from the release (or build it: `pwsh tools/pack-bundle.ps1`).
@@ -21,8 +37,20 @@ without elevation.
 3. Start Revit 2025, 2026 or 2027 — the RAD·kit ribbon tab appears. Each Revit year loads only the
    matching `Contents\{year}` component.
 
-> **Unsigned builds:** until RAD·kit releases are Authenticode-signed, Revit shows a *"publisher
-> could not be verified"* dialog on first load — click **Always Load**.
+### The unsigned add-in prompt
+
+RAD·kit 1.0 is not signed with a publicly trusted certificate (decision-003), so the first time each Revit year
+starts with it, Revit stops at a **Security - Unsigned Add-In** prompt naming RAD·kit. It offers three choices:
+
+- **Always Load:** load RAD·kit now and at every later start of this Revit year. Choose this for normal use.
+- **Load Once:** load it for this session only; the prompt returns at the next start.
+- **Do Not Load:** start Revit without RAD·kit.
+
+Revit records **Always Load** for one Revit year, under RAD·kit's add-in id (in the registry, under
+`HKEY_CURRENT_USER\Software\Autodesk\Revit\Autodesk Revit {year}\CodeSigning`). So each year you use asks once.
+The id does not change between RAD·kit versions, so neither installing a newer bundle nor a Core self-update brings the
+prompt back. Choose **Always Load** only for a bundle you got from RAD·kit's releases or from your IT department: see
+the [trust model](trust-model.md).
 
 > **Before you install modules or add update sources,** read the [trust model](trust-model.md). RAD·kit
 > and its modules run with your full rights inside Revit, and any configured source is trusted.
@@ -38,8 +66,24 @@ logs) is deliberately left in place; delete `%APPDATA%\RadKit` too for a full cl
 
 Replace the `RADkit.bundle` folder contents with the new version's (delete the old folder,
 extract the new zip) **while Revit is closed** — Revit locks the loaded DLLs. The bundle's
-`ProductCode`/`UpgradeCode` GUIDs are stable across versions; `AppVersion` in
-`PackageContents.xml` reflects the installed version.
+`ProductCode`/`UpgradeCode` GUIDs are stable across versions. Your modules, settings and config are outside the bundle
+and are kept.
+
+## Which version is running
+
+**RAD·kit > About** is the authoritative answer, per Revit year: it names the Core version that year's Revit is
+running, and says when an update is waiting. Don't go by `AppVersion` in `PackageContents.xml`: it names the bundle
+last unzipped, and a Core self-update (below) updates one year's Core without changing it.
+
+## Recover by reinstalling
+
+If RAD·kit no longer starts in a Revit year (its tab is missing, or Revit reports an add-in error) and the
+[troubleshooting](#troubleshooting) steps don't explain it, reinstall the bundle: close every Revit, delete
+`%APPDATA%\Autodesk\ApplicationPlugins\RADkit.bundle`, and extract the newest `RADkit.bundle-{version}.zip` as in
+[Install](#install-per-user--recommended). That replaces every year's Core and the Bootstrap. Your modules, their
+settings, `config.huml` and the logs are under `%APPDATA%\RadKit` and are kept. A Core self-update still waiting in a
+year's `Staging` folder may then apply at that year's next start: if you reinstalled to get away from it, delete
+`%APPDATA%\RadKit\Revit\{year}\Staging\core` first.
 
 ## Core self-update: one Revit year at a time
 
@@ -90,7 +134,8 @@ both). For proxies and GitHub's rate limit, see [GitHub sources behind a proxy o
   native add-in isolation model — the all-user path will be revisited then (PV-12).
 
 This path is documented but not productised for V1: no installer is provided, and updates in
-all-user installs are the IT department's responsibility (replace the bundle centrally).
+all-user installs are the IT department's responsibility (replace the bundle centrally). Every way to turn updates
+off or down, user and machine, is in one table in [distribution.md](distribution.md#turning-updates-off-or-down).
 
 **Deploying the machine config.** RAD·kit honours the file only when Administrators or SYSTEM own it and nobody else
 may change it, so deploy it from an elevated context: an Intune platform script or Win32 app (both run as SYSTEM), a
