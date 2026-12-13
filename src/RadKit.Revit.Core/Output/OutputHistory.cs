@@ -112,8 +112,14 @@ internal sealed class OutputHistory
     /// </summary>
     public event Action<OutputCommandBlock>? BlockStarted;
 
-    /// <summary>Raised after each body entry is appended to the open block.</summary>
+    /// <summary>Raised after each body entry is appended to the open block and kept (not past its <see cref="EntryCap"/>).</summary>
     public event Action<OutputCommandBlock, OutputEntry>? EntryAppended;
+
+    /// <summary>
+    /// Raised once per block, when its first entry past <see cref="EntryCap"/> is dropped (TASK-200). No event follows
+    /// for the entries dropped after it; the block's end shows their count.
+    /// </summary>
+    public event Action<OutputCommandBlock>? BlockTruncated;
 
     /// <summary>
     /// Raised when the open block is closed: a command's by <see cref="EndCommand"/>; an ad hoc one by the next
@@ -170,9 +176,12 @@ internal sealed class OutputHistory
                 _nextSequence++, entry.ModuleId, entry.CommandName, name, Now(), EntryCap, isAdHoc: true));
         }
 
+        // TASK-200: only a kept entry is announced; a dropped one is announced once, when the block starts dropping.
         var current = Current!;
-        current.Add(entry);
-        EntryAppended?.Invoke(current, entry);
+        if (current.Add(entry))
+            EntryAppended?.Invoke(current, entry);
+        else if (current.TruncatedCount == 1)
+            BlockTruncated?.Invoke(current);
     }
 
     /// <summary>

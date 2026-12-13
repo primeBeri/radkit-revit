@@ -28,4 +28,11 @@ internal static class OutputBlockText
     /// soft cap (TASK-29). <paramref name="n"/> is <see cref="OutputCommandBlock.TruncatedCount"/>.
     /// </summary>
     public static string TruncationMarker(int n) => $"…{n} entries truncated";
+
+    /// <summary>
+    /// The notice for a block that dropped entries: counted once the block has ended, and while it is open a notice
+    /// without a count, which would go stale as the command keeps writing (TASK-200).
+    /// </summary>
+    public static string TruncationNotice(OutputCommandBlock block)
+        => block.IsOpen ? $"…further entries are not kept (limit {block.EntryCap})" : TruncationMarker(block.TruncatedCount);
 }

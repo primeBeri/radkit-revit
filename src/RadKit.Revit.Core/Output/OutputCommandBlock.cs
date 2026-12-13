@@ -78,13 +78,21 @@ internal sealed class OutputCommandBlock
     /// retained (keep-head) and every further entry is counted in <see cref="TruncatedCount"/> rather
     /// than stored. Internal — only <see cref="OutputHistory"/> drives this.
     /// </summary>
-    internal void Add(OutputEntry entry)
+    /// <returns>Whether the entry was kept.</returns>
+    internal bool Add(OutputEntry entry)
     {
         if (_entries.Count < _entryCap)
+        {
             _entries.Add(entry);
-        else
-            TruncatedCount++;
+            return true;
+        }
+
+        TruncatedCount++;
+        return false;
     }
+
+    /// <summary>The per-block entry cap this block keeps the head of.</summary>
+    public int EntryCap => _entryCap;
 
     /// <summary>Closes the block, recording its outcome and elapsed time. Internal; called once.</summary>
     internal void Close(string outcome, TimeSpan elapsed)

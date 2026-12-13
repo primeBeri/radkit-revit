@@ -66,6 +66,7 @@ internal sealed class OutputTabView : Grid
 
         history.BlockStarted += OnBlockStarted;
         history.EntryAppended += OnEntryAppended;
+        history.BlockTruncated += OnBlockTruncated;
         history.BlockEnded += OnBlockEnded;
         history.BlockEvicted += OnBlockEvicted;
         history.BlockRemoved += OnBlockRemoved;
@@ -78,6 +79,7 @@ internal sealed class OutputTabView : Grid
         var history = OutputState.Instance.History;
         history.BlockStarted -= OnBlockStarted;
         history.EntryAppended -= OnEntryAppended;
+        history.BlockTruncated -= OnBlockTruncated;
         history.BlockEnded -= OnBlockEnded;
         history.BlockEvicted -= OnBlockEvicted;
         history.BlockRemoved -= OnBlockRemoved;
@@ -110,6 +112,13 @@ internal sealed class OutputTabView : Grid
     {
         if (_selection.OnEntryAppended(block, OutputState.Instance.History.LastCommandBlock) == OutputViewAction.AppendLive)
             _pane.AppendLive(entry);
+    }
+
+    /// <summary>The running block started dropping entries: noted wherever its entries would have appeared (TASK-200).</summary>
+    private void OnBlockTruncated(OutputCommandBlock block)
+    {
+        if (_selection.OnEntryAppended(block, OutputState.Instance.History.LastCommandBlock) == OutputViewAction.AppendLive)
+            _pane.AppendTruncationNotice(block);
     }
 
     private void OnBlockEnded(OutputCommandBlock block)

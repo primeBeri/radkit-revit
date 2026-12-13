@@ -188,10 +188,11 @@ internal sealed class LogPane : DockPanel
         };
         textLabel.SetResourceReference(TextBlock.ForegroundProperty, "RadForegroundBrush");
 
-        var textBox = new TextBox { Width = 180, VerticalAlignment = VerticalAlignment.Center };
-        textBox.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
-        textBox.SetResourceReference(Control.BackgroundProperty, "RadBackgroundBrush");
-        textBox.SetResourceReference(Control.BorderBrushProperty, "RadBorderBrush");
+        // DialogChrome's template, or Aero2's paints the box from SystemColors whatever the theme (TASK-200).
+        var textBox = DialogChrome.TextBox();
+        textBox.MinWidth = 180;
+        textBox.Width = 180;
+        textBox.VerticalAlignment = VerticalAlignment.Center;
         textBox.TextChanged += (_, _) =>
         {
             _filter.Text = textBox.Text;

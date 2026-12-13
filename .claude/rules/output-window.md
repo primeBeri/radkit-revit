@@ -83,7 +83,8 @@ DataGrid/ComboBox templates in `wpf-templates.md`. Story behind these rules: `.c
 - Full re-render (`OutputPane.ShowView`) on structural events (`BlockStarted`/`Ended`/`Evicted`/
   `Cleared`, selection change); incremental `AppendLive` only on `EntryAppended` — a full render
   per entry is O(n²) for chatty commands. Route event → action through the pure
-  `OutputViewSelection` reducer, not ad-hoc branches.
+  `OutputViewSelection` reducer, not ad-hoc branches. `EntryAppended` is for kept entries only; a block past
+  `EntryCap` raises `BlockTruncated` once, and its end's re-render shows the count (TASK-200).
 - `RenderAll` renders newest-first, so the open block renders first; capture its inline cursor
   (`_openOutputParagraph`/`_atStartOfOutputLine`) and `_currentBlock` then and restore them after
   the loop, or the next `AppendLive` lands in an older block.

@@ -1,10 +1,11 @@
 ---
 id: TASK-200
 title: UI robustness and contrast
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-07T09:11:56Z'
-updated_date: '2026-12-07T09:14:34Z'
+updated_date: '2026-12-13T02:38:15Z'
 labels:
   - should-v1
 milestone: m-20
@@ -42,3 +43,9 @@ V1-06: the Copy and Open handlers in OutputPane and ModuleManagementDialog can t
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. AC#2 (headless, OutputHistoryTests/OutputBlockTextTests): OutputCommandBlock.Add reports kept; EntryAppended only for kept entries; one-shot BlockTruncated on the first dropped entry; OutputBlockText.TruncationNotice(block) gives a live marker while the block is open and the counted one once closed. OutputTabView routes BlockTruncated through the reducer's entry decision to OutputPane.AppendTruncationNotice; AppendLive coalesces its scroll (one pending, as LogPane). 2. AC#1: UiActionGuard.Run(action, work, show) logs and shows a failure, never throws (headless tests); OutputPane Copy, ModuleManagementDialog Open and LogPane's Open Log File through it. 3. AC#3: the dimmed token, its contrast test and the error message landed with TASK-297; the Log filter box becomes DialogChrome.TextBox() (STA test: code-built template). Module badge colours (LimeGreen ~2:1 on light) -> draft. 4. Revit smoke: Output Copy, truncation in a chatty command, Log filter box in Dark/Light.
+<!-- SECTION:PLAN:END -->

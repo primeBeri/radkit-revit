@@ -103,6 +103,42 @@ public class OutputHistoryTests
     }
 
     [Fact]
+    public void EntryAppended_IsRaisedOnlyForKeptEntries_AndTruncationOnceOnTheFirstDropped()
+    {
+        // TASK-200: a chatty command past the cap raised EntryAppended for every dropped entry, so the pane rendered
+        // and scrolled for entries the history does not keep.
+        var history = new OutputHistory(size: 5, entryCap: 3);
+        var appended = new List<string>();
+        var truncated = 0;
+        history.EntryAppended += (_, e) => appended.Add(e.Text);
+        history.BlockTruncated += _ => truncated++;
+
+        history.BeginCommand("mod", "Chatty", "Chatty", T0);
+        for (var i = 0; i < 6; i++)
+            history.AppendEntry(new OutputEntry("mod", "Chatty", $"line{i}", OutputEntryKind.Line));
+
+        Assert.Equal(new[] { "line0", "line1", "line2" }, appended);
+        Assert.Equal(1, truncated);
+        Assert.Equal(3, Assert.Single(history.Blocks).TruncatedCount);
+    }
+
+    [Fact]
+    public void TruncationNotice_IsCountedOnlyOnceTheBlockHasEnded()
+    {
+        // While the command runs the count still grows, and the pane hears no more about it; the block's re-render
+        // at its end shows the final count.
+        var history = new OutputHistory(size: 5, entryCap: 1);
+        history.BeginCommand("mod", "Chatty", "Chatty", T0);
+        history.AppendEntry(new OutputEntry("mod", "Chatty", "kept", OutputEntryKind.Line));
+        history.AppendEntry(new OutputEntry("mod", "Chatty", "dropped", OutputEntryKind.Line));
+        var block = Assert.Single(history.Blocks);
+
+        Assert.Equal("…further entries are not kept (limit 1)", OutputBlockText.TruncationNotice(block));
+        history.EndCommand("completed successfully", T0.AddSeconds(1));
+        Assert.Equal("…1 entries truncated", OutputBlockText.TruncationNotice(block));
+    }
+
+    [Fact]
     public void TruncationMarker_FormatsCount()
         => Assert.Equal("…2 entries truncated", OutputBlockText.TruncationMarker(2));
 

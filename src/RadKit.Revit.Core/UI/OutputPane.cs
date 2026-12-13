@@ -82,7 +82,7 @@ internal sealed class OutputPane : DockPanel
             var text = new TextRange(
                 _outputRtb.Document.ContentStart,
                 _outputRtb.Document.ContentEnd).Text;
-            Clipboard.SetText(text);
+            UiActionGuard.Run("Copy", () => Clipboard.SetText(text), this); // another process may hold the clipboard
         };
 
         // Save all — serialises the entire retained history (oldest-first) to a user-chosen .txt file.
@@ -180,7 +180,47 @@ internal sealed class OutputPane : DockPanel
         if (_currentBlock is null) return;
         RenderEntryInto(_currentBlock, entry);
         UpdateToolbarState();
-        Dispatcher.InvokeAsync(_outputRtb.ScrollToHome, DispatcherPriority.Background);
+        QueueScrollToNewest();
+    }
+
+    /// <summary>
+    /// Shows, under the running command's block on screen, that it has started dropping entries (TASK-200). Raised
+    /// once per block; its count shows when the block ends and re-renders.
+    /// </summary>
+    public void AppendTruncationNotice(OutputCommandBlock block)
+    {
+        if (_currentBlock is null) return;
+        AddTruncationNotice(_currentBlock, block);
+        QueueScrollToNewest();
+    }
+
+    /// <summary>
+    /// Keeps the newest block in view, one pending scroll at a time: a burst of appends queued a scroll each (TASK-200,
+    /// as <c>LogPane.QueueScrollLogToNewest</c>).
+    /// </summary>
+    private void QueueScrollToNewest()
+    {
+        if (_scrollQueued) return;
+        _scrollQueued = true;
+        Dispatcher.InvokeAsync(() =>
+        {
+            _scrollQueued = false;
+            _outputRtb.ScrollToHome();
+        }, DispatcherPriority.Background);
+    }
+
+    private bool _scrollQueued;
+
+    /// <summary>Adds the block's truncation notice: counted once it has ended, uncounted while it runs (TASK-200).</summary>
+    private void AddTruncationNotice(Section section, OutputCommandBlock block)
+    {
+        var trunc = new Paragraph { Margin = new Thickness(0, 2, 0, 0) };
+        var truncRun = new Run(OutputBlockText.TruncationNotice(block)) { FontStyle = FontStyles.Italic };
+        truncRun.SetResourceReference(TextElement.ForegroundProperty, "RadDimmedForegroundBrush");
+        trunc.Inlines.Add(truncRun);
+        section.Blocks.Add(trunc);
+        _openOutputParagraph = null;
+        _atStartOfOutputLine = true;
     }
 
     /// <summary>Renders every retained block newest-first; captures the open block's cursor for live tailing.</summary>
@@ -274,15 +314,7 @@ internal sealed class OutputPane : DockPanel
 
         // Truncation marker, if the per-block soft cap dropped entries.
         if (block.TruncatedCount > 0)
-        {
-            var trunc = new Paragraph { Margin = new Thickness(0, 2, 0, 0) };
-            var truncRun = new Run(OutputBlockText.TruncationMarker(block.TruncatedCount)) { FontStyle = FontStyles.Italic };
-            truncRun.SetResourceReference(TextElement.ForegroundProperty, "RadDimmedForegroundBrush");
-            trunc.Inlines.Add(truncRun);
-            section.Blocks.Add(trunc);
-            _openOutputParagraph = null;
-            _atStartOfOutputLine = true;
-        }
+            AddTruncationNotice(section, block);
 
         // End footer (italic accent) — only once the command has closed. The end timestamp is
         // reconstructed from the block's start + elapsed (the live end time is not retained).

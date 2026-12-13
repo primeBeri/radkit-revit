@@ -207,3 +207,13 @@ where it carried reasoning.
   - The drain budget is injectable, so the count tests no longer depend on the wall clock.
   - A failed post no longer strands Log-only writers.
   - The inline-`Post` fallback at shutdown no longer recurses once per batch.
+
+## TASK-200 (2026-12-13): only kept entries are announced
+
+A command writing past the 5,000-entry cap raised `EntryAppended` for every dropped entry, so the pane rendered and
+queued a scroll for each line the history did not keep (audit CQ-27). `OutputCommandBlock.Add` now reports whether it
+kept the entry; `OutputHistory` raises `EntryAppended` only then, and `BlockTruncated` once, on the first dropped entry.
+The pane shows an uncounted notice while the block runs (its count would go stale, since no event follows) and the
+counted marker when the block's end re-renders it (`OutputBlockText.TruncationNotice`). `AppendLive` keeps at most one
+scroll pending, as `LogPane` already did. Checked in Revit 2025, 2026 and 2027 with 5,010 entries: one live notice, line
+4,999 shown and line 5,000 not, "…10 entries truncated" after the end.

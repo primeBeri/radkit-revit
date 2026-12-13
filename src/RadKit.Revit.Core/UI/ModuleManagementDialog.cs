@@ -350,7 +350,7 @@ internal sealed class ModuleManagementDialog : Window
             IsEnabled = model.CanOpen,
         };
         DialogChrome.SetAppearance(openBtn, Wpf.Ui.Controls.ControlAppearance.Secondary);
-        openBtn.Click += (_, _) =>
+        openBtn.Click += (_, _) => UiActionGuard.Run("Open module folder", () =>
         {
             // UseShellExecute = true is required on .NET 8 (G-01)
             Process.Start(new ProcessStartInfo
@@ -359,7 +359,7 @@ internal sealed class ModuleManagementDialog : Window
                 Arguments = $"\"{record.DirectoryPath}\"",
                 UseShellExecute = true,
             });
-        };
+        }, openBtn);
 
         // Update — only when the latest check offered a newer version (TASK-168 AC#9). Outside RunOperation: the
         // Updates flow holds App.IsOperationInProgress itself, and refuses while it is set.
