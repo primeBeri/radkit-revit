@@ -427,9 +427,12 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 2. Toggle the Revit theme. **Expect:** TextBox and ComboBox templates are readable in dark and light.
 
 #### RC-81 · Output window recovery
-*Runs:* owner · *Code:* lands with TASK-133 · *Tasks:* TASK-133 AC#5
-1. Minimise the Output window (if still possible), switch applications and back, re-open it from the ribbon, run a failing
-   command. **Expect:** the window is recoverable every time.
+*Runs:* Claude, each year · *Code:* TASK-133 · *Tasks:* TASK-133 AC#4-5
+1. Open the Output window. **Expect:** its title bar has the pin, Maximise and Close, and no Minimise button.
+2. Minimise it with Win+Down, switch applications and back, then press the ribbon's Output button. **Expect:** it comes back
+   at its earlier size (maximised if it was) and active.
+3. Minimise it again, then run a command that writes output. **Expect:** it comes back without taking focus from Revit.
+4. Minimise it again, then run a failing command. **Expect:** it comes back on the Output tab, showing the traceback.
 
 #### RC-82 · Landed should-v1 legs (V1-12, V1-19, V1-45, V1-46, V1-47)
 *Runs:* as each says · *Tasks:* TASK-170, TASK-116 AC#3, TASK-171 AC#4, TASK-172 AC#4, TASK-175, TASK-295 AC#4, TASK-193 AC#1, TASK-199, TASK-274 AC#4, TASK-117 AC#1-2

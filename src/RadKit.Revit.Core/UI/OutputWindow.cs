@@ -160,7 +160,7 @@ internal sealed class OutputWindow : Window
         ShowInTaskbar = false;
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
 
-        // Custom title bar (WindowChrome) so a Keep-on-top pin can sit beside min/max/close,
+        // Custom title bar (WindowChrome) so a Keep-on-top pin can sit beside maximise and close,
         // applying to both the Output and Log tabs. NOT a WPF-UI FluentWindow — that merges the
         // WPF-UI ControlsDictionary at window scope and would crash the Log tab's plain
         // ComboBoxes in Revit's WPF host (see .claude/rules/wpf-templates.md).
@@ -273,9 +273,9 @@ internal sealed class OutputWindow : Window
         pin.Unchecked += (_, _) => { Topmost = false; pin.Content = DialogChrome.Icon(MaterialIconKind.PinOff, 14); };
         buttons.Children.Add(pin);
 
-        var min = MakeCaptionButton(MaterialIconKind.WindowMinimize, "Minimise");
-        min.Click += (_, _) => WindowState = WindowState.Minimized;
-        buttons.Children.Add(min);
+        // No Minimise button (TASK-133, owner decision A): an owned tool window with no taskbar entry is easily lost
+        // once minimised, and Revit's own modeless palettes don't minimise. Win+Down still can; WindowRecovery brings
+        // it back. A roll-up to the title bar is TASK-343.
 
         _maxButton = MakeCaptionButton(MaterialIconKind.WindowMaximize, "Maximise / Restore");
         _maxButton.Click += (_, _) =>
