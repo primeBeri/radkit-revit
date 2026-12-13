@@ -39,6 +39,8 @@ function Get-SmokePaths {
         Quarantine = Join-Path $base 'Staging\quarantine'
         Logs       = Join-Path $env:APPDATA 'RadKit\Revit\Logs'
         Journals   = Join-Path $env:LOCALAPPDATA "Autodesk\Revit\Autodesk Revit $Year\Journals"
+        # Core's crash-on-load markers, '{guid:N}-{pid}' (TASK-178): local, not roaming.
+        LoadMarkers = Join-Path $env:LOCALAPPDATA "RadKit\Revit\$Year\Loading"
     }
 }
 
@@ -184,6 +186,18 @@ function Get-SmokeUpdateLeftovers {
     @($f.Staged, $f.Journal) + $f.Backups + $f.Temp + $f.Incoming | Where-Object { $_ }
 }
 
+function Get-SmokeLoadMarkers {
+    <#
+    A fixture's crash-on-load markers (TASK-330). A leg that ends Revit inside a fixture's OnLoad or OnRevitStartup
+    (162-4) leaves one, and only that version's returned call clears it, so the next leg's load of that version would
+    be refused as having crashed Revit.
+    #>
+    param([Parameter(Mandatory)]$Paths, [Parameter(Mandatory)][string]$Fixture)
+    if (-not (Test-Path -LiteralPath $Paths.LoadMarkers)) { return }
+    $prefix = ([guid]$script:Fixtures[$Fixture].Guid).ToString('N') + '-'
+    Get-ChildItem -LiteralPath $Paths.LoadMarkers -File -Filter "$prefix*" -ErrorAction SilentlyContinue | ForEach-Object FullName
+}
+
 function Get-SmokeQuarantine {
     <#
     Quarantine entries of a fixture made at or after Since. Core names them '{guid:N}-{unix ms}' when it quarantines,
@@ -197,10 +211,11 @@ function Get-SmokeQuarantine {
 }
 
 function Assert-SmokeClean {
-    <# Refuses to run over state that is not this run's: a fixture GUID already installed or staged. #>
+    <# Refuses to run over state that is not this run's: a fixture GUID already installed, staged or marked as loading. #>
     param([Parameter(Mandatory)]$Paths)
     foreach ($name in $script:Fixtures.Keys) {
-        $found = @(Get-SmokeInstalledDirectory -Paths $Paths -Fixture $name) + @(Get-SmokeUpdateLeftovers -Paths $Paths -Fixture $name)
+        $found = @(Get-SmokeInstalledDirectory -Paths $Paths -Fixture $name) + @(Get-SmokeUpdateLeftovers -Paths $Paths -Fixture $name) +
+            @(Get-SmokeLoadMarkers -Paths $Paths -Fixture $name)
         if ($found.Count -gt 0) { throw "Revit $($Paths.Year): the $name fixture is already present ($($found -join '; ')). Remove it, then run again." }
     }
 }
@@ -218,11 +233,12 @@ function Remove-SmokeItem {
 }
 
 function Clear-SmokeState {
-    <# Removes everything a leg made: installed fixtures, in-flight update files, quarantine entries since Since, scratch models. #>
+    <# Removes everything a leg made: installed fixtures, in-flight update files, load markers, quarantine entries since Since, scratch models. #>
     param([Parameter(Mandatory)]$Paths, [Parameter(Mandatory)][datetime]$Since)
     foreach ($name in $script:Fixtures.Keys) {
         Get-SmokeInstalledDirectory -Paths $Paths -Fixture $name | ForEach-Object { Remove-SmokeItem $_ }
         Get-SmokeUpdateLeftovers -Paths $Paths -Fixture $name | ForEach-Object { Remove-SmokeItem $_ }
+        Get-SmokeLoadMarkers -Paths $Paths -Fixture $name | ForEach-Object { Remove-SmokeItem $_ }
         Get-SmokeQuarantine -Paths $Paths -Fixture $name -Since $Since | ForEach-Object { Remove-SmokeItem $_.FullName }
     }
     foreach ($path in $script:Scratch) {

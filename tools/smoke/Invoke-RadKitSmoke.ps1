@@ -88,6 +88,7 @@ foreach ($y in $Year) {
             $left = @(foreach ($name in Get-SmokeFixtureName) {
                     Get-SmokeInstalledDirectory -Paths $paths -Fixture $name
                     Get-SmokeUpdateLeftovers -Paths $paths -Fixture $name
+                    Get-SmokeLoadMarkers -Paths $paths -Fixture $name
                     Get-SmokeQuarantine -Paths $paths -Fixture $name -Since $since | ForEach-Object FullName
                 })
             Add-SmokeCheck -Result $result -Name 'cleanup: nothing of the leg is left' -Passed ($left.Count -eq 0) -Seen ($left -join '; ')

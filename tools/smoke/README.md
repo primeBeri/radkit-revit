@@ -59,7 +59,8 @@ timeout or a kill fails the leg), and *Core startup complete* with every step su
   The log is shared across years and sessions, so never search the whole file.
 - **Files:** `Get-InstalledSmokeVersion` and `Get-SmokeInstalledDirectory`; `Get-SmokeUpdateFiles` (the staged copy, journal,
   backups, temp and incoming copies, by kind) and `Get-SmokeUpdateLeftovers` (the same as one list, checked by
-  `Test-SmokeNoLeftovers`); `Get-SmokeQuarantine` (entries made since a time, by the timestamp Core puts in their name).
+  `Test-SmokeNoLeftovers`); `Get-SmokeQuarantine` (entries made since a time, by the timestamp Core puts in their name);
+  `Get-SmokeLoadMarkers` (a fixture's crash-on-load markers under `%LOCALAPPDATA%\RadKit\Revit\{year}\Loading`).
 - **Order:** `Get-SmokeLogIndex` gives a line's index in `.Log`, to check that one event came before another.
 - **Ribbon:** `Invoke-SmokeSession -ReadTab 'RAD·kit'` returns `.Panels`. This read goes through UI Automation and
   writes nothing:
@@ -88,9 +89,10 @@ timeout or a kill fails the leg), and *Core startup complete* with every step su
 
 The legs touch only the fixtures' own GUIDs, the `a026…` series:
 
-- A run refuses to start if one of them is already installed or staged.
-- After each leg, pass or fail, `Clear-SmokeState` removes the fixtures, staged copies, journals, backups, the
-  quarantine entries made during the leg, and the scratch models.
+- A run refuses to start if one of them is already installed, staged or marked as loading.
+- After each leg, pass or fail, `Clear-SmokeState` removes the fixtures, staged copies, journals, backups, the fixtures'
+  load markers (a leg that ends Revit inside a fixture leaves one, TASK-330), the quarantine entries made during the
+  leg, and the scratch models.
 - A cleanup check then confirms that nothing is left. If something is, the year stops, so no later leg runs over it.
 - After each year, a `year` row compares the names in `Modules`, `Staging` and `quarantine` with the list taken before
   the year; folders the run created and left empty are removed first. A FAIL there can also be Core itself: any
