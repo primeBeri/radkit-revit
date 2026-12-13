@@ -45,7 +45,9 @@ One flat folder on a file server serves every user and every Revit year:
 - **Sidecar (optional).** A `.huml` file with the zip's name (`roomsync-1.2.0-revit2026.huml`) can carry `guid`, `id`,
   `version`, `release-notes`, `min-core-version`, `min-revit-version` and `max-revit-version`, so the update list
   shows notes and compatibility before anything is downloaded. Without one, RAD·kit reads them from the zip after
-  download. A sidecar that does not parse is logged and ignored, and the zip is still offered.
+  download. A sidecar that does not parse is logged and ignored, and the zip is still offered. A RAD·kit bundle can
+  have one too (`RADkit.bundle-1.0.0.huml`), holding only `release-notes`: the Update Modules window shows them on
+  the Core row, which otherwise says "No release notes".
 - **Old versions can stay.** A source offers each module's highest version that suits the user's Revit year and
   Core, and only when it is newer than the one installed.
 
