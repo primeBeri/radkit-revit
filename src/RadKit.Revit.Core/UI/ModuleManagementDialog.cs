@@ -279,14 +279,13 @@ internal sealed class ModuleManagementDialog : Window
     {
         switch (state)
         {
+            // Theme keys, so each reads at 4.5:1 in both themes and repaints on a toggle (TASK-340).
             case ModuleState.Active:
-                // Literal brush — no RadKitTheme green key exists (G-02)
-                badge.Foreground = Brushes.LimeGreen;
+                badge.SetResourceReference(TextBlock.ForegroundProperty, "RadSuccessTextBrush");
                 break;
 
             case ModuleState.Error:
-                // Literal brush — no RadKitTheme red key exists (G-02)
-                badge.Foreground = Brushes.OrangeRed;
+                badge.SetResourceReference(TextBlock.ForegroundProperty, "RadErrorTextBrush");
                 break;
 
             case ModuleState.Disabled:

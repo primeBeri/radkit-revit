@@ -22,6 +22,10 @@ public sealed class ThemeTextContrastTests
     [InlineData("Light", "RadForegroundBrush")]
     [InlineData("Dark", "RadDimmedForegroundBrush")]
     [InlineData("Light", "RadDimmedForegroundBrush")]
+    [InlineData("Dark", "RadSuccessTextBrush")] // Module Management's Active badge (TASK-340)
+    [InlineData("Light", "RadSuccessTextBrush")]
+    [InlineData("Dark", "RadErrorTextBrush")] // its Error badge
+    [InlineData("Light", "RadErrorTextBrush")]
     public void ATextBrush_ReadsClearlyOnTheBackground_InEachTheme(string theme, string textKey)
     {
         var dictionary = LoadTheme(theme);
