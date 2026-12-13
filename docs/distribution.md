@@ -10,8 +10,10 @@ zips, how to name them, how users find them, and how to keep that safe. Installi
 Each user's RAD·kit checks its **update sources** at Revit start-up and whenever they open **Update Modules**. A source
 is a folder (a local path or a UNC share) or a GitHub repository. A source offers:
 
-- **updates to modules the user already has.** A source never installs a new module on its own: the first install is
-  **Modules › Install from file…** with that module's zip;
+- **updates to modules the user already has**, in **Update Modules** and the start-up notice;
+- **modules the user does not have yet**, in **Modules › Available modules…**, with their version, source and release
+  notes. A source never installs a new module on its own: the user chooses **Install** there (or installs the zip with
+  **Install from file…**). Both follow the `install-from-file` policy;
 - **RAD·kit Core updates.** Each Revit year has its own Core. Update Modules in Revit 2026 updates only 2026's Core,
   so a user of several years updates in each of them
   ([Core self-update](installation.md#core-self-update-one-revit-year-at-a-time)).
@@ -128,4 +130,6 @@ matters.
 2. Check the zip's name against the rule, and its Revit year against the user's.
 3. Check its `min-core-version` against the user's Core version (**About**). A module that needs a newer Core is
    offered once that Core update is installed.
-4. A module the user does not have is never offered: install it from its zip first.
+4. A module the user does not have is listed in **Modules › Available modules…**, not in Update Modules. A row there
+   that says why it cannot be installed names the sources involved: two sources offering different modules under one
+   id, or a module that is an installed one under another id.

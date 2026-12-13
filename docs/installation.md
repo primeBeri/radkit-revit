@@ -201,7 +201,12 @@ it to `release-assets.githubusercontent.com`. Allow all three hosts for HTTPS.
 Modules are not part of the bundle. They install per-user, per-year to
 `%APPDATA%\RadKit\Revit\{year}\Modules\{module}\` (see `docs/conventions/module-naming.md`).
 
-**Install a module:** in that year's Revit, open **RAD·kit > Module Management**, choose **Install from file…**
+**Install a module your update sources offer:** in that year's Revit, open **RAD·kit > Module Management** and choose
+**Available modules…**. It lists each module your sources offer for this Revit year that is not installed, with its
+version, source and release notes; **Install** downloads it and installs it as Install from file does, below. A row
+that cannot be installed says why, naming the sources.
+
+**Install a module from its zip:** in that year's Revit, open **RAD·kit > Module Management**, choose **Install from file…**
 and pick the module's zip for that year, from a local folder, a network share or your Downloads. A module zip holds
 `module.huml` at its root or inside one folder. A new module is installed when Revit next starts; the Output window
 says so. Before anything is staged, the zip is checked:

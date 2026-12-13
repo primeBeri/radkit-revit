@@ -153,8 +153,13 @@ RAD·kit repository runs both workflows' pack steps for every year and asserts t
 
 ## How a user installs the module first
 
-There is no install-from-source yet. A source offers updates for installed modules only, so the first install is from
-the zip:
+If your zips are on a source the user has configured, they click **Modules** on the RAD·kit tab, then
+**Available modules…**: it lists each module their sources offer for that Revit year that is not installed, with its
+version, source and release notes, and **Install** downloads and installs it (TASK-174). The zip it downloads must hold
+the module its name says, and a GUID that another source declares differently for the id, or that an installed module
+already has, is refused, naming the sources.
+
+Otherwise, the first install is from the zip:
 
 1. Give the user the zip for their Revit year (download it from the release, or copy it from the share).
 2. In Revit, click **Modules** on the RAD·kit tab, choose **Install from file…** in the Module Management window, and
