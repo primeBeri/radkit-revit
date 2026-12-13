@@ -44,8 +44,13 @@ public sealed class WindowRecoveryTests
         finally { w.Close(); }
     }
 
+    /// <summary>
+    /// Restores without the activating path. Whether focus moves is not asserted: it depends on the test process's
+    /// foreground rights, not on the code (locally even an activating restore activates nothing; on a hosted runner the
+    /// window can stay active while minimised), so TASK-133's Revit smoke leg checks it.
+    /// </summary>
     [StaFact]
-    public void Surface_WithoutActivating_RestoresAMinimisedWindow_AndLeavesItInactive()
+    public void Surface_WithoutActivating_RestoresAMinimisedWindow()
     {
         var w = ShowMinimised();
         try
@@ -53,7 +58,6 @@ public sealed class WindowRecoveryTests
             WindowRecovery.Surface(w, activate: false);
             Assert.Equal(WindowState.Normal, w.WindowState);
             Assert.True(w.IsVisible);
-            Assert.False(w.IsActive, "Output written while Revit has focus must not take it (TASK-133 AC#4).");
         }
         finally { w.Close(); }
     }
