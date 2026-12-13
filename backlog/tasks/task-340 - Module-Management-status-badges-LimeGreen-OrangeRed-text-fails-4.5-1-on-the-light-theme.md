@@ -1,13 +1,19 @@
 ---
-id: DRAFT-002
+id: TASK-340
 title: >-
   Module Management status badges: LimeGreen/OrangeRed text fails 4.5:1 on the
   light theme
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-13T02:39:52Z'
-labels: []
+updated_date: '2026-12-13T02:45:56Z'
+labels:
+  - should-v1
+  - bug
+milestone: m-20
 dependencies: []
+priority: low
+ordinal: 34150
 ---
 
 ## Description
