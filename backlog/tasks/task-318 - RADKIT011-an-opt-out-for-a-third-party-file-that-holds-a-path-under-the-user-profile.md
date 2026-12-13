@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T13:17:44Z'
-updated_date: '2026-12-11T16:13:37Z'
+updated_date: '2026-12-13T12:19:46Z'
 labels:
   - should-v1
   - sdk
@@ -37,4 +37,6 @@ Found while: TASK-280 (Production Readiness I-3). RADKIT011 fails a pack when an
 Also (Pass 1 re-review): RADKIT011's roots include $(HOME). On a shared CI account (Linux GitHub runner, HOME=/home/runner) a non-deterministic package built on the same kind of runner carries /home/runner/work/..., a false positive of the same family.
 
 Owner decision 2026-12-11: yes. RAD·kit cannot control third-party DLLs, so RADKIT011 gets either an opt-out for such a file or is downgraded to a warning; choose at planning (the warning is the smaller public surface). Promoted from post-v1 to should-v1: it changes the SDK's build surface, which freezes at 1.0.
+
+Owner decision (MANUAL-CHECKS, 2026-12-13): B — a packed file that came from a NuGet package (carries NuGetPackageId) gets a RADKIT011 warning naming the package instead of the error; the author's own files keep the error. No new property; RADKIT011's documented behaviour changes (compatibility.md).
 <!-- SECTION:NOTES:END -->

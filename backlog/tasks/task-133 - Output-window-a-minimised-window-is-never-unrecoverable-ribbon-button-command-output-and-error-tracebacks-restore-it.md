@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-05T15:01:00Z'
-updated_date: '2026-12-13T02:09:34Z'
+updated_date: '2026-12-13T12:19:46Z'
 labels:
   - ux
   - output-window
@@ -35,7 +35,7 @@ Minimising is also possible without the button (Win+Down), so the restore fix is
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The chosen minimise behaviour (remove, keep or roll-up) is decided with the owner and recorded in the task.
+- [x] #1 The chosen minimise behaviour (remove, keep or roll-up) is decided with the owner and recorded in the task.
 - [x] #2 The ribbon Output or Log button always restores a minimised window to Normal and activates it, however it was minimised (caption button or Win+Down).
 - [x] #3 A command failure restores a minimised window to Normal on the Output tab, so the traceback is visible.
 - [ ] #4 Command output written while the window is minimised makes it visible without stealing focus from Revit, or the chosen alternative is recorded.
@@ -63,6 +63,8 @@ Part 1 (this PR, needed whatever AC#1 decides): WindowRecovery.Surface(window, a
 Part 1: WindowRecovery (Core/UI, WPF-only, so headless-tested). Activate() alone leaves a minimised window minimised: the tests failed on exactly that first (3 of 5). Restoring with activation sets WindowState = Normal (SW_RESTORE, so a window minimised from maximised comes back maximised); without, ShowWindow(SW_SHOWNOACTIVATE), falling back to WindowState = Normal if it is still minimised. Call: AC#2-4 merge now on headless evidence; the Revit smoke (AC#5) runs once, after AC#1's decision, on the final behaviour, rather than twice.
 
 AC#4 reopened: the headless assertion that a quiet restore leaves the window inactive failed on a hosted runner (PR #6's 2026 leg). Activation depends on the test process's foreground rights, not on the code: locally even an activating restore (WindowState = Normal) activated nothing, and on the runner the window stayed active while minimised. The headless test now checks the restore only; whether Revit keeps focus is checked in AC#5's smoke leg.
+
+AC#1 decided by the owner (MANUAL-CHECKS, 2026-12-13): A, remove the Minimise button; roll-up to a title-bar strip becomes a post-v1 task (TASK created alongside). Resume: remove the button, then AC#4 is moot for a window that cannot be minimised from its chrome (Win+Down still can, recovered by PR #5), then AC#5's smoke leg on 2025/2026/2027.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
