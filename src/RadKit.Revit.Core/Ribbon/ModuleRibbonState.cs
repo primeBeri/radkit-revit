@@ -50,18 +50,18 @@ internal sealed class ModuleRibbonState
     public void MarkHidden(PanelKey key, PanelConfig config) => _materialised[key] = new MaterialisedPanel(config, Shown: false);
 
     /// <summary>
-    /// PushButtons tracked for live theme updates. Populated by <see cref="RibbonBuilder"/> when
+    /// Buttons tracked for live theme updates (push buttons and pulldown faces, TASK-199). Populated by <see cref="RibbonBuilder"/> when
     /// buttons are built. Used by <see cref="RibbonBuilder.SyncModuleButtons"/> to re-populate
     /// ThemeManager after a reload or enable, since ThemeManager.ClearModule() removes all tracking
     /// entries and a surviving button is not built again.
     /// </summary>
-    public List<(PushButton Button, string IconName, string ModuleIconDir)> TrackedButtons { get; } = new();
+    public List<(RibbonButton Button, string IconName, string ModuleIconDir)> TrackedButtons { get; } = new();
 
     /// <summary>
     /// Tracks <paramref name="button"/> for live theme updates, in <see cref="ThemeManager"/> and once in
     /// <see cref="TrackedButtons"/>. By reference: a panel's copy on another tab carries the same item names.
     /// </summary>
-    public void Track(PushButton button, string iconName, string moduleIconDir)
+    public void Track(RibbonButton button, string iconName, string moduleIconDir)
     {
         ThemeManager.Track(button, iconName, moduleIconDir);
         Untrack(button);

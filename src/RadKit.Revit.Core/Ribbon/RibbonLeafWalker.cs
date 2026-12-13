@@ -96,6 +96,23 @@ internal static class RibbonLeafWalker
     }
 
     /// <summary>
+    /// Every pulldown face the build path makes, top-level or in a buildable stack, in declaration order (TASK-199). A face
+    /// is not a leaf (no proxy slot; its name is <c>ProxyNaming.PulldownFaceName</c>) but carries an icon of its own,
+    /// which must switch theme. A split button's face is left out: it shows its current dropdown item, a tracked leaf.
+    /// </summary>
+    public static IEnumerable<(string PanelName, string Name, string? Icon)> EnumeratePulldownFaces(List<RibbonConfig> ribbon)
+    {
+        foreach (var (panelName, button) in EnumerateTopLevel(ribbon))
+        {
+            if (button.Type == ButtonType.Pulldown)
+                yield return (panelName, button.Name, button.Icon);
+            else if (button.Type == ButtonType.Stack && StackIsBuildable(button.Stacked))
+                foreach (var child in button.Stacked.Where(c => c.Type == ButtonType.Pulldown))
+                    yield return (panelName, child.Name, child.Icon);
+        }
+    }
+
+    /// <summary>
     /// Leaves of a SINGLE top-level button — same gates and declaration order as
     /// <see cref="EnumerateBuildableLeaves"/>, scoped to one button. Used by the hot-reload
     /// content diff to compare a surviving composite's old vs new insides (TASK-102).

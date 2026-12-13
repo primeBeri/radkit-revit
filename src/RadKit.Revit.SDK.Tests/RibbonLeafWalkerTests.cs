@@ -327,4 +327,36 @@ public class RibbonLeafWalkerTests
         Assert.DoesNotContain(leaves, l => l.Name == "Parent");
         Assert.Single(leaves);
     }
+
+    /// <summary>
+    /// TASK-199: a pulldown's face carries its own icon, which must switch theme like a button's; the walker names every
+    /// face the builder makes, at the top level and inside a buildable stack. A split button's face is not one: it shows
+    /// its current dropdown item, which is tracked as a leaf.
+    /// </summary>
+    [Fact]
+    public void EnumeratePulldownFaces_YieldsEveryBuiltPulldown_TopLevelAndStacked_NotSplitButtons()
+    {
+        var push = new ButtonConfig { Type = ButtonType.Push, Name = "P", Command = "C.P" };
+        var ribbon = Ribbon(
+            new ButtonConfig { Type = ButtonType.Pulldown, Name = "Top", Icon = "sync" },
+            new ButtonConfig { Type = ButtonType.SplitButton, Name = "Split", Icon = "link" },
+            new ButtonConfig
+            {
+                Type = ButtonType.Stack,
+                Name = "S",
+                Stacked = [push, new ButtonConfig { Type = ButtonType.Pulldown, Name = "Stacked", Icon = "tools" }],
+            },
+            new ButtonConfig
+            {
+                // One stacked child, so the builder aborts the stack and its pulldown is never made.
+                Type = ButtonType.Stack,
+                Name = "Broken",
+                Stacked = [new ButtonConfig { Type = ButtonType.Pulldown, Name = "Never", Icon = "x" }],
+            },
+            new ButtonConfig { Type = ButtonType.Pulldown, Name = "NoIcon" });
+
+        Assert.Equal(
+            [("Panel A", "Top", "sync"), ("Panel A", "Stacked", "tools"), ("Panel A", "NoIcon", null)],
+            RibbonLeafWalker.EnumeratePulldownFaces(ribbon).Select(f => (f.PanelName, f.Name, f.Icon)));
+    }
 }

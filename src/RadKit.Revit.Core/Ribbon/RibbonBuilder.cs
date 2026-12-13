@@ -694,8 +694,15 @@ internal static class RibbonBuilder
     {
         switch (item)
         {
-            // SplitButton derives from PulldownButton — one case covers both composite faces.
+            // SplitButton derives from PulldownButton — one case covers both composite faces. A pulldown's own face has an
+            // icon too (TASK-199); a split button's shows its current item, so its name is never in the map.
             case PulldownButton pulldown:
+                if (iconsByProxyName.TryGetValue(pulldown.Name, out var faceIcon))
+                {
+                    pulldown.Image = IconResolver.Resolve(faceIcon, 16, isDark, moduleIconDir);
+                    pulldown.LargeImage = IconResolver.Resolve(faceIcon, 32, isDark, moduleIconDir);
+                    ribbonState.Track(pulldown, faceIcon, moduleIconDir);
+                }
                 foreach (var child in pulldown.GetItems())
                     RestoreItemIconAndTracking(child, iconsByProxyName, isDark, moduleIconDir, ribbonState);
                 break;
@@ -783,6 +790,11 @@ internal static class RibbonBuilder
             if (string.IsNullOrWhiteSpace(leaf.Icon)) continue;
             map[ResolveLeafProxyName(leaf, moduleGuid)] = leaf.Icon!;
         }
+
+        // A pulldown's face has its own icon (TASK-199); its name never collides with a leaf's (ProxyNaming).
+        foreach (var (panelName, name, icon) in RibbonLeafWalker.EnumeratePulldownFaces(ribbon))
+            if (!string.IsNullOrWhiteSpace(icon))
+                map[ProxyNaming.PulldownFaceName(moduleGuid, panelName, name)] = icon!;
 
         return map;
     }
@@ -1172,6 +1184,10 @@ internal static class RibbonBuilder
                 // SplitButton derives from PulldownButton, so both share the AddPushButton API.
                 if (item is PulldownButton pulldown)
                 {
+                    // A pulldown's face switches theme like a button (TASK-199); a split button's face shows its current item.
+                    if (button.Type == ButtonType.Pulldown && !string.IsNullOrWhiteSpace(button.Icon))
+                        ctx.RibbonState.Track(pulldown, button.Icon, ctx.ModuleIconDir);
+
                     foreach (var child in button.Items)
                     {
                         try

@@ -57,5 +57,8 @@ Background: `.claude/history/rules/wpf.md` and
 - Dropdown (`pulldown`/`split-button`) items get icons via `ApplyIcons(…, small: false)` (16 px row +
   32 px split-button face) and `TrackPulldownItem` on **both** the real-slot and exhausted-placeholder
   paths.
+- A pulldown's face has an icon of its own: track it at build and put it in the map
+  (`RibbonLeafWalker.EnumeratePulldownFaces`), or it stays on the start-up theme (TASK-199). A split button's face shows its
+  current item, so it is never tracked.
 - Not headless-testable; verify in Revit: change `icon:`, reload (both paths), then toggle the theme and
   confirm D/L variants still switch.

@@ -11,14 +11,14 @@ namespace RadKit.Revit.Core.Icons;
 
 /// <summary>
 /// Manages live icon updates when the user toggles Revit's dark/light UI theme.
-/// Subscribes to UIControlledApplication.ThemeChanged and updates all tracked PushButton icons.
+/// Subscribes to UIControlledApplication.ThemeChanged and updates all tracked button icons (push buttons and pulldown faces).
 /// Also swaps the merged RadKitTheme XAML ResourceDictionary so module WPF windows repaint.
 /// Call ThemeManager.Initialize(app) in App.OnStartup() after RibbonBuilder.BuildAll().
 /// Call ThemeManager.Track() in RibbonBuilder.BuildPanel() after each panel.AddItem().
 /// </summary>
 internal static class ThemeManager
 {
-    private static readonly List<(PushButton Button, string IconName, string ModuleIconDir)> _tracked = new();
+    private static readonly List<(RibbonButton Button, string IconName, string ModuleIconDir)> _tracked = new();
     private static readonly List<(PushButton Button, string IconName)> _trackedCore = new();
     private static UIControlledApplication? _app;
     private static ResourceDictionary? _currentThemeDict;
@@ -33,10 +33,10 @@ internal static class ThemeManager
     private static ResourceDictionary? _wpfUiThemeDict;
 
     /// <summary>
-    /// Registers a PushButton for live icon updates on theme change.
-    /// Called from RibbonBuilder.BuildPanel immediately after panel.AddItem() returns a PushButton.
+    /// Registers a module button for live icon updates on theme change: a push button, or a pulldown's face, which carries
+    /// an icon of its own (TASK-199). Called through <c>ModuleRibbonState.Track</c> once the item is on the ribbon.
     /// </summary>
-    public static void Track(PushButton button, string iconName, string moduleIconDir)
+    public static void Track(RibbonButton button, string iconName, string moduleIconDir)
     {
         _tracked.Add((button, iconName, moduleIconDir));
     }

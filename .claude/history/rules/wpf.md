@@ -296,3 +296,13 @@ module collected through `DataContext` inheritance, a nested `Parent.Name` (both
 of module rows shown through `DisplayMemberPath` or explicit DataGrid columns, and a `DateTimeOffset` property. It still
 pinned with a module object as `Content`, as items without `DisplayMemberPath`, under DataGrid `AutoGenerateColumns`,
 and from a source without INPC. Hence the path-and-final-type wording. Content and non-INPC have limit tests.
+
+## TASK-199 (2026-12-13): a pulldown's face icon did not switch theme
+
+Reproduced on Revit 2026.5 by switching the theme through `UIThemeManager.CurrentTheme` and measuring each ribbon
+item's large image (alpha-weighted luminance): in Dark, every push button and dropdown item repainted (177/255), and
+AlphaModule's More Tools2 face stayed at 28. Tracking took only `PushButton`, and the reload maps held leaves only, so a
+face (`ProxyNaming.PulldownFaceName`, no proxy slot) was never tracked. Now the one store takes `RibbonButton` (the base
+of both); the build path tracks a pulldown face, and the walker names faces for the reload maps. After the fix the face
+switches both ways on 2025, 2026 and 2027, and after an AlphaModule reload on 2026. Split-button faces are left out:
+their face is the current item, already tracked, and measured switching (Split Demo 177 / 28).
