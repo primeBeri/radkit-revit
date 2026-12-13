@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-07-02T21:24:00Z'
-updated_date: '2026-12-13T02:56:50Z'
+updated_date: '2026-12-13T02:57:11Z'
 labels:
   - route-to-v1
   - docs
@@ -66,6 +66,8 @@ AC#3 rewritten 2026-12-08 (TASK-220): decision-024 supersedes decision-014, so t
 TASK-169 (AC#3 for AC#6): the publishing guide must say {id} and {version} in {id}-{version}-revit{year}.zip equal module.huml's id and version, and link docs/conventions/compatibility.md › Asset names (frozen for 1.x). module-naming.md already carries the sentence; reuse it.
 
 Shipped behaviour documented where the audit text predates it: AC#7's link ceiling is 256, not 64 (TASK-238 raised it to match commands); AC#8's 'null GetService at cold start' no longer holds (TASK-185: Core registers its services before any module loads, so GetService resolves from OnLoad on); version handling per TASK-189 (non-SemVer loads with a warning, update checks skip it); IOutputChannel per TASK-186. The manifest page and the publishing guide were drafted by two Sonnet subagents and reviewed by me against the code: fixed the pack command's path (the template has no src/), a csproj anchor, and the Modules button name; confirmed availability values (AvailabilityPreset), the .radkit- id rule, install-from-file timing (new module at next start; installed module now). Link check: every relative link and anchor in README and the three pages resolves. ModuleManifestReferenceTests (2) fails when a field, button type, highlight or availability value is missing from the page (red shown by removing help-url). Triage: the five code-doc disagreements -> draft (Mop-up candidate).
+
+Triage: the code-doc disagreements draft -> TASK-341 (Mop-up, should-v1, low, ordinal 34160).
 <!-- SECTION:NOTES:END -->
 
 ## Comments

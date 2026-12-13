@@ -1,11 +1,17 @@
 ---
-id: DRAFT-002
+id: TASK-341
 title: Manifest XML docs disagree with behaviour in five places
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-13T02:56:50Z'
-labels: []
+updated_date: '2026-12-13T02:57:10Z'
+labels:
+  - should-v1
+  - docs
+milestone: m-20
 dependencies: []
+priority: low
+ordinal: 34160
 ---
 
 ## Description
