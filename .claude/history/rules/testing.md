@@ -317,3 +317,16 @@ years' suites run at the same time. In the first 10 rounds, one 2027 run lost 11
 captured, and a probe ruled out NTFS creation-time tunnelling on a reused process id. Since a misjudged liveness check
 would now cost a live run all its copies, the sweep also requires another process's folder to have had no write for an
 hour. Rejected: a creation-time window alone (the old sweep), which is what failed.
+
+## TASK-276 (2026-12-13): the headless suite wrote into the real profile
+
+- **Measured:** both RadKit profile folders were moved aside and the suite (1866 tests) run into empty roots. It created
+  26 module data folders under `%APPDATA%\RadKit\Revit\Data` (every loader that runs OnLoad builds a service provider,
+  which creates the module's data directory under `RadKitServiceProvider.DefaultDataRoot`), and the real
+  `%LOCALAPPDATA%\RadKit\Revit\2026\Loading`, from eight `ModuleLoaderTests` loaders given `runningRevitYear` and no
+  markers. Over months the owner's profile had gathered about 60 such folders.
+- **Rejected:** setting `ModuleDataRoot` at each of 45 loader constructions in 9 files: a future test would forget it.
+  `%APPDATA%` in the environment: `GetFolderPath` ignores it.
+- **Chosen:** an internal ambient seam, `RadKitServiceProvider.DataRootOverride`, set by a module initializer to a
+  per-process temp folder, deleted by an assembly fixture; `NoModuleLoadMarkers` at the eight year-loaders. The same
+  run then created nothing under either root.

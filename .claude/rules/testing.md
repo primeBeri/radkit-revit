@@ -24,6 +24,8 @@ Runbooks: `docs/conventions/testing.md` (both tiers, tier-decision guide) and
   the test host's executable, so a "same-executable twin" is always there. Inject the scan; test its decision.
 - Clean up state shared outside the test process (`%TEMP%`, the un-scoped shadow root) by owning process, never by
   creation time: CI runs three test processes at once on one machine (`TestShadowCopySweep`, TASK-320).
+- Never let a headless test write into the real profile: module data goes to the suite's own folder (`ProfileIsolation`),
+  and a `ModuleLoader` given a `runningRevitYear` also takes `loadMarkers` (else the year's real markers, TASK-276).
 
 ## The headless process cannot load Revit assemblies — at all
 

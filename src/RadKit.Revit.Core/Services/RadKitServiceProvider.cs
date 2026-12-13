@@ -20,8 +20,15 @@ internal sealed class RadKitServiceProvider : IRadKitServiceProvider
     private readonly string _dataDirectory;
 
     /// <summary><c>%APPDATA%\RadKit\Revit\Data</c>: every module's data directory, shared by every Revit year.</summary>
-    public static string DefaultDataRoot =>
+    public static string DefaultDataRoot => DataRootOverride ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "RadKit", "Revit", "Data");
+
+    /// <summary>
+    /// Test seam (TASK-276), ambient like <c>RadKitCommandProxy.CommandActivator</c>: the headless suite sets it once, in a
+    /// module initializer, to a folder of its own, so no test writes module data into the real profile. Never set in
+    /// production.
+    /// </summary>
+    internal static string? DataRootOverride { get; set; }
 
     /// <param name="dataRoot">The folder holding the modules' data directories; <see langword="null"/> is
     /// <see cref="DefaultDataRoot"/>.</param>

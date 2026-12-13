@@ -468,7 +468,7 @@ public class ModuleLoaderTests
         var instantiatedIds = new List<string>();
         var loader = new ModuleLoader(
             new FakeModuleActivator(id => { instantiatedIds.Add(id); return new NoOpModule(); }),
-            runningRevitYear: 2026);
+            runningRevitYear: 2026, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -506,7 +506,7 @@ public class ModuleLoaderTests
         var instantiatedIds = new List<string>();
         var loader = new ModuleLoader(
             new FakeModuleActivator(id => { instantiatedIds.Add(id); return new NoOpModule(); }),
-            runningRevitYear: running);
+            runningRevitYear: running, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -535,7 +535,7 @@ public class ModuleLoaderTests
         File.Copy(fixtureDll, Path.Combine(tempRoot, "right-year-module", "HappyFixtureModule.dll"));
 
         var loader = new ModuleLoader(new FakeModuleActivator(_ => new NoOpModule()),
-            runningRevitYear: ReadRevitApiYear(fixtureDll));
+            runningRevitYear: ReadRevitApiYear(fixtureDll), loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -632,7 +632,7 @@ public class ModuleLoaderTests
 
         var loader = new ModuleLoader(
             new FakeModuleActivator(_ => new NoOpModule()),
-            runningRevitYear: 2026);
+            runningRevitYear: 2026, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -660,7 +660,7 @@ public class ModuleLoaderTests
 
         var loader = new ModuleLoader(
             new FakeModuleActivator(_ => new NoOpModule()),
-            runningRevitYear: 2026);
+            runningRevitYear: 2026, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -709,7 +709,7 @@ public class ModuleLoaderTests
         var instantiatedIds = new List<string>();
         var loader = new ModuleLoader(
             new FakeModuleActivator(id => { instantiatedIds.Add(id); return new NoOpModule(); }),
-            runningRevitYear: 2026);
+            runningRevitYear: 2026, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -741,7 +741,7 @@ public class ModuleLoaderTests
 
         var loader = new ModuleLoader(
             new FakeModuleActivator(_ => new NoOpModule()),
-            runningRevitYear: 2026);
+            runningRevitYear: 2026, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
@@ -771,7 +771,7 @@ public class ModuleLoaderTests
 
         var loader = new ModuleLoader(
             new FakeModuleActivator(_ => new NoOpModule()),
-            runningRevitYear: 2026);
+            runningRevitYear: 2026, loadMarkers: NoModuleLoadMarkers.Instance);
         try
         {
             loader.LoadAllWithoutStartup(tempRoot, new object(), new CoreConfig());
