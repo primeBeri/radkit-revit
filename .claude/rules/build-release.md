@@ -51,7 +51,7 @@ these files. Rationale: `.claude/history/rules/build.md`.
   unconditional deploy would copy test assemblies into Modules.
 - **Never inject `PackageReference`s from these files**: package `build/` props exist only after the
   first restore, so a fresh clone's first build would compile without them. Modules declare their own
-  Nice3point refs; the targets only validate (RADKIT000–005, 008–011; 004 is a warning).
+  Nice3point refs; the targets only validate (RADKIT000–005, 008–011; 004 is a warning, and 011 is one for a NuGet package's file).
 - The package year and version are baked at pack time (`GenerateRadKitSdkYearProps` →
   `build/RadKit.Revit.SDK.Year.props` → `$(RadKitSdkRevitYear)`, `$(_RadKitSdkPackageVersion)` for RADKIT004); in-repo
   the root `$(RevitYear)` wins and `src/modules/Directory.Build.props` sets the version from the root `Version`. Never

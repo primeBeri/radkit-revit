@@ -56,7 +56,7 @@ the `.deps.json`. Packing fails, with these diagnostics, rather than ship a brok
 | `RADKIT008` | A DLL in the zip references another year's `RevitAPI` or `RevitAPIUI`. |
 | `RADKIT009` | `module.huml` is missing, has no top-level `id` or `version`, or they cannot name the zip (`1.0.0.0`, `1.0.0-rc-1`). |
 | `RADKIT010` | Nothing to pack: `RadKitModule` is not set, or no year in `RadKitPackYears` is in the manifest's range. |
-| `RADKIT011` | A file in the zip holds this machine's path (project folder, `obj`, user profile). Pack from a git repository. |
+| `RADKIT011` | A file in the zip holds this machine's path (project folder, `obj`, user profile). Pack from a git repository. For a file from a NuGet package it is a warning naming the package. |
 
 `RADKIT000` to `RADKIT004` are build-time checks of the Revit and SDK references, listed in
 [module-csproj.md](module-csproj.md#what-radkitmoduletrueradkitmodule-gives-you).

@@ -103,6 +103,36 @@ if ($leak.Exit -eq 0 -or ($leak.Codes -join ',') -ne 'RADKIT011' -or $leak.Log -
     $failures++
     Write-Host "::error::A pack with unmapped paths exited $($leak.Exit) with [$($leak.Codes -join ', ')]; expected only RADKIT011, naming AlphaModule.dll."
 } else { Write-Host 'PASS  RADKIT011: a pack whose DLL names this machine''s folders fails, naming the file' }
+# TASK-318 (owner decision B): a payload file that came from a NuGet package and holds this machine's path is a RADKIT011
+# warning naming the package (its author cannot rebuild it); the module's own file stays the error. The check runs on
+# crafted payload items in a bare project that imports only the SDK's targets.
+$probe = Join-Path ([IO.Path]::GetTempPath()) "radkit-011-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+New-Item -ItemType Directory $probe | Out-Null
+try {
+    $machineText = "built in $env:USERPROFILE\src\vendor\Thing.cs"
+    Set-Content (Join-Path $probe 'Vendor.dll') $machineText
+    Set-Content (Join-Path $probe 'Own.dll') $machineText
+    $targets = Join-Path $repoRoot 'src/RadKit.Revit.SDK/build/RadKit.Revit.SDK.targets'
+    @"
+<Project>
+  <Import Project="$targets" />
+  <ItemGroup>
+    <RadKitModulePayload Include="Vendor.dll" NuGetPackageId="Acme.Vendor" NuGetPackageVersion="1.2.3" />
+    <RadKitModulePayload Include="Own.dll" />
+  </ItemGroup>
+</Project>
+"@ | Set-Content (Join-Path $probe 'probe.proj')
+    $log = & dotnet msbuild (Join-Path $probe 'probe.proj') -nologo -clp:ForceNoAlign -t:_RadKitCheckMachinePaths `
+        -p:AssemblyName=Probe -p:RadKitModuleRevitYear=2026 2>&1 | Out-String
+    $warning = [regex]::Match($log, 'warning RADKIT011[^\r\n]*').Value
+    $error011 = [regex]::Match($log, 'error RADKIT011[^\r\n]*').Value
+    if ($LASTEXITCODE -eq 0 -or $warning -notmatch 'Vendor\.dll' -or $warning -notmatch 'Acme\.Vendor 1\.2\.3' -or $warning -match 'Own\.dll' -or
+        $error011 -notmatch 'Own\.dll' -or $error011 -match 'Vendor\.dll') {
+        $failures++
+        Write-Host "::error::RADKIT011 on a package's file and an own file: expected a warning naming Vendor.dll and Acme.Vendor 1.2.3, and an error naming only Own.dll. Got exit $LASTEXITCODE, warning [$warning], error [$error011]. $([regex]::Match($log, 'error [^\r\n]*').Value)"
+    } else { Write-Host 'PASS  RADKIT011: a package''s file is a warning naming the package; the module''s own file is the error' }
+} finally { Remove-Item -LiteralPath $probe -Recurse -Force -ErrorAction SilentlyContinue }
+
 # The leak build left a DLL with local paths in obj: the next pack's zip is clean. (Its different PathMap already forces a
 # recompile; RadKitPack's --no-incremental is what makes that certain for any earlier build.)
 $run = Invoke-Pack $Output @('-p:RadKitPackYears=2026')

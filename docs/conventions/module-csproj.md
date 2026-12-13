@@ -109,6 +109,9 @@ Each zip holds exactly what the deploy copies: `@(RadKitModulePayload)`. Packing
   to `/_/`; outside git only the module's own folder and its `obj` folder are mapped, so pack from a git repository.
   You see it for a dependency built elsewhere without deterministic source paths: rebuild it with
   `-p:ContinuousIntegrationBuild=true` in a git repository, or with a `-p:PathMap` covering its folders outside one.
+  A file from a NuGet package gets a **warning** instead, naming the package and its version: it holds a path that is
+  also on your machine (its publisher's profile folder may share your user name), and only its publisher can rebuild
+  it. Check the zip exposes nothing of yours, and ask the publisher for a deterministic build.
   Debug and deploy builds keep their local paths for debugging, unless the project file itself sets
   `RadKitPackModule=true`.
 
