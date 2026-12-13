@@ -21,9 +21,15 @@ internal static class DialogChrome
 {
     private const string WpfUiControlsUri = "pack://application:,,,/Wpf.Ui;component/Resources/Wpf.Ui.xaml";
 
-    /// <summary>Creates a themed WPF-UI button with a per-element ControlsDictionary merge.</summary>
+    /// <summary>A new instance of WPF-UI's ControlsDictionary, to merge at element scope (Pattern B).</summary>
+    public static ResourceDictionary NewControlsDictionary() => new() { Source = new Uri(WpfUiControlsUri, UriKind.Absolute) };
+
+    /// <summary>
+    /// Creates a themed WPF-UI button with a per-element ControlsDictionary merge: its own instance, or
+    /// <paramref name="controls"/> when many buttons share one (each instance parses the whole dictionary; TASK-193).
+    /// </summary>
     public static Wpf.Ui.Controls.Button Button(
-        string content, Wpf.Ui.Controls.ControlAppearance appearance, int minWidth = 80)
+        string content, Wpf.Ui.Controls.ControlAppearance appearance, int minWidth = 80, ResourceDictionary? controls = null)
     {
         var btn = new Wpf.Ui.Controls.Button
         {
@@ -31,10 +37,7 @@ internal static class DialogChrome
             MinWidth = minWidth,
         };
         SetAppearance(btn, appearance);
-        btn.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri(WpfUiControlsUri, UriKind.Absolute),
-        });
+        btn.Resources.MergedDictionaries.Add(controls ?? NewControlsDictionary());
         return btn;
     }
 

@@ -306,3 +306,15 @@ face (`ProxyNaming.PulldownFaceName`, no proxy slot) was never tracked. Now the 
 of both); the build path tracks a pulldown face, and the walker names faces for the reload maps. After the fix the face
 switches both ways on 2025, 2026 and 2027, and after an AlphaModule reload on 2026. Split-button faces are left out:
 their face is the current item, already tracked, and measured switching (Split Demo 177 / 28).
+
+## TASK-193: `SelectFromList` at scale (`ui-service.md`, the rows line)
+
+Measured in Revit 2026.5 with 2,000 sheet-like rows, each with a Locate button: the window took 21.4 s to open (16.4 s
+in the constructor) and re-filtered on every keystroke. Each row's `DialogChrome.Button` merged a new instance of
+WPF-UI's controls dictionary, so the dictionary was parsed 2,000 times. The list is now a virtualising `ItemsControl`
+(`RowList`) whose rows are built in code as they are realised and bound to `Row`, which notifies `Checked` and
+`IsSelected`; the Locate buttons share one dictionary instance; the filter applies 150 ms after the typing pauses, and
+a bulk button pressed inside that window applies it first. After: open 222 / 260 / 251 ms and the filter settled
+144 / 116 / 130 ms after the last key (2026 / 2025 / 2027). The binding is to Core's own `Row`, never the module's item,
+so it pins no module ALC. The shared dictionary is made in the window's constructor body: as a field initialiser it
+ran before `Window`'s constructor had registered the `pack://` scheme and threw `UriFormatException` headless.

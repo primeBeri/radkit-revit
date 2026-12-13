@@ -132,4 +132,28 @@ public class SelectionListModelTests
         Assert.False(model.Rows[2].Visible);  // Gamma: text mismatch and wrong group
         Assert.False(model.Rows[3].Visible);  // Delta: no group
     }
+
+    [Fact]
+    public void ARowsCheckedAndSelectedState_NotifyTheView_SoARealisedRowFollowsTheModel()
+    {
+        // TASK-193: rows are virtualised, so a check-all or a range select changes the model and the realised rows
+        // follow it through binding, instead of the window keeping a control per row.
+        var row = Make("Alpha").Rows[0];
+        var changed = new System.Collections.Generic.List<string?>();
+        row.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        row.Checked = true;
+        row.Checked = true; // no change, no event
+        row.IsSelected = true;
+
+        Assert.Equal(new[] { nameof(SelectionListModel.Row.Checked), nameof(SelectionListModel.Row.IsSelected) }, changed);
+    }
+
+    [Fact]
+    public void VisibleRows_AreTheFilteredRows_InOrder()
+    {
+        var model = Make("Alpha", "Beta", "Alpine");
+        model.ApplyFilter("Al", regex: false);
+        Assert.Equal(new[] { "Alpha", "Alpine" }, model.VisibleRows().Select(r => r.Label));
+    }
 }

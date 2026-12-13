@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace RadKit.Revit.Core.UI;
 
@@ -11,8 +13,11 @@ namespace RadKit.Revit.Core.UI;
 /// </summary>
 internal sealed class SelectionListModel
 {
-    /// <summary>A single selectable row carrying an opaque item plus display state.</summary>
-    internal sealed class Row
+    /// <summary>
+    /// A single selectable row carrying an opaque item plus display state. It notifies changes to
+    /// <see cref="Checked"/> and <see cref="IsSelected"/>: the window's rows are virtualised and bound to it (TASK-193).
+    /// </summary>
+    internal sealed class Row : INotifyPropertyChanged
     {
         public Row(object item, string label, string? subLabel, bool isChecked,
             long? elementIdValue = null, string? group = null)
@@ -35,7 +40,32 @@ internal sealed class SelectionListModel
         public string? SubLabel { get; }
 
         /// <summary>Whether the row is checked (multi-select) — mutable.</summary>
-        public bool Checked { get; set; }
+        public bool Checked
+        {
+            get => _checked;
+            set => Set(ref _checked, value);
+        }
+
+        private bool _checked;
+
+        /// <summary>Whether the row is the chosen one (single-select) — mutable.</summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set => Set(ref _isSelected, value);
+        }
+
+        private bool _isSelected;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        private void Set(ref bool field, bool value, [CallerMemberName] string? name = null)
+        {
+            if (field == value)
+                return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
 
         /// <summary>Whether the row currently passes the filter — mutable.</summary>
         public bool Visible { get; set; } = true;
@@ -94,6 +124,9 @@ internal sealed class SelectionListModel
                 row.Checked = decide(row);
         }
     }
+
+    /// <summary>The rows that pass the filter, in order: what the window lists.</summary>
+    public IReadOnlyList<Row> VisibleRows() => Rows.Where(r => r.Visible).ToList();
 
     /// <summary>Returns the checked rows in order.</summary>
     public IReadOnlyList<Row> CheckedRows() => Rows.Where(r => r.Checked).ToList();

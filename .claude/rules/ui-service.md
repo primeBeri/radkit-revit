@@ -49,7 +49,9 @@ follows Pattern B (`wpf.md`). Background: `.claude/history/rules/wpf.md`.
   (`SelectionListModelTests`); the window only renders it.
 - Select the group drop-down by **index** (0 = "All" → null filter), never by text — a real group can
   be named "All".
-- `SelectFromList` rows are a hand-rolled `CheckBox`/`Border` list; don't swap in a `DataGrid`.
+- `SelectFromList` rows are hand-rolled `CheckBox`/`Border` rows, built as they come into view in a virtualising list and
+  bound to `Row`; don't swap in a `DataGrid`, build every row up front, or give a row's button its own WPF-UI
+  dictionary (pass the window's shared one): 2,000 rows took 21 s to open (TASK-193, `SelectFromListWindowTests`).
 - A Locate button must cancel the dialog and go through `RevitElementSelection.SelectAndShow`
   (`wpf.md` › ExternalEvent rule).
 - The Revit-typed wrappers cannot be tested headless — verify them manually in Revit.

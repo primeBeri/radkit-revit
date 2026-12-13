@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Material.Icons;
 using Material.Icons.WPF;
 using Row = RadKit.Revit.Core.UI.SelectionListModel.Row;
@@ -22,9 +25,20 @@ internal sealed class SelectFromListWindow : Window
     private readonly SelectionListModel _model;
     private readonly bool _multiSelect;
 
-    private readonly StackPanel _listPanel = new();
-    private readonly Dictionary<Row, Border> _rowBorders = new();
-    private readonly Dictionary<Row, CheckBox> _rowChecks = new();
+    /// <summary>The rows that pass the filter, virtualised: only those in view are built (TASK-193).</summary>
+    private readonly RowList _list;
+
+    /// <summary>
+    /// One WPF-UI controls dictionary for every row's Locate button. A dictionary per button, parsed once each, was most
+    /// of the 21 s that 2,000 rows took to open in Revit (TASK-193). Made in the constructor body, not a field
+    /// initialiser: those run before <see cref="Window"/>'s constructor, which registers the <c>pack://</c> scheme.
+    /// </summary>
+    private readonly ResourceDictionary _rowButtonControls;
+
+    /// <summary>Applies the typed filter once the typing pauses for <see cref="FilterDelay"/> (TASK-193).</summary>
+    private readonly DispatcherTimer _filterDelay;
+
+    internal static readonly TimeSpan FilterDelay = TimeSpan.FromMilliseconds(150);
 
     private Row? _singleSelected;
     private Row? _anchorRow;   // for Shift-click range selection (multi-select)
@@ -49,6 +63,10 @@ internal sealed class SelectFromListWindow : Window
     {
         _model = model;
         _multiSelect = multiSelect;
+        _rowButtonControls = DialogChrome.NewControlsDictionary();
+        _filterDelay = new DispatcherTimer { Interval = FilterDelay };
+        _filterDelay.Tick += (_, _) => ApplyFilter();
+        Closed += (_, _) => _filterDelay.Stop();
 
         Title = title;
         Width = 540;
@@ -92,14 +110,8 @@ internal sealed class SelectFromListWindow : Window
         DockPanel.SetDock(buttons, Dock.Bottom);
         dock.Children.Add(buttons);
 
-        BuildRows();
-        var scroll = new ScrollViewer
-        {
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Content = _listPanel,
-        };
-        var listBorder = new Border { BorderThickness = new Thickness(1), Child = scroll };
+        _list = new RowList(BuildRow) { ItemsSource = _model.VisibleRows() };
+        var listBorder = new Border { BorderThickness = new Thickness(1), Child = _list };
         listBorder.SetResourceReference(Border.BorderBrushProperty, "RadBorderBrush");
         dock.Children.Add(listBorder);
 
@@ -187,7 +199,12 @@ internal sealed class SelectFromListWindow : Window
 
         // Search box with an overlaid grey placeholder (the Aero2 TextBox has no PlaceholderText).
         _filterBox = DialogChrome.TextBox();
-        _filterBox.TextChanged += (_, _) => { UpdatePlaceholder(); ApplyFilter(); };
+        _filterBox.TextChanged += (_, _) =>
+        {
+            UpdatePlaceholder();
+            _filterDelay.Stop(); // restarted: the filter applies once the typing pauses
+            _filterDelay.Start();
+        };
 
         _placeholder = new TextBlock
         {
@@ -255,10 +272,10 @@ internal sealed class SelectFromListWindow : Window
         btn.ToolTip = tooltip;
         btn.Click += (_, _) =>
         {
-            _model.SetVisibleChecked(decide);
-            foreach (var row in _model.Rows)
-                if (_rowChecks.TryGetValue(row, out var cb))
-                    cb.IsChecked = row.Checked;
+            // Act on the filter as typed, not on the rows shown before the debounce applies it.
+            if (_filterDelay.IsEnabled)
+                ApplyFilter();
+            _model.SetVisibleChecked(decide); // the rows in view follow through their bindings
         };
         return btn;
     }
@@ -267,61 +284,63 @@ internal sealed class SelectFromListWindow : Window
     // Rows: [check (multi)] [selectable label + sub-label, fills] [locate (if element)]
     // -----------------------------------------------------------------------
 
-    private void BuildRows()
+    private FrameworkElement BuildRow(Row row)
     {
-        foreach (var row in _model.Rows)
+        var rowBorder = new Border { Padding = new Thickness(6, 3, 6, 3), DataContext = row, Style = RowStyle };
+        var content = new DockPanel { LastChildFill = true };
+
+        if (_multiSelect)
         {
-            var rowBorder = new Border { Padding = new Thickness(6, 3, 6, 3) };
-            var content = new DockPanel { LastChildFill = true };
-
-            if (_multiSelect)
-            {
-                var cb = new CheckBox { IsChecked = row.Checked, VerticalAlignment = VerticalAlignment.Center };
-                cb.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
-                var capturedRow = row;
-                cb.Checked += (_, _) => capturedRow.Checked = true;
-                cb.Unchecked += (_, _) => capturedRow.Checked = false;
-                // Click fires after IsChecked toggles — handle Shift-click range selection here.
-                cb.Click += (_, _) => OnRowCheckClicked(capturedRow, cb);
-                _rowChecks[row] = cb;
-                DockPanel.SetDock(cb, Dock.Left);
-                content.Children.Add(cb);
-            }
-            else
-            {
-                rowBorder.Cursor = Cursors.Hand;
-                var capturedRow = row;
-                rowBorder.MouseLeftButtonUp += (_, _) =>
-                {
-                    _singleSelected = capturedRow;
-                    UpdateSingleSelectionVisuals();
-                };
-            }
-
-            if (row.ElementIdValue is not null)
-            {
-                var idValue = row.ElementIdValue;
-                var locate = DialogChrome.Button(string.Empty, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 28);
-                locate.Content = DialogChrome.Icon(MaterialIconKind.CrosshairsGps, 14);
-                locate.Padding = new Thickness(2);
-                locate.Margin = new Thickness(6, 0, 0, 0);
-                locate.ToolTip = "Cancel command and select element in Revit document";
-                locate.Click += (_, _) =>
-                {
-                    RevitElementSelection.SelectAndShow(idValue);
-                    DialogResult = false;
-                    Close();
-                };
-                DockPanel.SetDock(locate, Dock.Right);
-                content.Children.Add(locate);
-            }
-
-            content.Children.Add(BuildLabelPanel(row, selectable: _multiSelect));
-
-            rowBorder.Child = content;
-            _rowBorders[row] = rowBorder;
-            _listPanel.Children.Add(rowBorder);
+            var cb = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
+            cb.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
+            cb.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(Row.Checked)) { Mode = BindingMode.TwoWay });
+            // Click fires after IsChecked toggles — handle Shift-click range selection here.
+            cb.Click += (_, _) => OnRowCheckClicked(row, cb);
+            DockPanel.SetDock(cb, Dock.Left);
+            content.Children.Add(cb);
         }
+        else
+        {
+            rowBorder.Cursor = Cursors.Hand;
+            rowBorder.MouseLeftButtonUp += (_, _) => Select(row);
+        }
+
+        if (row.ElementIdValue is not null)
+        {
+            var idValue = row.ElementIdValue;
+            var locate = DialogChrome.Button(string.Empty, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 28,
+                controls: _rowButtonControls);
+            locate.Content = DialogChrome.Icon(MaterialIconKind.CrosshairsGps, 14);
+            locate.Padding = new Thickness(2);
+            locate.Margin = new Thickness(6, 0, 0, 0);
+            locate.ToolTip = "Cancel command and select element in Revit document";
+            locate.Click += (_, _) =>
+            {
+                RevitElementSelection.SelectAndShow(idValue);
+                DialogResult = false;
+                Close();
+            };
+            DockPanel.SetDock(locate, Dock.Right);
+            content.Children.Add(locate);
+        }
+
+        content.Children.Add(BuildLabelPanel(row, selectable: _multiSelect));
+
+        rowBorder.Child = content;
+        return rowBorder;
+    }
+
+    /// <summary>A row's border: transparent, so the whole row takes a click; highlighted while it is the chosen row.</summary>
+    private static readonly Style RowStyle = BuildRowStyle();
+
+    private static Style BuildRowStyle()
+    {
+        var style = new Style(typeof(Border));
+        style.Setters.Add(new Setter(Border.BackgroundProperty, Brushes.Transparent));
+        var selected = new DataTrigger { Binding = new Binding(nameof(Row.IsSelected)), Value = true };
+        selected.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("RadBorderBrush")));
+        style.Triggers.Add(selected);
+        return style;
     }
 
     private static FrameworkElement BuildLabelPanel(Row row, bool selectable)
@@ -380,37 +399,40 @@ internal sealed class SelectFromListWindow : Window
 
         if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift && _anchorRow is not null)
         {
-            var visible = _model.Rows.Where(r => r.Visible).ToList();
-            int a = visible.IndexOf(_anchorRow);
-            int b = visible.IndexOf(row);
+            var visible = _model.VisibleRows();
+            int a = visible.Count == 0 ? -1 : IndexOf(visible, _anchorRow);
+            int b = IndexOf(visible, row);
             if (a >= 0 && b >= 0)
             {
                 for (int i = Math.Min(a, b); i <= Math.Max(a, b); i++)
-                    if (_rowChecks.TryGetValue(visible[i], out var rcb))
-                        rcb.IsChecked = newState; // cascades to Row.Checked via Checked/Unchecked
+                    visible[i].Checked = newState; // the rows in view follow through their bindings
             }
         }
 
         _anchorRow = row;
     }
 
-    private void ApplyFilter()
+    private static int IndexOf(IReadOnlyList<Row> rows, Row row)
     {
-        _model.ApplyFilter(_filterBox?.Text, _regexMode, _selectedGroup);
-        foreach (var row in _model.Rows)
-            if (_rowBorders.TryGetValue(row, out var border))
-                border.Visibility = row.Visible ? Visibility.Visible : Visibility.Collapsed;
+        for (var i = 0; i < rows.Count; i++)
+            if (ReferenceEquals(rows[i], row))
+                return i;
+        return -1;
     }
 
-    private void UpdateSingleSelectionVisuals()
+    private void ApplyFilter()
     {
-        foreach (var (row, border) in _rowBorders)
-        {
-            if (ReferenceEquals(row, _singleSelected))
-                border.SetResourceReference(Border.BackgroundProperty, "RadBorderBrush");
-            else
-                border.ClearValue(Border.BackgroundProperty);
-        }
+        _filterDelay.Stop();
+        _model.ApplyFilter(_filterBox?.Text, _regexMode, _selectedGroup);
+        _list.ItemsSource = _model.VisibleRows();
+    }
+
+    private void Select(Row row)
+    {
+        if (_singleSelected is not null)
+            _singleSelected.IsSelected = false;
+        _singleSelected = row;
+        row.IsSelected = true;
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -435,5 +457,38 @@ internal sealed class SelectFromListWindow : Window
             : _singleSelected is null ? Array.Empty<Row>() : new[] { _singleSelected };
         DialogResult = true;
         Close();
+    }
+
+    /// <summary>
+    /// The list: a virtualising <see cref="ItemsControl"/> whose rows the window builds in code as they come into view
+    /// (no XAML template, so the rows keep <see cref="DialogChrome"/>'s buttons and the Pattern B scoping). Only the rows
+    /// in view exist: 2,000 rows built up front took 21 s to open (TASK-193).
+    /// </summary>
+    private sealed class RowList : ItemsControl
+    {
+        private readonly Func<Row, FrameworkElement> _build;
+
+        public RowList(Func<Row, FrameworkElement> build)
+        {
+            _build = build;
+            Focusable = false;
+            ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
+            VirtualizingPanel.SetIsVirtualizing(this, true);
+            VirtualizingPanel.SetVirtualizationMode(this, VirtualizationMode.Standard);
+
+            var scroll = new FrameworkElementFactory(typeof(ScrollViewer));
+            scroll.SetValue(ScrollViewer.CanContentScrollProperty, true); // the panel scrolls itself, so it can virtualise
+            scroll.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
+            scroll.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
+            scroll.SetValue(FocusableProperty, false);
+            scroll.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
+            Template = new ControlTemplate(typeof(ItemsControl)) { VisualTree = scroll };
+        }
+
+        protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
+            => ((ContentPresenter)element).Content = _build((Row)item);
+
+        protected override void ClearContainerForItemOverride(DependencyObject element, object item)
+            => ((ContentPresenter)element).Content = null;
     }
 }
