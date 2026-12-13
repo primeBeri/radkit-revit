@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using RadKit.Revit.Core.Updates;
 using RadKit.Revit.Core.Versioning;
@@ -95,6 +96,70 @@ public sealed class AvailableModulesTests
         Assert.False(listed.CanInstall);
         Assert.Contains("share", listed.Refusal);
         Assert.Contains("'rooms'", listed.Refusal);
+    }
+
+    [Fact]
+    public void OneSourceDeclaringTwoGuidsForAnId_IsRefused_SayingThatSourceDisagreesWithItself()
+    {
+        var listed = Assert.Single(AvailableModules.List(
+            Check(E("survey", "1.2.0", "share", SurveyGuid), E("survey", "1.0.0", "share", OtherGuid)), Rooms));
+
+        Assert.False(listed.CanInstall);
+        Assert.Contains("share lists two different modules", listed.Refusal);
+    }
+
+    [Fact]
+    public void AModuleAlreadyStagedForTheNextStart_IsListed_ButNotOfferedAgain()
+    {
+        var listed = Assert.Single(AvailableModules.List(Check(E("survey", "1.2.0", "share")), Rooms,
+            stagedIds: new[] { "Survey" }));
+
+        Assert.False(listed.CanInstall);
+        Assert.Contains("next starts", listed.Refusal);
+    }
+
+    [Fact]
+    public void StagedIds_ReadsEachGuidFolderUnderTheStagingRoot_AndNothingElse()
+    {
+        var root = Directory.CreateTempSubdirectory("radkit-staged-ids-").FullName;
+        try
+        {
+            void Write(string folder, string id)
+            {
+                Directory.CreateDirectory(Path.Combine(root, folder));
+                File.WriteAllText(Path.Combine(root, folder, "module.huml"),
+                    $"%HUML v0.2.0\nguid: \"{Guid.NewGuid()}\"\nid: \"{id}\"\nversion: \"1.0.0\"\n");
+            }
+            Write(SurveyGuid.ToString(), "survey");
+            Write("quarantine", "rooms"); // not a staged module
+            Directory.CreateDirectory(Path.Combine(root, OtherGuid.ToString())); // no manifest
+
+            Assert.Equal(new[] { "survey" }, AvailableModules.StagedIds(root));
+            Assert.Empty(AvailableModules.StagedIds(Path.Combine(root, "absent")));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void NoRefusal_SaysNothingWasInstalled_ForStagingAddsThat()
+    {
+        // InstallFromFileStage appends " Nothing was installed." to a refusal; saying it twice reads as a fault.
+        var check = Check(E("survey", "1.2.0", "github"), E("survey", "1.0.0", "share", OtherGuid));
+        var refusals = new[]
+        {
+            AvailableModules.Downloaded(check.Modules[0], Manifest("other", SurveyGuid), check, Rooms),
+            AvailableModules.Downloaded(check.Modules[0], Manifest("survey", SurveyGuid), check, Rooms),
+            AvailableModules.Downloaded(check.Modules[0], Manifest("survey", RoomsGuid), Check(E("survey", "1.2.0", "github")), Rooms),
+        };
+
+        Assert.All(refusals, r =>
+        {
+            Assert.DoesNotContain("nothing was installed", r, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("not installed", r, StringComparison.OrdinalIgnoreCase);
+        });
     }
 
     // ---- after the download (a GitHub entry's GUID is known only now) ----

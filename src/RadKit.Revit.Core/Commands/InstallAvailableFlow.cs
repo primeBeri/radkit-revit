@@ -15,7 +15,8 @@ namespace RadKit.Revit.Core.Commands;
 /// The download goes to a temporary zip named by the asset rule and is installed through
 /// <see cref="InstallFromFileFlow"/>, with its identity checks and one more: the zip must be the module the source listed,
 /// and its GUID must not clash with another source's or an installed module's (<see cref="AvailableModules.Downloaded"/>).
-/// Installing a new module is Install from file's decision, so the same policy applies (decision-032).
+/// It reads the update sources, so <c>updates: "off"</c> turns it off, and it installs a new module, so
+/// <c>install-from-file</c> must allow that too (decision-032; TASK-174's review).
 /// </summary>
 internal static class InstallAvailableFlow
 {
@@ -23,6 +24,11 @@ internal static class InstallAvailableFlow
 
     public static void Run(App app, UIApplication uiapp, Window owner)
     {
+        if (app.Config.UpdatePolicy == Config.UpdatePolicy.Off)
+        {
+            TaskDialog.Show(Title, UpdatePolicyText.TurnedOff);
+            return;
+        }
         if (!UpdatePolicyText.InstallFromFileAllowed(app.Config))
         {
             TaskDialog.Show(Title, UpdatePolicyText.InstallFromFileTurnedOff);
@@ -71,8 +77,8 @@ internal static class InstallAvailableFlow
                 return;
             }
 
-            var available = AvailableModules.List(check, installed);
-            var window = new UI.AvailableModulesWindow(available, Header(available, check, year)) { Owner = owner };
+            var available = AvailableModules.List(check, installed, AvailableModules.StagedIds(UpdateStaging.DefaultRootFor(year)));
+            var window = new UI.AvailableModulesWindow(available, Header(available, check, installed, year)) { Owner = owner };
             window.ShowDialog();
             chosen = window.Chosen;
         }
@@ -81,17 +87,29 @@ internal static class InstallAvailableFlow
             app.IsOperationInProgress = false;
         }
 
+        // Released before the install, which takes the flag itself. Safe: everything between runs inside Module
+        // Management's modal dialog, in the external command, so Revit raises no ExternalEvent (the dev reload) and
+        // ModalProgress blocks the dialog; another same-year Revit is stopped by the staging lock.
         if (chosen is not null)
             Install(app, uiapp, chosen, check, installed, year);
     }
 
-    private static string Header(IReadOnlyList<AvailableModule> available, SourceCheck check, int? year)
+    private static string Header(IReadOnlyList<AvailableModule> available, SourceCheck check,
+        IReadOnlyList<InstalledModuleVersion> installed, int? year)
     {
         var where = year is int y ? $"Revit {y}" : "this Revit";
-        var text = available.Count == 0
-            ? $"Your update sources offer no module for {where} that is not installed."
-            : $"Modules your update sources offer for {where} that are not installed. One you install is loaded when " +
-              $"{where} next starts.";
+        var text = check.Answered.Count == 0
+            ? "None of your update sources could be checked, so no module is listed."
+            : available.Count == 0
+                ? $"Your update sources offer no module for {where} that is not installed."
+                : $"Modules your update sources offer for {where} that are not installed. One you install is loaded " +
+                  $"when {where} next starts.";
+        var installedIds = installed.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var needCore = check.ModulesAwaitingCore.Where(e => !installedIds.Contains(e.Id)).Select(e => $"'{e.Id}'")
+            .Distinct().ToList();
+        if (needCore.Count > 0)
+            text += $"\n\n{string.Join(", ", needCore)} {(needCore.Count == 1 ? "needs" : "need")} a newer RAD·kit Core: " +
+                    "update RAD·kit with Update Modules first.";
         return UpdateCheckText.SourceProblems(check) is { } problems ? $"{text}\n\n{problems}" : text;
     }
 
@@ -113,8 +131,8 @@ internal static class InstallAvailableFlow
         }
 
         var download = downloads[0];
-        using var content = download.Content;
-        if (download.Error is { } error || content is null)
+        var content = download.Content;
+        if (download.Error is not null || content is null)
         {
             Log.Warning(download.Error, "Available modules: {ModuleId} could not be downloaded from {Source}", chosen.Id,
                 chosen.SourceName);
@@ -128,6 +146,8 @@ internal static class InstallAvailableFlow
         try
         {
             var zipPath = Path.Combine(folder.FullName, Path.GetFileName($"{chosen.Id}-{chosen.Version}-revit{year}.zip"));
+            // A module zip is small; the buffer goes as soon as it is on disk, not after staging and the apply.
+            using (content)
             using (var file = File.Create(zipPath))
                 content.CopyTo(file);
             var result = InstallFromFileFlow.Install(app, uiapp, zipPath,

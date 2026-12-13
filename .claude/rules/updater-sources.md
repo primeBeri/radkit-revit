@@ -44,6 +44,10 @@ design record: `docs/decisions/2026-07-05-update-sources-model.md`. History: `.c
   per-id reduction (`CatalogueFilter.Partition`, given the installed snapshot), or it shadows another source's
   entry (TASK-173). GitHub entries have a null GUID: identity is verified after download
   (`ModuleIdentityMismatchException`), and the result names the source.
+- **Available modules** (TASK-174) judges identity on `SourceCheck.AllModules` (every entry, before the reduction),
+  not `Modules`: the GUID clash between sources is visible only there. Two GitHub sources offering different modules
+  under one id are not caught before the download (no GUIDs); the post-download `refuse` hook and `ClassifyInstall` are
+  the backstop.
 
 ## Notify-only startup check (`App.StartUpdateCheck`)
 
