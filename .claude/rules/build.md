@@ -70,8 +70,9 @@ Rationale: `.claude/history/rules/build.md`.
 
 ## CI (`.github/workflows/ci.yml`)
 
-- Jobs run where the repository variable `CI_RUNS_ON` says: here, the owner's self-hosted desktop runners
-  (`tools/ci/Install-SelfHostedRunner.ps1`; `NETWORK SERVICE`; Revit is installed); unset, `windows-latest`. Write
+- Jobs run where the repository variable `CI_RUNS_ON` says; unset (always, on a public repository), `windows-latest`.
+  Set, on a private repository only, the owner's self-hosted runners (`tools/ci/Install-SelfHostedRunner.ps1`, which
+  refuses a public one; `NETWORK SERVICE`; Revit is installed). Write
   every step for Windows on a machine that is not clean, and give any new job that builds the throwaway `%APPDATA%`
   step, so no build reaches a real Revit.
 
