@@ -28,12 +28,17 @@ internal sealed class UpdatesWindow : Window
     /// <summary>The results, once Update has run; null when the user cancelled.</summary>
     public IReadOnlyList<UpdateItemResult>? Results { get; private set; }
 
+    // One WPF-UI controls dictionary for every row's notes toggle, not one parsed per button (TASK-193). Created in the
+    // constructor: a field initialiser runs before Window's constructor registers the pack:// scheme.
+    private readonly ResourceDictionary _toggleControls;
+
     /// <param name="header">What the check found, above the rows (the summary, a staged Core, notes, failed sources).</param>
     public UpdatesWindow(UpdateSelection selection, string header,
         Func<IReadOnlyList<UpdateRow>, IReadOnlyList<UpdateItemResult>> apply)
     {
         _selection = selection;
         _apply = apply;
+        _toggleControls = DialogChrome.NewControlsDictionary();
 
         Title = "Update Modules";
         Width = 760;
@@ -102,6 +107,7 @@ internal sealed class UpdatesWindow : Window
             var state = row.IsCore ? string.Empty : row.State?.ToString() ?? string.Empty;
             AddRow(grid, check, dimmed: !item.Checkable,
                 row.Name, $"{row.InstalledVersion} → {row.OfferedVersion}", row.SourceName, state, row.Timing);
+            AddNotesRow(grid, row);
         }
         _body.Children.Add(Scroll(grid));
         Refresh();
@@ -229,6 +235,47 @@ internal sealed class UpdatesWindow : Window
             Place(grid, block, rowIndex, column++);
         }
     }
+
+    /// <summary>
+    /// The row's release notes beneath it, across every column but the check box's (TASK-170): collapsed behind a toggle,
+    /// or "No release notes". Not an <see cref="Expander"/>: its stock template paints from SystemColors, which Revit's
+    /// theme never changes (wpf-templates.md).
+    /// </summary>
+    private void AddNotesRow(Grid grid, UpdateRow row)
+    {
+        var rowIndex = grid.RowDefinitions.Count;
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var panel = new StackPanel { Margin = new Thickness(0, 0, 14, 8) };
+        if (row.Notes is not { } notes)
+        {
+            panel.Children.Add(DialogChrome.Text(UpdateRow.NoNotes, dimmed: true));
+        }
+        else
+        {
+            var text = DialogChrome.Text(notes);
+            text.TextWrapping = TextWrapping.Wrap;
+            text.Margin = new Thickness(0, 4, 0, 0);
+            text.Visibility = Visibility.Collapsed;
+            var toggle = DialogChrome.Button(ShowNotes, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 0,
+                controls: _toggleControls);
+            toggle.Padding = new Thickness(8, 2, 8, 2);
+            toggle.HorizontalAlignment = HorizontalAlignment.Left;
+            AutomationProperties.SetName(toggle, $"Release notes for {row.Name}");
+            toggle.Click += (_, _) =>
+            {
+                var show = text.Visibility != Visibility.Visible;
+                text.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                toggle.Content = show ? HideNotes : ShowNotes;
+            };
+            panel.Children.Add(toggle);
+            panel.Children.Add(text);
+        }
+        Grid.SetColumnSpan(panel, grid.ColumnDefinitions.Count - 1);
+        Place(grid, panel, rowIndex, 1);
+    }
+
+    private const string ShowNotes = "Show release notes";
+    private const string HideNotes = "Hide release notes";
 
     private static void Place(Grid grid, UIElement element, int row, int column)
     {

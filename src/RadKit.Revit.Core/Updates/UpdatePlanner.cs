@@ -46,6 +46,21 @@ internal sealed record UpdateRow
     public bool InstalledWithoutLoading =>
         !AfterCoreRestart && State is ModuleState.Disabled or ModuleState.Error && !AppliesAtNextStart;
 
+    /// <summary>What a row without notes says (TASK-170).</summary>
+    public const string NoNotes = "No release notes";
+
+    /// <summary>The release notes, trimmed: the GitHub release body or the path source's sidecar; null when there are
+    /// none (TASK-170).</summary>
+    public string? Notes => (Module?.Entry.Notes ?? Core?.Notes) is { } notes && !string.IsNullOrWhiteSpace(notes)
+        ? notes.Trim()
+        : null;
+
+    /// <summary>The Updates window's notes: in full, or <see cref="NoNotes"/>.</summary>
+    public string NotesText => Notes ?? NoNotes;
+
+    /// <summary>The notes' first line with text, for the start-up notice; null without notes.</summary>
+    public string? FirstNotesLine => Notes?.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => line.Length > 0);
+
     /// <summary>The row's one-line description, shared by the startup notice and Update Modules.</summary>
     public string Describe()
     {

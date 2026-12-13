@@ -81,7 +81,8 @@ implementer that does not override them keeps no settings.
 `module.huml` and `config.huml` are parsed by Huml.Net into `ModuleManifest` (SDK) and `CoreConfig` (Core). The
 **update sidecar**, an optional `{asset}.huml` beside a module zip in a path source, is parsed into
 `UpdateSidecar` (`guid`, `id`, `version`, `release-notes`, `min-core-version`, `min-revit-version`,
-`max-revit-version`); a sidecar that fails to parse leaves the asset to its name alone.
+`max-revit-version`); a sidecar that fails to parse leaves the asset to its name alone. A RAD·kit bundle may have one
+too, `RADkit.bundle-{version}.huml`, parsed the same way, of which only `release-notes` is read (TASK-170).
 The **machine config** (`%PROGRAMDATA%\RadKit\Revit\config.huml`, TASK-175) is parsed into `MachineConfig`
 (`sources`, `updates`); any other key is skipped. Unlike other enums, an unknown `updates:` value **fails closed** (the
 policy is `off`), because an administrator's policy is meant to restrict
@@ -196,8 +197,8 @@ findable by every 1.x Core, and a 1.x release named by them is found by 1.0.
 
 On GitHub the asset's file name, not the release tag, carries the version, and releases marked
 prerelease or draft are skipped. A `.zip` that parses under neither rule is ignored, and each check logs
-one Information line naming it. A path source reads `{asset}.huml` beside a module zip as that asset's sidecar
-([Schemas](#schemas)); any other file beside the assets (checksums, and `.huml` files on GitHub) is expected and
+one Information line naming it. A path source reads `{asset}.huml` beside a module zip or a RAD·kit bundle as that
+asset's sidecar ([Schemas](#schemas)); any other file beside the assets (checksums, and `.huml` files on GitHub) is expected and
 ignored silently.
 
 ## In-Revit test plumbing (SDK.Testing)

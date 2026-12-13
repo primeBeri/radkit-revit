@@ -39,7 +39,8 @@ design record: `docs/decisions/2026-07-05-update-sources-model.md`. History: `.c
   the check's bound) or a non-JSON 200; validate before caching, and report it (`SourceListing.FromCache`) so
   the check never says "up to date". A private repo reads as 404, which never falls back.
 - Sidecars are optional, `path` sources only; a broken one downgrades the entry to asset-name-derived,
-  never drops it. A sidecar GUID that is not the installed module of its id drops the entry **before** the
+  never drops it. A bundle's sidecar gives only its `release-notes`, and is not opened for a bundle at or below the
+  running Core (TASK-170). A sidecar GUID that is not the installed module of its id drops the entry **before** the
   per-id reduction (`CatalogueFilter.Partition`, given the installed snapshot), or it shadows another source's
   entry (TASK-173). GitHub entries have a null GUID: identity is verified after download
   (`ModuleIdentityMismatchException`), and the result names the source.

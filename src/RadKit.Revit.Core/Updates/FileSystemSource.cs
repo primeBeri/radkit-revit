@@ -115,14 +115,19 @@ internal sealed class FileSystemSource : IModuleSource
             cancellationToken.ThrowIfCancellationRequested();
             if (!CoreBundleAssetName.TryParse(Path.GetFileName(zipPath), out var version))
                 continue;
-            // One at or below the running Core is never offered, so its zip is not opened (TASK-245).
-            var years = _runningCore is not null && version! <= _runningCore ? null : CoreBundleAssetName.ReadYears(zipPath);
+            // One at or below the running Core is never offered, so neither its zip nor its sidecar is opened (TASK-245).
+            var offered = _runningCore is null || version! > _runningCore;
+            var years = offered ? CoreBundleAssetName.ReadYears(zipPath) : null;
+            // A path source has no release body: an optional RADkit.bundle-{version}.huml carries the notes (TASK-170).
+            // Only release-notes is read; the bundle's own name and payload say the rest.
+            var notes = offered ? TryReadSidecar(Path.ChangeExtension(zipPath, ".huml"))?.ReleaseNotes : null;
             bundles.Add(new CoreBundleEntry
             {
                 Version = version!,
                 AssetRef = zipPath,
                 SourceName = Name,
                 RevitYears = years,
+                Notes = string.IsNullOrWhiteSpace(notes) ? null : notes,
             });
         }
         return bundles;

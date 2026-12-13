@@ -134,6 +134,32 @@ public sealed class FileSystemSourceTests : IDisposable
 
     // ------------------------------------------------------------------ TASK-245: which years a Core bundle carries
 
+    [Fact]
+    public async Task ListCoreBundles_ASidecarBesideTheBundle_GivesItsReleaseNotes()
+    {
+        // TASK-170 AC#2: a path source has no release body, so an optional RADkit.bundle-{version}.huml carries the notes.
+        WriteBundle("RADkit.bundle-2.0.0.zip", "Contents/2026/RadKit.Revit.Core.dll");
+        File.WriteAllText(Path.Combine(_dir, "RADkit.bundle-2.0.0.huml"),
+            "%HUML v0.2.0\nrelease-notes: \"Quicker start-up\"\n");
+
+        var bundle = Assert.Single(await _source.ListCoreBundlesAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal("Quicker start-up", bundle.Notes);
+    }
+
+    [Fact]
+    public async Task ListCoreBundles_WithoutASidecar_OrWithOneThatDoesNotParse_HasNoNotes()
+    {
+        WriteBundle("RADkit.bundle-2.0.0.zip", "Contents/2026/RadKit.Revit.Core.dll");
+        WriteBundle("RADkit.bundle-2.1.0.zip", "Contents/2026/RadKit.Revit.Core.dll");
+        File.WriteAllText(Path.Combine(_dir, "RADkit.bundle-2.1.0.huml"), "release-notes: [not, closed");
+
+        var bundles = await _source.ListCoreBundlesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, bundles.Count); // a broken sidecar never drops the bundle
+        Assert.All(bundles, b => Assert.Null(b.Notes));
+    }
+
     private void WriteBundle(string name, params string[] entries)
     {
         using var zip = System.IO.Compression.ZipFile.Open(Path.Combine(_dir, name), System.IO.Compression.ZipArchiveMode.Create);

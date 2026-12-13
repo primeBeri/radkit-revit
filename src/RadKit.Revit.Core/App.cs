@@ -693,8 +693,7 @@ public class App : ExternalApplication, ICoreStartupHost
         foreach (var row in plan.Rows)
         {
             channel.WriteLine(row.Describe());
-            var firstNoteLine = (row.Module?.Entry.Notes ?? row.Core?.Notes)?.Split('\n')[0].Trim();
-            if (!string.IsNullOrWhiteSpace(firstNoteLine))
+            if (row.FirstNotesLine is { } firstNoteLine)
                 channel.WriteLine($"    Notes: {firstNoteLine}");
         }
         foreach (var note in plan.Notes)
