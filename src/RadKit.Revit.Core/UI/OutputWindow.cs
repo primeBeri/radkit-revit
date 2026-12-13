@@ -42,8 +42,8 @@ internal sealed class OutputWindow : Window
     private static OutputWindow? _instance;
 
     /// <summary>
-    /// Opens the Output &amp; Log window if it is not already open, or activates the
-    /// existing instance and brings it to front.
+    /// Opens the Output &amp; Log window if it is not already open, or restores the existing
+    /// instance if minimised, activates it and brings it to front (TASK-133).
     /// Must be called on the UI thread.
     /// </summary>
     /// <param name="showOutputTab">
@@ -64,14 +64,14 @@ internal sealed class OutputWindow : Window
         {
             if (showOutputTab)
                 _instance.SwitchTab(0);
-            _instance.Activate();
+            WindowRecovery.Surface(_instance, activate: true); // minimised included (TASK-133)
         }
     }
 
     /// <summary>
     /// Ensures the Output window is visible when a command writes output. Creates and shows the
-    /// window (on the Output tab) if it is not already open; does nothing — and notably does
-    /// <em>not</em> steal focus — when it is already visible. Safe to call from any thread.
+    /// window (on the Output tab) if it is not already open, and restores it if minimised; never
+    /// steals focus from Revit. Safe to call from any thread.
     /// </summary>
     public static void EnsureVisibleForOutput()
     {
@@ -97,7 +97,11 @@ internal sealed class OutputWindow : Window
     private static void EnsureVisibleCore()
     {
         if (_instance is not null && _instance.IsLoaded)
-            return; // already open — do not re-activate / steal focus
+        {
+            // Already open: restore it if minimised, never activate it, so Revit keeps focus (TASK-133).
+            WindowRecovery.Surface(_instance, activate: false);
+            return;
+        }
 
         var window = new OutputWindow();
         RevitWindowOwner.Apply(window, App.Current?.LastUiApplication);

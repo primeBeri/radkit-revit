@@ -3,10 +3,11 @@ id: TASK-133
 title: >-
   Output window: a minimised window is never unrecoverable (ribbon button,
   command output and error tracebacks restore it)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-05T15:01:00Z'
-updated_date: '2026-12-07T09:14:33Z'
+updated_date: '2026-12-13T01:54:06Z'
 labels:
   - ux
   - output-window
@@ -35,9 +36,9 @@ Minimising is also possible without the button (Win+Down), so the restore fix is
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 The chosen minimise behaviour (remove, keep or roll-up) is decided with the owner and recorded in the task.
-- [ ] #2 The ribbon Output or Log button always restores a minimised window to Normal and activates it, however it was minimised (caption button or Win+Down).
-- [ ] #3 A command failure restores a minimised window to Normal on the Output tab, so the traceback is visible.
-- [ ] #4 Command output written while the window is minimised makes it visible without stealing focus from Revit, or the chosen alternative is recorded.
+- [x] #2 The ribbon Output or Log button always restores a minimised window to Normal and activates it, however it was minimised (caption button or Win+Down).
+- [x] #3 A command failure restores a minimised window to Normal on the Output tab, so the traceback is visible.
+- [x] #4 Command output written while the window is minimised makes it visible without stealing focus from Revit, or the chosen alternative is recorded.
 - [ ] #5 Smoke-window leg, listed in TASK-146's checklist (decision-018), on every supported Revit year: minimise (if still possible), switch apps and back, re-open from the ribbon, run a failing command; the window is recoverable every time.
 <!-- AC:END -->
 
@@ -50,6 +51,18 @@ Minimising is also possible without the button (Win+Down), so the restore fix is
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Part 1 (this PR, needed whatever AC#1 decides): WindowRecovery.Surface(window, activate) restores a minimised window (to maximised if it was) and activates it on request, or restores it without taking focus (ShowWindow SW_SHOWNOACTIVATE) for command output; ShowOrActivate (ribbon button, command traceback) and EnsureVisibleCore (output) go through it. Headless tests on a plain Window. Part 2, after the owner's AC#1 decision: the Minimise button per the decision, then AC#5's smoke leg on every year, added to TASK-146's checklist.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part 1: WindowRecovery (Core/UI, WPF-only, so headless-tested). Activate() alone leaves a minimised window minimised: the tests failed on exactly that first (3 of 5). Restoring with activation sets WindowState = Normal (SW_RESTORE, so a window minimised from maximised comes back maximised); without, ShowWindow(SW_SHOWNOACTIVATE), falling back to WindowState = Normal if it is still minimised. Call: AC#2-4 merge now on headless evidence; the Revit smoke (AC#5) runs once, after AC#1's decision, on the final behaviour, rather than twice.
+<!-- SECTION:NOTES:END -->
+
 ## Comments
 
 <!-- COMMENTS:BEGIN -->
@@ -58,6 +71,14 @@ created: 2026-12-07T09:12:55Z
 ---
 
 P0b backlog rewrite (2026-12 audit): update (all three surfacing paths; typed bug; H-08). Sources: docs/audit/2026-12/02-backlog-triage.md and 06-roadmap.md §4; changed by decision-004.
+
+---
+
+created: 2026-12-13T01:54:06Z
+
+---
+
+Paused for the owner's AC#1 decision (MANUAL-CHECKS: remove / keep / roll up the Minimise button); resume with that, then AC#5's smoke leg on 2025, 2026, 2027.
 
 ---
 <!-- COMMENTS:END -->
