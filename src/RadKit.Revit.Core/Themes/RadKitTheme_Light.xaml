@@ -6,4 +6,7 @@
     <!-- Dimmed text (a status line, a detail): at least 4.5:1 on RadBackgroundBrush, unlike RadBorderBrush (TASK-297) -->
     <SolidColorBrush x:Key="RadDimmedForegroundBrush" Color="#666666" />
     <SolidColorBrush x:Key="RadBorderBrush"     Color="#CCCCCC" />
+    <!-- A disabled coloured button's text: 3.2:1 on WPF-UI's disabled fill, legible yet still disabled (TASK-334;
+         WPF-UI's own #5C000000 is 2.5:1, which the owner found too faint) -->
+    <SolidColorBrush x:Key="RadDisabledButtonTextBrush" Color="#8A8A8A" />
 </ResourceDictionary>

@@ -45,7 +45,8 @@ internal static class DialogChrome
     /// text at 2.2-3.7:1 in the dark theme and the blue at 2.6:1 in both. So a coloured appearance gets white text on a
     /// deeper shade of its colour, at least 4.5:1 (WCAG) at rest, hovered and pressed. Any other appearance clears the
     /// override, so a button can switch back to Secondary. The white text applies only while the button is enabled: a
-    /// local Foreground outranks WPF-UI's disabled trigger, and white on its disabled fill is invisible in the light theme.
+    /// local Foreground outranks WPF-UI's disabled trigger, and white on its disabled fill is invisible in the light theme;
+    /// a disabled one gets the theme's disabled text instead (TASK-334).
     /// </summary>
     public static void SetAppearance(Wpf.Ui.Controls.Button button, Wpf.Ui.Controls.ControlAppearance appearance)
     {
@@ -70,17 +71,25 @@ internal static class DialogChrome
     private static void OnColouredButtonEnabledChanged(object sender, DependencyPropertyChangedEventArgs e) =>
         ApplyText((Wpf.Ui.Controls.Button)sender);
 
-    /// <summary>White text on an enabled coloured button; otherwise WPF-UI's own text, including its disabled look.</summary>
+    /// <summary>
+    /// White text on an enabled coloured button; on a disabled one, the theme's <c>RadDisabledButtonTextBrush</c> on
+    /// WPF-UI's disabled fill, at least 3:1 and under 4.5:1 (TASK-334); otherwise WPF-UI's own text.
+    /// </summary>
     private static void ApplyText(Wpf.Ui.Controls.Button button)
     {
-        if (button.IsEnabled && ColouredPalette.ContainsKey(button.Appearance))
+        if (!ColouredPalette.ContainsKey(button.Appearance))
+        {
+            button.ClearValue(Control.ForegroundProperty);
+            button.ClearValue(Wpf.Ui.Controls.Button.PressedForegroundProperty);
+        }
+        else if (button.IsEnabled)
         {
             button.Foreground = WhiteText;
             button.PressedForeground = WhiteText;
         }
         else
         {
-            button.ClearValue(Control.ForegroundProperty);
+            button.SetResourceReference(Control.ForegroundProperty, "RadDisabledButtonTextBrush");
             button.ClearValue(Wpf.Ui.Controls.Button.PressedForegroundProperty);
         }
     }
