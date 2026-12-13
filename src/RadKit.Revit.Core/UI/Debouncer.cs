@@ -35,6 +35,9 @@ internal sealed class Debouncer
         _action();
     }
 
+    /// <summary>Whether a run is pending: triggered, and the quiet period has not yet elapsed.</summary>
+    public bool IsPending => _timer.IsEnabled;
+
     /// <summary>Cancels any pending run without running the action.</summary>
     public void Stop() => _timer.Stop();
 }

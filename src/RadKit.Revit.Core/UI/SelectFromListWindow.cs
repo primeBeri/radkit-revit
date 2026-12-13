@@ -7,7 +7,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Material.Icons;
 using Material.Icons.WPF;
 using Row = RadKit.Revit.Core.UI.SelectionListModel.Row;
@@ -36,7 +35,7 @@ internal sealed class SelectFromListWindow : Window
     private readonly ResourceDictionary _rowButtonControls;
 
     /// <summary>Applies the typed filter once the typing pauses for <see cref="FilterDelay"/> (TASK-193).</summary>
-    private readonly DispatcherTimer _filterDelay;
+    private readonly Debouncer _filterDelay;
 
     internal static readonly TimeSpan FilterDelay = TimeSpan.FromMilliseconds(150);
 
@@ -64,8 +63,7 @@ internal sealed class SelectFromListWindow : Window
         _model = model;
         _multiSelect = multiSelect;
         _rowButtonControls = DialogChrome.NewControlsDictionary();
-        _filterDelay = new DispatcherTimer { Interval = FilterDelay };
-        _filterDelay.Tick += (_, _) => ApplyFilter();
+        _filterDelay = new Debouncer(FilterDelay, ApplyFilter);
         Closed += (_, _) => _filterDelay.Stop();
 
         Title = title;
@@ -202,8 +200,7 @@ internal sealed class SelectFromListWindow : Window
         _filterBox.TextChanged += (_, _) =>
         {
             UpdatePlaceholder();
-            _filterDelay.Stop(); // restarted: the filter applies once the typing pauses
-            _filterDelay.Start();
+            _filterDelay.Trigger(); // the filter applies once the typing pauses
         };
 
         _placeholder = new TextBlock
@@ -273,8 +270,8 @@ internal sealed class SelectFromListWindow : Window
         btn.Click += (_, _) =>
         {
             // Act on the filter as typed, not on the rows shown before the debounce applies it.
-            if (_filterDelay.IsEnabled)
-                ApplyFilter();
+            if (_filterDelay.IsPending)
+                _filterDelay.Flush();
             _model.SetVisibleChecked(decide); // the rows in view follow through their bindings
         };
         return btn;
