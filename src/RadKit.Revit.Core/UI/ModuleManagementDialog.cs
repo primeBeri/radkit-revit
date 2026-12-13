@@ -126,9 +126,19 @@ internal sealed class ModuleManagementDialog : Window
         };
         installBtn.Click += (_, _) => InstallFromFile();
 
+        // Available modules (TASK-174): what the configured sources offer that is not installed.
+        var availableBtn = new Button
+        {
+            Content = "Available modules…",
+            ToolTip = "Install a module that your update sources offer",
+            Margin = new Thickness(0, 0, 8, 8),
+        };
+        availableBtn.Click += (_, _) => InstallAvailable();
+
         sortBar.Children.Add(sortByNameBtn);
         sortBar.Children.Add(sortByStateBtn);
         sortBar.Children.Add(installBtn);
+        sortBar.Children.Add(availableBtn);
         dock.Children.Add(sortBar);
 
         // Scroll area
@@ -470,6 +480,27 @@ internal sealed class ModuleManagementDialog : Window
         {
             Log.Error(ex, "ModuleManagementDialog: Install from file failed");
             TaskDialog.Show(Commands.InstallFromFileFlow.Title, $"The install stopped: {ex.Message}");
+        }
+        finally
+        {
+            _operationInProgress = false;
+            ReloadModules();
+        }
+    }
+
+    private void InstallAvailable()
+    {
+        if (_operationInProgress)
+            return;
+        _operationInProgress = true;
+        try
+        {
+            Commands.InstallAvailableFlow.Run(App.Current!, _uiApp, this);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "ModuleManagementDialog: Available modules failed");
+            TaskDialog.Show(Commands.InstallAvailableFlow.Title, $"Available modules stopped: {ex.Message}");
         }
         finally
         {

@@ -385,7 +385,7 @@ internal static class UpdateModulesFlow
         => app.ModuleLoader.SnapshotModules().FirstOrDefault(m => m.Manifest?.Guid == guid);
 
     /// <summary>Reports on the calling thread; the window's own progress posts to the UI thread.</summary>
-    private sealed class Relay<T>(Action<T> report) : IProgress<T>
+    internal sealed class Relay<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);
     }

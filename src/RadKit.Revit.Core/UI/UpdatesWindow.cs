@@ -236,46 +236,16 @@ internal sealed class UpdatesWindow : Window
         }
     }
 
-    /// <summary>
-    /// The row's release notes beneath it, across every column but the check box's (TASK-170): collapsed behind a toggle,
-    /// or "No release notes". Not an <see cref="Expander"/>: its stock template paints from SystemColors, which Revit's
-    /// theme never changes (wpf-templates.md).
-    /// </summary>
+    /// <summary>The row's release notes beneath it, across every column but the check box's (TASK-170).</summary>
     private void AddNotesRow(Grid grid, UpdateRow row)
     {
         var rowIndex = grid.RowDefinitions.Count;
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var panel = new StackPanel { Margin = new Thickness(0, 0, 14, 8) };
-        if (row.Notes is not { } notes)
-        {
-            panel.Children.Add(DialogChrome.Text(UpdateRow.NoNotes, dimmed: true));
-        }
-        else
-        {
-            var text = DialogChrome.Text(notes);
-            text.TextWrapping = TextWrapping.Wrap;
-            text.Margin = new Thickness(0, 4, 0, 0);
-            text.Visibility = Visibility.Collapsed;
-            var toggle = DialogChrome.Button(ShowNotes, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 0,
-                controls: _toggleControls);
-            toggle.Padding = new Thickness(8, 2, 8, 2);
-            toggle.HorizontalAlignment = HorizontalAlignment.Left;
-            AutomationProperties.SetName(toggle, $"Release notes for {row.Name}");
-            toggle.Click += (_, _) =>
-            {
-                var show = text.Visibility != Visibility.Visible;
-                text.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-                toggle.Content = show ? HideNotes : ShowNotes;
-            };
-            panel.Children.Add(toggle);
-            panel.Children.Add(text);
-        }
-        Grid.SetColumnSpan(panel, grid.ColumnDefinitions.Count - 1);
-        Place(grid, panel, rowIndex, 1);
+        var notes = ReleaseNotesView.Build(row.Notes, row.Name, _toggleControls);
+        notes.Margin = new Thickness(0, 0, 14, 8);
+        Grid.SetColumnSpan(notes, grid.ColumnDefinitions.Count - 1);
+        Place(grid, notes, rowIndex, 1);
     }
-
-    private const string ShowNotes = "Show release notes";
-    private const string HideNotes = "Hide release notes";
 
     private static void Place(Grid grid, UIElement element, int row, int column)
     {
