@@ -130,8 +130,9 @@ public class ModuleManifest
     public RadKitLogLevel? LogLevel { get; set; }
 
     /// <summary>
-    /// Optional module-level ribbon highlight badge applied to all of this module's top-level
-    /// buttons (e.g. <see cref="Config.ModuleHighlightMode.New"/> to flag a recently added module).
+    /// Optional module-level ribbon highlight badge (e.g. <see cref="Config.ModuleHighlightMode.New"/> to flag a recently
+    /// added module), inherited by every one of the module's ribbon buttons — top-level, stacked and dropdown items —
+    /// that sets no <c>highlight</c> of its own; a pulldown or split-button face always shows this one.
     /// HUML field: <c>highlight: new</c>. Defaults to <see cref="Config.ModuleHighlightMode.None"/>.
     /// <para><b>Failure mode: soft-fail (TASK-060/061).</b> Cosmetic badge — an unrecognised value
     /// logs a warning and falls back to <see cref="Config.ModuleHighlightMode.None"/> via the shared
@@ -358,7 +359,7 @@ public class ModuleManifest
     }
 
     /// <summary>
-    /// Validates the ribbon structure (button types, split/stack/slideout invariants, help-url
+    /// Validates the ribbon structure (button types, pulldown/split/stack/slideout invariants, help-url
     /// scheme). Returns one message per problem; an empty list when the ribbon is valid.
     /// <para>
     /// This is <strong>non-fatal</strong> and is intentionally separate from <see cref="Validate"/>:
@@ -397,6 +398,10 @@ public class ModuleManifest
                             errors.Add($"Split {where} requires at least one item.");
                             break;
 
+                        case ButtonType.Pulldown when button.Items.Count == 0:
+                            errors.Add($"Pulldown {where} requires at least one item.");
+                            break;
+
                         case ButtonType.Stack when button.Stacked.Count is < 2 or > 3:
                             errors.Add($"Stack {where} requires 2 or 3 stacked children (got {button.Stacked.Count}).");
                             break;
@@ -417,6 +422,8 @@ public class ModuleManifest
                             errors.Add($"Push {childWhere} requires a 'command'.");
                         else if (child.Type == ButtonType.ResourceLink && string.IsNullOrWhiteSpace(child.Url))
                             errors.Add($"Resource-link {childWhere} requires a 'url'.");
+                        else if (child.Type is ButtonType.Pulldown or ButtonType.SplitButton && child.Items.Count == 0)
+                            errors.Add($"{(child.Type == ButtonType.Pulldown ? "Pulldown" : "Split")} {childWhere} requires at least one item.");
                         ValidateHelpUrl(child.HelpUrl, childWhere, errors);
                     }
 

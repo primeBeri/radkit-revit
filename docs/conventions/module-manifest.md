@@ -76,7 +76,7 @@ A value of the wrong native type (text where a number is expected) is a hard-fai
 | `assembly` | string | `""` | yes | hard-fail: blank, or not a bare file name (any path separator). |
 | `entry-type` | string | `""` | yes | hard-fail: blank. Fully qualified name of the `IRadKitModule` class. |
 | `log-level` | `verbose`, `debug`, `information`, `warning`, `error`, `fatal` | none (global level) | no | soft-fail: an unknown value warns and becomes absent. |
-| `highlight` | `none`, `new`, `updated` | `none` | no | soft-fail: an unknown value warns and becomes `none`. Badge on all of the module's top-level buttons. `update-available` was the old name of `updated`; it now only warns. |
+| `highlight` | `none`, `new`, `updated` | `none` | no | soft-fail: an unknown value warns and becomes `none`. Badge on every ribbon button of the module (top-level, stacked and dropdown items) that sets no `highlight` of its own; a `pulldown` or `split-button` face always shows this one. `update-available` was the old name of `updated`; it now only warns. |
 | `ribbon` | list of tabs | empty | no | hard-fail when the list or an entry is `null`. Otherwise see below. |
 
 ## `ribbon:` tab
@@ -113,7 +113,7 @@ is read as `push`.
 | `help-url` | string | none | all | soft-fail-the-element: not an absolute `http` or `https` URL warns and the help link is dropped. |
 | `availability` | preset | `document-open` | `push`, `resource-link`, in every position | soft-fail: an unknown value warns and becomes `document-open`. Values below. |
 | `highlight` | `none`, `new`, `updated` | none (inherit the module's) | `push`, `resource-link` | soft-fail: an unknown value warns and acts as `none`, so it hides the badge rather than inheriting. |
-| `items` | list of dropdown items | empty | `pulldown`, `split-button` | soft-fail-the-element: a `split-button` with no items. Hard-fail when `null`. |
+| `items` | list of dropdown items | empty | `pulldown`, `split-button` | a warning for a `pulldown` or `split-button` with no items, top-level or stacked. Hard-fail when `null`. |
 | `stacked` | list of buttons | empty | `stack` | soft-fail-the-element: a `stack` without 2 or 3 children. Hard-fail when `null`. |
 
 `slideout` is a marker: every button after it goes behind the panel's expand arrow. Only one per panel; a second
@@ -168,5 +168,6 @@ allows both years. They also run before an update is staged or applied.
 - **Module does not load:** `guid`, `id`, `assembly`, `entry-type`; a blank `tab` or panel `name`; a duplicate button
   name in a panel; a bad `type`, `order` or native type; a `null` list; any compatibility gate.
 - **Module loads, a warning:** `version`, `status`, `log-level` and `highlight` typos; an unknown `availability`.
-- **One button or item is skipped, a warning:** a missing `command` or `url`, a `split-button` with no items, a `stack`
-  with fewer than 2 or more than 3 children, a second `slideout` warns; a bad `help-url` only drops the help link.
+- **One button or item is skipped, a warning:** a missing `command` or `url`; a `stack` with fewer than 2 or more than 3
+  children (the whole stack). A bad `help-url` only drops the help link.
+- **A warning only:** a `pulldown` or `split-button` with no items, and a second `slideout` marker.

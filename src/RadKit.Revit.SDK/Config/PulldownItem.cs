@@ -22,8 +22,10 @@ public class PulldownItem
     public ButtonType Type { get; set; }
 
     /// <summary>
-    /// Programmatic name (used as Revit ribbon button name). Must be unique within the pulldown.
-    /// <para><b>Failure mode: n/a (cosmetic string).</b></para>
+    /// Programmatic name (used as Revit ribbon button name). Must be unique within the <b>panel</b>, not only the
+    /// pulldown: it shares one namespace with the panel's buttons, stacked children and other dropdown items.
+    /// <para><b>Failure mode: hard-fail at validation on a duplicate</b> (<see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>,
+    /// TASK-103): two leaves with one name would share a command slot. Blank names are not checked for uniqueness.</para>
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
@@ -68,7 +70,7 @@ public class PulldownItem
 
     /// <summary>
     /// Availability preset controlling when this item is enabled in the Revit UI.
-    /// Applies to <see cref="ButtonType.Push"/> items only.
+    /// Applies to <see cref="ButtonType.Push"/> and <see cref="ButtonType.ResourceLink"/> items (TASK-097).
     /// Supported values: <c>"always"</c>, <c>"document-open"</c> (default), <c>"active-view"</c>,
     /// <c>"selection"</c>, <c>"no-document"</c>. Omitting this field is equivalent to
     /// <c>"document-open"</c>.

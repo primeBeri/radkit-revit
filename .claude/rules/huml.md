@@ -66,7 +66,8 @@ property's doc comment states its failure mode. Naming: `docs/conventions/module
   tab is NOT in the key, so same-named panels on different tabs share it too. Markers and blank names
   are exempt. Why: duplicates cross-wire two buttons onto one proxy slot.
 - `stack` takes **exactly 2 or 3** `stacked` children (full buttons); otherwise it is skipped with a
-  warning. `split-button`/`pulldown` need ≥1 `items`; the split face follows the last-clicked item.
+  warning. `split-button`/`pulldown` need ≥1 `items` (`ValidateRibbon` warns; nothing is skipped); the split face
+  follows the last-clicked item.
 - `slideout` is a marker: everything **after** it goes behind the panel's expand arrow. At most one
   per panel.
 - `order:` is an int (lower = further left, ties alphabetical); a non-numeric value fails the module.

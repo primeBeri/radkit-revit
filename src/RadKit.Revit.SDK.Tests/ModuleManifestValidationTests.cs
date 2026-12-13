@@ -603,6 +603,30 @@ public class ModuleManifestValidationTests
     }
 
     [Fact]
+    public void ValidateRibbon_PulldownWithNoItems_ReportsError()
+    {
+        // TASK-341: an empty pulldown builds a face with nothing behind it, as silently as an empty split used to.
+        var manifest = WithButtons(new ButtonConfig { Type = ButtonType.Pulldown, Name = "Tools" });
+
+        Assert.Contains(manifest.ValidateRibbon(), e => e.Contains("Pulldown") && e.Contains("'Tools'") && e.Contains("at least one item"));
+    }
+
+    [Theory]
+    [InlineData(ButtonType.Pulldown)]
+    [InlineData(ButtonType.SplitButton)]
+    public void ValidateRibbon_StackedDropdownWithNoItems_ReportsError(ButtonType type)
+    {
+        var manifest = WithButtons(new ButtonConfig
+        {
+            Type = ButtonType.Stack,
+            Name = "Stack",
+            Stacked = { new ButtonConfig { Type = type, Name = "Empty" }, new ButtonConfig { Type = ButtonType.Push, Name = "Go", Command = "X" } },
+        });
+
+        Assert.Contains(manifest.ValidateRibbon(), e => e.Contains("stacked child 'Empty'") && e.Contains("at least one item"));
+    }
+
+    [Fact]
     public void ValidateRibbon_NonHttpHelpUrl_ReportsError()
     {
         var manifest = WithButtons(new ButtonConfig

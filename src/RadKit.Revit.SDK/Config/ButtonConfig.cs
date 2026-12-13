@@ -32,8 +32,9 @@ public class ButtonConfig
 
     /// <summary>
     /// Programmatic name (used as Revit ribbon button name). Must be unique within the panel.
-    /// <para><b>Failure mode: n/a (cosmetic string).</b> Cannot fail deserialization; uniqueness is
-    /// a Revit ribbon-registration concern, not validated here.</para>
+    /// It shares one namespace with the panel's stacked children and dropdown items.
+    /// <para><b>Failure mode: hard-fail at validation on a duplicate</b> (<see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>,
+    /// TASK-103): two leaves with one name would share a command slot. Blank names are not checked for uniqueness.</para>
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
@@ -117,7 +118,8 @@ public class ButtonConfig
 
     /// <summary>
     /// Nested items for pulldown and split buttons. Applies to <see cref="ButtonType.Pulldown"/>
-    /// and <see cref="ButtonType.SplitButton"/> only.
+    /// and <see cref="ButtonType.SplitButton"/> only; either needs at least one, or
+    /// <see cref="RadKit.Revit.SDK.ModuleManifest.ValidateRibbon"/> warns (TASK-341).
     /// </summary>
     public List<PulldownItem> Items { get; set; } = new();
 
