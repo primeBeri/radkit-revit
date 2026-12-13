@@ -1,0 +1,280 @@
+# QC-13 (TASK-090): hosted CI for the headless tier. No Revit install exists on the runner —
+# builds work because the Revit API comes from Nice3point.Revit.Api NuGet reference assemblies
+# (MV-01/TASK-080). The in-Revit integration suite stays local/manual until Authenticode signing
+# (TASK-046) makes unattended Revit startup possible — see CONTRIBUTING.md.
+#
+# TASK-254: every job runs on the runner the repository variable CI_RUNS_ON names (a JSON label list; this repository
+# uses the owner's self-hosted desktop runner, tools/ci/Install-SelfHostedRunner.ps1). Unset, it is windows-latest,
+# so a fresh repository (the public seed, TASK-148) runs on hosted runners. Every job is Windows either way.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  # TASK-128: release.yml runs this whole workflow as its checks before anything is packed or published.
+  workflow_call:
+
+# TASK-128 AC#11: release.yml runs this workflow, so its actions are SHA-pinned like release.yml's (TASK-152): a moved
+# tag cannot change what builds a release. To update one, resolve the new release tag to its commit, keep the comment.
+# In a called workflow github.workflow is the CALLER's name, so a release run and master's push CI never share a
+# group (one would cancel the other).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build + headless tests (Revit ${{ matrix.year }})
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"windows-latest"') }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - year: 2025
+            config: Release R25
+          - year: 2026
+            config: Release R26
+          - year: 2027
+            config: Release R27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Setup .NET SDK 10 (pinned by global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          global-json-file: global.json   # SDK 10.0.404 (latestPatch); projects target net10.0-windows (decision-023)
+
+      # Lockfiles are PER YEAR (packages.{year}.lock.json) and so is the obj/assets split —
+      # each year restores explicitly in locked mode (.claude/rules/build.md, TASK-089).
+      # TASK-254: the Core and module deploys write under %APPDATA%. A self-hosted runner shares its machine with a real
+      # Revit, so each build gets a throwaway one and can never reach an Addins or RadKit folder.
+      - name: Throwaway %APPDATA% for this job
+        run: |
+          $appData = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP appdata)
+          "APPDATA=$appData" >> $env:GITHUB_ENV
+
+      - name: Restore (locked, Revit ${{ matrix.year }})
+        run: dotnet restore RadKit.Revit.sln /p:RevitYear=${{ matrix.year }} --locked-mode
+
+      # DeployAddin self-skips: the throwaway %APPDATA% has no Addins\{year} folder.
+      - name: Build solution
+        run: dotnet build RadKit.Revit.sln -c "${{ matrix.config }}" --no-restore
+
+      - name: Headless unit tests
+        # xunit.v3 on MTP (root global.json). TRX always; a hung test also dumps (~400 MB) after 2 min idle and exits 7.
+        # TASK-152: the 2026 leg also writes cobertura coverage for the per-folder ratchet below.
+        run: dotnet test --project src/RadKit.Revit.SDK.Tests/RadKit.Revit.SDK.Tests.csproj -c "${{ matrix.config }}" --no-build --hangdump --hangdump-timeout 2m --results-directory artifacts/TestResults --report-xunit-trx ${{ matrix.year == 2026 && '--coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml' || '' }}
+
+      # TASK-152: the guards. The self-test proves each gate still fails on a bad fixture; then no skipped test,
+      # no fewer tests than the year's floor (tools/ci/test-count-floor.psd1), and no folder's line coverage
+      # below its floor (tools/ci/coverage-floor.psd1).
+      - name: CI guard self-tests
+        if: matrix.year == 2026
+        run: pwsh -NoProfile -File tools/ci/Test-CiGuards.ps1
+
+      - name: Test-count gate (no skips, at or above the floor)
+        run: pwsh -NoProfile -File tools/ci/Test-TrxGate.ps1 -ResultsDirectory artifacts/TestResults -Year ${{ matrix.year }}
+
+      - name: Coverage ratchet (per folder)
+        if: matrix.year == 2026
+        run: pwsh -NoProfile -File tools/ci/Test-CoverageRatchet.ps1 -CoberturaPath artifacts/TestResults/coverage.cobertura.xml
+
+      # TASK-152 AC#2: uploaded on every run, so a green run's TRX and coverage can be inspected (and the coverage
+      # floors regenerated from CI's own numbers with Test-CoverageRatchet.ps1 -Update).
+      - name: Upload TRX, coverage and hang dumps
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: test-results-${{ matrix.year }}
+          path: artifacts/TestResults
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # MV-10 (TASK-034): the SDK + SDK.Testing must always pack cleanly — this is the release
+      # pipeline's input. Validation only; publishing runs via tools/pack-sdk.ps1 -Publish.
+      - name: Pack SDK packages (validation)
+        run: |
+          dotnet pack src/RadKit.Revit.SDK/RadKit.Revit.SDK.csproj -c "${{ matrix.config }}" --no-build -o artifacts/packages
+          dotnet pack src/RadKit.Revit.SDK.Testing/RadKit.Revit.SDK.Testing.csproj -c "${{ matrix.config }}" --no-build -o artifacts/packages
+
+      # TASK-131 AC#6: a module built from the package just packed, as an external repository builds one (copied out
+      # of the repository, its own nuget.config and package folder). It must build and deploy its payload, and four
+      # negative cases must each fail with exactly RADKIT000, 001, 002 or 003. TASK-182: it also packs the year's zip
+      # and checks RADKIT008 and 009.
+      - name: Consumer module against the packed SDK
+        run: pwsh -NoProfile -File tools/ci/Test-ConsumerModule.ps1 -Year ${{ matrix.year }} -PackageDirectory artifacts/packages
+
+      # Sample modules live outside the solution (deliberate — see AGENTS.md). Restore/build them
+      # here so their committed lockfiles are enforced and the samples cannot silently rot.
+      - name: Restore + build sample modules (locked)
+        run: |
+          dotnet restore src/modules/AlphaModule/AlphaModule.csproj /p:RevitYear=${{ matrix.year }} --locked-mode
+          dotnet restore src/modules/BetaModule/BetaModule.csproj /p:RevitYear=${{ matrix.year }} --locked-mode
+          dotnet build src/modules/AlphaModule/AlphaModule.csproj -c "${{ matrix.config }}" --no-restore
+          dotnet build src/modules/BetaModule/BetaModule.csproj -c "${{ matrix.config }}" --no-restore
+
+      # TASK-190 AC#6: a sample's own headless tests, as a module repository runs them.
+      - name: AlphaModule's headless tests
+        run: |
+          dotnet restore src/modules/AlphaModule.Tests/AlphaModule.Tests.csproj /p:RevitYear=${{ matrix.year }} --locked-mode
+          dotnet test --project src/modules/AlphaModule.Tests/AlphaModule.Tests.csproj -c "${{ matrix.config }}" --no-restore
+
+  bundle:
+    # MV-09 (TASK-093): the release artefact must always assemble — pack-bundle.ps1 builds EVERY
+    # year (so it can't live in the per-year matrix job), validates the payload (per-year
+    # RevitAPI AssemblyRef, the Bootstrap's runtime, no host-assembly leaks, Wpf.Ui present) and zips.
+    name: ApplicationPlugins bundle
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"windows-latest"') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Setup .NET SDK 10 (pinned by global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          global-json-file: global.json   # SDK 10.0.404 (latestPatch); projects target net10.0-windows (decision-023)
+
+      # TASK-254: the Core and module deploys write under %APPDATA%. A self-hosted runner shares its machine with a real
+      # Revit, so each build gets a throwaway one and can never reach an Addins or RadKit folder.
+      - name: Throwaway %APPDATA% for this job
+        run: |
+          $appData = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP appdata)
+          "APPDATA=$appData" >> $env:GITHUB_ENV
+
+      - name: Build + assemble RADkit.bundle
+        run: pwsh tools/pack-bundle.ps1
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: RADkit.bundle
+          path: artifacts/RADkit.bundle-*.zip
+          if-no-files-found: error
+
+      # TASK-182: the one command packs AlphaModule for every year (it needs every year's reference packages, so it
+      # runs here); the zips are the RC module for the GitHub channel (D-15).
+      - name: Pack AlphaModule for every year (RadKitPack)
+        run: pwsh -NoProfile -File tools/ci/Test-ModulePack.ps1
+
+      - name: Upload module packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: module-packages
+          path: artifacts/module-packages/*.zip
+          if-no-files-found: error
+
+  module-template:
+    # TASK-035 AC#9: the dotnet new templates, packed with the SDK packages of the same (unpublished prerelease) version,
+    # generate repositories that restore, build with no warnings, test, pack and pass dotnet format for every year.
+    name: Module template (every year)
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"windows-latest"') }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Setup .NET SDK 10 (pinned by global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The generated modules deploy nowhere (-p:RadKitDeployModule=false), but the SDK projects it packs build here.
+      - name: Throwaway %APPDATA% for this job
+        run: |
+          $appData = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP appdata)
+          "APPDATA=$appData" >> $env:GITHUB_ENV
+
+      - name: Pack, generate, build, test and pack the generated modules
+        # A folder per run and attempt: a process left over from an earlier run on this runner can't hold its files.
+        run: pwsh -NoProfile -File tools/ci/Test-ModuleTemplate.ps1 -Work "$env:RUNNER_TEMP\module-template-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+
+  format:
+    name: Format check
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"windows-latest"') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: Setup .NET SDK 10 (pinned by global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73   # v6.1.0
+        with:
+          global-json-file: global.json   # SDK 10.0.404 (latestPatch); projects target net10.0-windows (decision-023)
+
+      - name: Restore (locked, default year)
+        run: dotnet restore RadKit.Revit.sln --locked-mode
+
+      - name: dotnet format (verify only)
+        run: dotnet format RadKit.Revit.sln --verify-no-changes --no-restore
+
+  # TASK-143: secrets and personal data. A PR check detects but cannot prevent (the commit is already on GitHub);
+  # prevention is the optional pre-commit hook (CONTRIBUTING.md) and GitHub push protection once public.
+  secrets:
+    name: Secret and personal-data scan
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"windows-latest"') }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      BETTERLEAKS_VERSION: 1.10.1   # latest stable (v2 is a release candidate); bump the version and the SHA together
+      BETTERLEAKS_SHA256: 53d4b37635a999992fb8e1d79f8215279315cbb3b4139314289b69407e79143d   # windows_x64 zip
+    steps:
+      # TASK-254: Windows, so it can run on the self-hosted runner. Git Bash goes first on the PATH: a desktop's PATH
+      # finds WSL's bash.exe in System32 before it.
+      - name: Git Bash for the bash steps
+        shell: pwsh
+        run: Join-Path $env:ProgramFiles 'Git\bin' >> $env:GITHUB_PATH
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          fetch-depth: 0   # the range scan needs both ends of the range
+
+      - name: Install betterleaks (pinned, SHA-256 verified)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP betterleaks.zip
+          Invoke-WebRequest -UseBasicParsing -OutFile $zip `
+            "https://github.com/betterleaks/betterleaks/releases/download/v$env:BETTERLEAKS_VERSION/betterleaks_$($env:BETTERLEAKS_VERSION)_windows_x64.zip"
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:BETTERLEAKS_SHA256) { throw "betterleaks SHA-256 mismatch: got $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP betterleaks
+          Expand-Archive $zip $dir -Force
+          $dir >> $env:GITHUB_PATH
+
+      - name: Resolve the commit range
+        id: range
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            range="$PR_BASE..$PR_HEAD"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+            range="$AFTER~1..$AFTER"   # a new ref: the pushed commit alone
+          else
+            range="$BEFORE..$AFTER"
+          fi
+          echo "Scanning $range"
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      - name: Scan the range (default rules + .betterleaks.toml's personal-data rules)
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: betterleaks git . --log-opts="$RANGE" --config .betterleaks.toml --redact --no-banner --verbose
+
+      - name: No signing keys or local signing config added
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: |
+          added=$(git diff --name-only --diff-filter=ACR "$RANGE" | grep -Ei '\.(pfx|p12|snk)$|(^|/)radkit\.signing\.local\.props$' || true)
+          if [ -n "$added" ]; then
+            echo "::error::Signing material must never be committed (TASK-143): $added"
+            exit 1
+          fi
+
+      - name: Rule fixtures (each custom rule flags its leaks and passes its placeholders)
+        run: bash .github/secrets-fixtures/check.sh betterleaks

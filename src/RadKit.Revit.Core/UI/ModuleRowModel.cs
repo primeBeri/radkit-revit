@@ -1,0 +1,104 @@
+using System;
+using RadKit.Revit.Core.Loader;
+
+namespace RadKit.Revit.Core.UI;
+
+/// <summary>
+/// One Module Management row, without WPF (TASK-168 AC#7): what the row says and which actions it offers. The dialog
+/// draws it; row actions added later (Install from file, Update, Remove) decide here, so headless tests cover them.
+/// Names no <c>System.Windows</c> type: it must stay loadable in the headless test process.
+/// </summary>
+internal sealed record ModuleRowModel
+{
+    /// <summary>The module's GUID; <see cref="Guid.Empty"/> when its manifest never parsed (no action then).</summary>
+    public required Guid Guid { get; init; }
+
+    /// <summary>"Name version", or "(parse error)" when no manifest was ever read.</summary>
+    public required string Title { get; init; }
+
+    public required ModuleState State { get; init; }
+
+    public string StateText => State.ToString();
+
+    /// <summary>Why the module is in Error; null otherwise.</summary>
+    public string? FailureReason { get; init; }
+
+    /// <summary>How to repair a module whose module.huml no longer parses; null otherwise.</summary>
+    public string? RepairHint { get; init; }
+
+    public required string DirectoryPath { get; init; }
+
+    /// <summary>The record's notes, one per line: a refused tab or panel (TASK-214), a copy that did not unload (TASK-105);
+    /// null when it has none.</summary>
+    public string? Notes { get; init; }
+
+    /// <summary>Reload for an Active module; Retry for one in Error that a reload would retry (TASK-105).</summary>
+    public bool CanReload { get; init; }
+
+    /// <summary>"Retry" for a module in Error, "Reload" otherwise.</summary>
+    public string ReloadLabel => State == ModuleState.Error ? "Retry" : "Reload";
+
+    public string ReloadTooltip => State == ModuleState.Error
+        ? "Load this module again, after fixing what its error names"
+        : "Reload this module";
+
+    /// <summary>Disable or Enable, per <see cref="ToggleLabel"/>.</summary>
+    public bool CanToggle { get; init; }
+
+    public required string ToggleLabel { get; init; }
+
+    public string ToggleTooltip => ToggleLabel == "Enable" ? "Re-enable this module" : "Disable this module";
+
+    public bool CanOpen => true;
+
+    /// <summary>"Update available x.y.z" when the latest check offered a version above the installed one; null otherwise.</summary>
+    public string? UpdateText { get; init; }
+
+    public bool CanUpdate => UpdateText is not null;
+
+    /// <summary>Remove (TASK-171): every row, whatever its state; the row's own folder is removed.</summary>
+    public bool CanRemove { get; init; }
+
+    /// <summary>The row for <paramref name="record"/>, with the version the latest update check offered for it.
+    /// <paramref name="ownsGuid"/>: no other record has its GUID (a duplicate copy is never retried, TASK-179).</summary>
+    public static ModuleRowModel From(ModuleRecordState record, string? offeredVersion, bool ownsGuid)
+    {
+        var manifest = record.Manifest;
+        var known = manifest is not null && manifest.Guid != Guid.Empty;
+        var canReload = record.State == ModuleState.Active
+            ? known
+            : ownsGuid && Loader.ErrorRecovery.CanRetry(record);
+        return new ModuleRowModel
+        {
+            Guid = manifest?.Guid ?? Guid.Empty,
+            Title = $"{manifest?.Name ?? "(parse error)"} {manifest?.Version ?? string.Empty}".Trim(),
+            State = record.State,
+            // A record that waits for a restart says why beside its error, which alone would read "fix and retry".
+            FailureReason = record.State != ModuleState.Error ? null
+                : record.RestartRequiredReason is { } restart ? $"{record.ErrorMessage} {restart}".Trim()
+                : record.ErrorMessage,
+            Notes = record.Notes.Count > 0 ? string.Join("\n", record.Notes) : null,
+            RepairHint = !record.ManifestParseFailed ? null
+                : canReload ? "Its module.huml no longer parses. Fix it, then press Retry."
+                : "Its module.huml no longer parses. Fix it, or reinstall the module with Install from file…",
+            DirectoryPath = record.DirectoryPath,
+            CanReload = canReload,
+            // An Error module can be disabled for good (TASK-290), but only from the row that owns its GUID: DisableModule
+            // finds its module by GUID, so a duplicate copy's row would disable the owner.
+            CanToggle = known && (record.State != ModuleState.Error || ownsGuid),
+            ToggleLabel = record.State == ModuleState.Disabled ? "Enable" : "Disable",
+            CanRemove = true, // by its folder: a module whose manifest never parsed is removable too (TASK-171 AC#1)
+            UpdateText = known && IsAbove(offeredVersion, manifest!.Version) ? $"Update available {offeredVersion}" : null,
+        };
+    }
+
+    /// <summary>Whether <paramref name="offered"/> is a version above <paramref name="installed"/>: an offer kept from an
+    /// earlier check is stale once that version (or a later one) is installed.</summary>
+    private static bool IsAbove(string? offered, string? installed)
+    {
+        if (!Versioning.SemVersion.TryParse(offered, out var offeredVersion) || offeredVersion is null)
+            return false;
+        return !Versioning.SemVersion.TryParse(installed, out var installedVersion) || installedVersion is null
+            || offeredVersion > installedVersion;
+    }
+}

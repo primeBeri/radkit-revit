@@ -1,0 +1,61 @@
+---
+id: TASK-129
+title: >-
+  radkit-module-pyrevit-tools: merge the stacked branches, add the GPL-3.0
+  LICENSE, lockfiles, a remote and CI
+status: To Do
+assignee: []
+created_date: '2026-11-08T20:35:00Z'
+updated_date: '2026-12-07T09:14:34Z'
+labels:
+  - dx
+  - module-family
+  - should-v1
+milestone: m-20
+dependencies:
+  - TASK-035
+references:
+  - ../radkit-module-pyrevit-tools
+priority: low
+type: chore
+ordinal: 34200
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Sibling repo state on 2026-12-06 (read-only check): master is at 0329261. The TASK-121 plumbing (bcfd50d, 8e11925), the M2.5/M2.6 Wipe UX (e9e0124), the min-core-version change (c7d781d) and the TASK-130/140 fixes (b972ecc, 8a832a3, f6ed32f) sit on stacked local branches that were never merged, and there is no remote. README.md:14 links a LICENSE that does not exist, although the Wipe commands are derived from GPL-3.0 pyRevit (README.md:7-11). There is no packages.*.lock.json (RAD·kit uses NuGetLockFilePath = packages.$(RevitYear).lock.json) and no CI. The LICENSE must exist before the repo is published or used as the GitHub-channel test module (V1-16, V1-30).
+
+Should-v1 as the module template's first dogfood (06 CR-06). Its release joins the public test repository if it is ready, but no Must leg waits on it: AlphaModule's per-year zips are the default GitHub-channel module (06 D-15).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 fix/task-130-140-wipe-constraints, which contains chore/task-121-radkit-module-plumbing and feat/module-ux-m2.5-m2.6, is merged to master and the merged branches are deleted.
+- [ ] #2 LICENSE (full GPL-3.0 text) is present and linked from README.md.
+- [ ] #3 Per-year lockfiles are committed, and a locked restore works for every supported Revit year.
+- [ ] #4 A remote exists; CI builds the Release configuration of every supported Revit year and runs dotnet format --verify-no-changes on RadKit.Module.PyRevitTools.sln.
+- [ ] #5 The sibling repository moves onto the module template (TASK-035) as its first dogfood (05 A-14).
+- [ ] #6 README.md:14 and :25 are corrected (05 A-14).
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Standard verification passes for both Revit years (CLAUDE.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user
+- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [ ] #5 Final summary written (PR-ready)
+<!-- DOD:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07T09:12:54Z
+
+---
+
+P0b backlog rewrite (2026-12 audit): update (merge, LICENSE, lockfiles, remote, CI; template dogfood; 06 AC#5-6), m-7 -> m-20. Sources: docs/audit/2026-12/02-backlog-triage.md and 06-roadmap.md §4; changed by decision-004.
+
+---
+<!-- COMMENTS:END -->

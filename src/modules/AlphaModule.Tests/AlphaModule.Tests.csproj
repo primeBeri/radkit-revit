@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- TASK-190 AC#6: a sample module's headless tests, as a module repository writes them. Outside the solution like
+       the samples; CI restores, builds and runs it in every leg. It tests only Revit-free code: the Revit API is a
+       compile-time reference (no runtime assets), because RevitAPI.dll can't load outside Revit
+       (docs/conventions/testing.md). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AlphaModule\AlphaModule.csproj" />
+    <ProjectReference Include="..\..\RadKit.Revit.SDK.Testing\RadKit.Revit.SDK.Testing.csproj" />
+  </ItemGroup>
+</Project>

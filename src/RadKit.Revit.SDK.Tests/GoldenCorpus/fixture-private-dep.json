@@ -1,0 +1,21 @@
+{
+  "Manifest": {
+    "Guid": "a1260000-0000-0000-0000-000000000001",
+    "Id": "radkit.test.private-dep-fixture",
+    "Name": "Private Dependency Fixture Module",
+    "Description": "Integration-test fixture with a private NuGet dependency the Default ALC cannot serve (TASK-126/181).",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "RAD·kit tests",
+    "Discipline": null,
+    "MinCoreVersion": "0.9.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": null,
+    "Assembly": "PrivateDepFixtureModule.dll",
+    "EntryType": "RadKit.Fixtures.PrivateDepFixtureModule.PrivateDepEntry",
+    "Ribbon": [],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

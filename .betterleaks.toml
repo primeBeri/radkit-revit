@@ -1,0 +1,42 @@
+# Secret and personal-data scan (TASK-143), run by the `secrets` job in .github/workflows/ci.yml and by the
+# optional pre-commit hook in CONTRIBUTING.md. betterleaks loads no config by itself: always pass --config.
+# Keeps betterleaks' default rules and adds two personal-data rules, which no secret scanner ships.
+#
+# Exclusions live in each rule's `filter`. With `[extend] useDefault`, the default config's global `prefilter`
+# replaces any defined here, so a global prefilter in this file would be silently ignored.
+# The rule fixtures (.github/secrets-fixtures/) are leaks on purpose; CI checks them on their own. The path test
+# accepts either separator, because a `dir` scan on Windows reports backslash paths.
+
+title = "RAD·kit secret and personal-data scan"
+
+[extend]
+useDefault = true
+
+# A real account name in a Windows profile path: C:\Users\<name>\, C:/Users/<name>/, /c/Users/<name>/ (Git Bash),
+# with single or escaped backslashes. Placeholders do not match (%USERNAME%, <user>, {user}, $env:...); the
+# well-known shared profiles and generic stand-ins are filtered.
+[[rules]]
+id = "windows-user-profile-path"
+description = "A Windows user-profile path that names a real account (personal data)"
+regex = '''(?i)(?:\b[a-z]:|(?:^|[\s"'`(=])/[a-z])[\\/]+users[\\/]+([^\\/\s"'`<>%$*?|:{}()\[\],;]+)'''
+keywords = ["users"]
+filter = '''
+filter.matchesAny(attributes["path"], [`(?:^|[\\/])\.github[\\/]secrets-fixtures[\\/]`])
+|| filter.matchesAny(finding["secret"], [`(?i)^(?:public|default|default user|all users|defaultapppool|user|username|you|yourname|name|me|someone|example|runneradmin|runner|\.+|…)$`])
+'''
+
+# An email address. Exempt: noreply addresses (GitHub's included), example domains (RFC 2606), git@ remotes.
+[[rules]]
+id = "email-address"
+description = "An email address (personal data)"
+regex = '''(?i)\b([a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b'''
+keywords = ["@"]
+filter = '''
+filter.matchesAny(attributes["path"], [`(?:^|[\\/])\.github[\\/]secrets-fixtures[\\/]`])
+|| filter.matchesAny(finding["secret"], [
+  `(?i)^(?:no-?reply|git)@`,
+  `(?i)@users\.noreply\.github\.com$`,
+  `(?i)@(?:[a-z0-9-]+\.)*example\.(?:com|org|net)$`,
+  `(?i)\.(?:example|test|invalid|localhost)$`
+])
+'''

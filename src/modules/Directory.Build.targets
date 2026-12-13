@@ -1,0 +1,5 @@
+<Project>
+  <!-- TASK-084 (PY-02): validation + per-year deploy for in-repo modules — the same targets the
+       RadKit.Revit.SDK package ships to external modules. See Directory.Build.props. -->
+  <Import Project="$(MSBuildThisFileDirectory)..\RadKit.Revit.SDK\build\RadKit.Revit.SDK.targets" />
+</Project>

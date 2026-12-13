@@ -1,0 +1,5 @@
+C:\Users\jdoe\source\repos\RadKit
+C:/Users/jdoe/AppData/Roaming/RadKit
+"C:\\Users\\jdoe\\Documents"
+cd /c/Users/jdoe/source
+D:\Users\jdoe.smith\Desktop

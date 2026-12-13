@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  RAD·kit in-Revit run settings (RadKit.Revit.SDK.Testing, TASK-184). RadKitInRevitTests=true points
+  RunSettingsFilePath here unless the project sets its own.
+
+  It puts RICAUN_REVITTEST_CONSOLE_PROCESS_ARGUMENTS=/viewer into the test host's environment. The
+  ricaun.RevitTest console, a child of the test host, appends it to the Revit command line, so Revit
+  2025 and 2026 start in the free Viewer mode: no licence is checked out, and nothing can be saved.
+  Revit 2027 has no Viewer mode (Autodesk removed it) and ignores the switch: it starts licensed, and a
+  save would succeed, so keep in-Revit tests read-only (TASK-258).
+
+  A variable exported in the shell does not reach the console reliably (it runs two processes down), so
+  it has to be set here. To run against a licensed Revit, point RunSettingsFilePath at a settings file of
+  your own without this variable. (XML comments cannot contain a double dash, so switch names are spelled
+  out.)
+-->
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <RICAUN_REVITTEST_CONSOLE_PROCESS_ARGUMENTS>/viewer</RICAUN_REVITTEST_CONSOLE_PROCESS_ARGUMENTS>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>

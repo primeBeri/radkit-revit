@@ -1,0 +1,87 @@
+<Project>
+  <!--
+    In-Revit test plumbing for a module repository's test project (TASK-184). Nothing here applies until the
+    project opts in:
+
+      <RadKitInRevitTests>true</RadKitInRevitTests>
+
+    The project still references, itself: Microsoft.NET.Test.Sdk, NUnit 3.13.3 and
+    ricaun.RevitTest.TestAdapter (package props can't add references NuGet would restore), and the
+    Nice3point.Revit.Api packages with ExcludeAssets="runtime" (the adapter reads the Revit year from the
+    RevitAPI reference). Beside the project it keeps a global.json selecting the VSTest runner, when the
+    repository root selects Microsoft.Testing.Platform.
+
+    Opting in gives:
+      - run settings that launch Revit in Viewer mode (no licence; 2025 and 2026 only, as 2027 has no Viewer mode),
+        unless the project sets RunSettingsFilePath;
+      - NUnit.Open and NUnit.Close assembly metadata (a fresh Revit per run, closed afterwards), unless set;
+      - the sample models in $(OutDir)RadKitSamples\ (SampleModels.Basic);
+      - RADKIT007 when one of the three test packages is missing, RADKIT006 when NUnit is not the version
+        ricaun.RevitTest accepts (3.13.3). RadKitSkipInRevitPackageCheck=true skips both, for a project that
+        gets the packages another way or a runner that accepts another NUnit.
+
+    Set RadKitInRevitTests in the project or Directory.Build.props: package targets are imported before
+    Directory.Build.targets, so setting it there applies only part of this file.
+  -->
+
+  <PropertyGroup Condition="'$(RadKitInRevitTests)'=='true'">
+    <_RadKitOwnRunSettings>$(RunSettingsFilePath)</_RadKitOwnRunSettings>
+    <!-- The NUnit version ricaun.RevitTest accepts. Private: the version follows the runner (compatibility.md). -->
+    <_RadKitRequiredNUnitVersion>3.13.3</_RadKitRequiredNUnitVersion>
+    <RunSettingsFilePath Condition="'$(RunSettingsFilePath)'==''">$(MSBuildThisFileDirectory)RadKit.InRevit.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+
+  <!-- The sample model for the build's Revit year (TASK-332): that year's own save (sample-{year}.rvt) when there is
+       one, else sample.rvt (the oldest supported year's format, which every year opens). A model in the running year's
+       format opens without Revit upgrading it in memory: about 0.3 s instead of 0.9 s per open on 2026, 0.4 s instead of
+       1.0 s on 2027. A newer year
+       gained nothing from the year before's model (2027, measured), so there is no such fallback. -->
+  <PropertyGroup Condition="'$(RadKitInRevitTests)'=='true'">
+    <_RadKitSamples>$(MSBuildThisFileDirectory)samples\</_RadKitSamples>
+    <_RadKitSampleModel>$(_RadKitSamples)sample.rvt</_RadKitSampleModel>
+    <_RadKitSampleModel Condition="'$(RevitYear)'!='' And Exists('$(_RadKitSamples)sample-$(RevitYear).rvt')">$(_RadKitSamples)sample-$(RevitYear).rvt</_RadKitSampleModel>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(RadKitInRevitTests)'=='true'">
+    <!-- Always, not PreserveNewest: the chosen model can be older than the one in the output (a year or package
+         change), and PreserveNewest would keep the wrong year's. An unchanged file is still not copied again. -->
+    <None Include="$(_RadKitSampleModel)" Link="RadKitSamples\sample.rvt"
+          CopyToOutputDirectory="Always" Visible="false" />
+  </ItemGroup>
+
+  <!-- Defaults only: the project's own NUnit.Open / NUnit.Close metadata wins. -->
+  <Target Name="_RadKitInRevitAssemblyMetadata" BeforeTargets="GetAssemblyAttributes"
+          Condition="'$(RadKitInRevitTests)'=='true'">
+    <ItemGroup>
+      <AssemblyMetadata Include="NUnit.Open" Value="true"
+                        Condition="'@(AssemblyMetadata->WithMetadataValue('Identity','NUnit.Open'))'==''" />
+      <AssemblyMetadata Include="NUnit.Close" Value="true"
+                        Condition="'@(AssemblyMetadata->WithMetadataValue('Identity','NUnit.Close'))'==''" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A message, not a warning: a consumer's warnings-as-errors would fail the build over a deliberate choice. -->
+  <Target Name="_RadKitInRevitOwnRunSettings" BeforeTargets="Build"
+          Condition="'$(RadKitInRevitTests)'=='true' and '$(_RadKitOwnRunSettings)'!='' and '$(DesignTimeBuild)'!='true'">
+    <Message Importance="high"
+             Text="RAD·kit: this in-Revit test project uses its own run settings ($(_RadKitOwnRunSettings)), not RAD·kit's. Revit starts in Viewer mode only if they set RICAUN_REVITTEST_CONSOLE_PROCESS_ARGUMENTS=/viewer." />
+  </Target>
+
+  <!-- Not in design-time builds: a failed one leaves Visual Studio's IntelliSense without references. The CLI
+       build reports the error. -->
+  <Target Name="RadKitCheckInRevitTestPackages" AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(RadKitInRevitTests)'=='true' and '$(RadKitSkipInRevitPackageCheck)'!='true' and '$(DesignTimeBuild)'!='true'">
+    <ItemGroup>
+      <_RadKitInRevitPackage Include="Microsoft.NET.Test.Sdk;NUnit;ricaun.RevitTest.TestAdapter" />
+      <_RadKitInRevitPackage Remove="@(PackageReference)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_RadKitNUnitVersion>@(ReferencePath->WithMetadataValue('NuGetPackageId','NUnit')->'%(NuGetPackageVersion)'->Distinct())</_RadKitNUnitVersion>
+    </PropertyGroup>
+
+    <Error Code="RADKIT007" Condition="'@(_RadKitInRevitPackage)'!=''"
+           Text="RAD·kit: RadKitInRevitTests is set, but this project has no PackageReference to @(_RadKitInRevitPackage, ', '). An in-Revit test project references Microsoft.NET.Test.Sdk, NUnit $(_RadKitRequiredNUnitVersion) and ricaun.RevitTest.TestAdapter itself. If it gets them another way, set RadKitSkipInRevitPackageCheck=true." />
+    <Error Code="RADKIT006" Condition="'$(_RadKitNUnitVersion)'!='' and '$(_RadKitNUnitVersion)'!='$(_RadKitRequiredNUnitVersion)'"
+           Text="RAD·kit: this in-Revit test project resolves NUnit $(_RadKitNUnitVersion). The in-Revit runner (ricaun.RevitTest) accepts only NUnit $(_RadKitRequiredNUnitVersion), and with any other version every test fails inside Revit with &quot;'nunit.framework' version $(_RadKitNUnitVersion) is not allowed&quot;. Pin NUnit to exactly $(_RadKitRequiredNUnitVersion), or set RadKitSkipInRevitPackageCheck=true if your runner accepts another version." />
+  </Target>
+</Project>

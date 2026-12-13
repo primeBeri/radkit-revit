@@ -1,0 +1,247 @@
+#nullable enable
+abstract RadKit.Revit.SDK.RadKitCommandBase.Run(Autodesk.Revit.UI.ExternalCommandData! data) -> Autodesk.Revit.UI.Result
+RadKit.Revit.SDK.Config.ButtonConfig
+RadKit.Revit.SDK.Config.ButtonConfig.Availability.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.Availability.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.ButtonConfig() -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Command.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.Command.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.HelpUrl.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.HelpUrl.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Highlight.get -> RadKit.Revit.SDK.Config.ModuleHighlightMode?
+RadKit.Revit.SDK.Config.ButtonConfig.Highlight.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Icon.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.Icon.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Items.get -> System.Collections.Generic.List<RadKit.Revit.SDK.Config.PulldownItem!>!
+RadKit.Revit.SDK.Config.ButtonConfig.Items.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Name.get -> string!
+RadKit.Revit.SDK.Config.ButtonConfig.Name.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Stacked.get -> System.Collections.Generic.List<RadKit.Revit.SDK.Config.ButtonConfig!>!
+RadKit.Revit.SDK.Config.ButtonConfig.Stacked.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Text.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.Text.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Tooltip.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.Tooltip.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.TooltipLong.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.TooltipLong.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Type.get -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonConfig.Type.set -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Url.get -> string?
+RadKit.Revit.SDK.Config.ButtonConfig.Url.set -> void
+RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.Pulldown = 1 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.Push = 0 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.ResourceLink = 2 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.Separator = 3 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.Slideout = 6 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.SplitButton = 4 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ButtonType.Stack = 5 -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.ModuleHighlightMode
+RadKit.Revit.SDK.Config.ModuleHighlightMode.New = 1 -> RadKit.Revit.SDK.Config.ModuleHighlightMode
+RadKit.Revit.SDK.Config.ModuleHighlightMode.None = 0 -> RadKit.Revit.SDK.Config.ModuleHighlightMode
+RadKit.Revit.SDK.Config.ModuleHighlightMode.Updated = 2 -> RadKit.Revit.SDK.Config.ModuleHighlightMode
+RadKit.Revit.SDK.Config.PanelConfig
+RadKit.Revit.SDK.Config.PanelConfig.Buttons.get -> System.Collections.Generic.List<RadKit.Revit.SDK.Config.ButtonConfig!>!
+RadKit.Revit.SDK.Config.PanelConfig.Buttons.set -> void
+RadKit.Revit.SDK.Config.PanelConfig.Name.get -> string!
+RadKit.Revit.SDK.Config.PanelConfig.Name.set -> void
+RadKit.Revit.SDK.Config.PanelConfig.Order.get -> int
+RadKit.Revit.SDK.Config.PanelConfig.Order.set -> void
+RadKit.Revit.SDK.Config.PanelConfig.PanelConfig() -> void
+RadKit.Revit.SDK.Config.PulldownItem
+RadKit.Revit.SDK.Config.PulldownItem.Availability.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.Availability.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Command.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.Command.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.HelpUrl.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.HelpUrl.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Highlight.get -> RadKit.Revit.SDK.Config.ModuleHighlightMode?
+RadKit.Revit.SDK.Config.PulldownItem.Highlight.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Icon.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.Icon.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Name.get -> string!
+RadKit.Revit.SDK.Config.PulldownItem.Name.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.PulldownItem() -> void
+RadKit.Revit.SDK.Config.PulldownItem.Text.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.Text.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Tooltip.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.Tooltip.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Type.get -> RadKit.Revit.SDK.Config.ButtonType
+RadKit.Revit.SDK.Config.PulldownItem.Type.set -> void
+RadKit.Revit.SDK.Config.PulldownItem.Url.get -> string?
+RadKit.Revit.SDK.Config.PulldownItem.Url.set -> void
+RadKit.Revit.SDK.Config.RibbonConfig
+RadKit.Revit.SDK.Config.RibbonConfig.Panels.get -> System.Collections.Generic.List<RadKit.Revit.SDK.Config.PanelConfig!>!
+RadKit.Revit.SDK.Config.RibbonConfig.Panels.set -> void
+RadKit.Revit.SDK.Config.RibbonConfig.RibbonConfig() -> void
+RadKit.Revit.SDK.Config.RibbonConfig.Tab.get -> string!
+RadKit.Revit.SDK.Config.RibbonConfig.Tab.set -> void
+RadKit.Revit.SDK.EventTracker
+RadKit.Revit.SDK.EventTracker.EventTracker(RadKit.Revit.SDK.IRadKitLogger! logger) -> void
+RadKit.Revit.SDK.EventTracker.Register(System.Action! unsubscribeAction) -> void
+RadKit.Revit.SDK.EventTracker.UnsubscribeAll() -> void
+RadKit.Revit.SDK.IOutputChannel
+RadKit.Revit.SDK.IOutputChannel.Clear() -> void
+RadKit.Revit.SDK.IOutputChannel.Write(string! message) -> void
+RadKit.Revit.SDK.IOutputChannel.WriteElementLink(Autodesk.Revit.DB.ElementId! id, string? label = null) -> void
+RadKit.Revit.SDK.IOutputChannel.WriteHeader(string! title) -> void
+RadKit.Revit.SDK.IOutputChannel.WriteLine(string! message) -> void
+RadKit.Revit.SDK.IOutputChannel.WriteSeparator() -> void
+RadKit.Revit.SDK.IRadKitCommandInitializer
+RadKit.Revit.SDK.IRadKitCommandInitializer.Initialize(RadKit.Revit.SDK.IOutputChannel! output, RadKit.Revit.SDK.IRadKitLogger! log, RadKit.Revit.SDK.IRadKitServiceProvider! services, RadKit.Revit.SDK.IRevitCommandContext! context) -> void
+RadKit.Revit.SDK.IRadKitLogger
+RadKit.Revit.SDK.IRadKitLogger.Debug(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Error(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Error(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Fatal(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Fatal(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Info(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Trace(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitLogger.Warning(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitModule
+RadKit.Revit.SDK.IRadKitModule.OnLoad(RadKit.Revit.SDK.IRadKitServiceProvider! services) -> void
+RadKit.Revit.SDK.IRadKitModule.OnRevitShutdown(object! application) -> void
+RadKit.Revit.SDK.IRadKitModule.OnRevitStartup(object! application) -> void
+RadKit.Revit.SDK.IRadKitModule.OnUnload() -> void
+RadKit.Revit.SDK.IRadKitServiceProvider
+RadKit.Revit.SDK.IRadKitServiceProvider.GetDataDirectory() -> string!
+RadKit.Revit.SDK.IRadKitServiceProvider.GetLogger() -> RadKit.Revit.SDK.IRadKitLogger!
+RadKit.Revit.SDK.IRadKitServiceProvider.GetManifest() -> RadKit.Revit.SDK.ModuleManifest!
+RadKit.Revit.SDK.IRadKitServiceProvider.GetOutputChannel(string! commandName) -> RadKit.Revit.SDK.IOutputChannel!
+RadKit.Revit.SDK.IRadKitServiceProvider.GetService<T>() -> T?
+RadKit.Revit.SDK.IRevitCommandContext
+RadKit.Revit.SDK.IRevitCommandContext.ActiveDocument.get -> Autodesk.Revit.DB.Document?
+RadKit.Revit.SDK.IRevitCommandContext.ActiveUiDocument.get -> Autodesk.Revit.UI.UIDocument?
+RadKit.Revit.SDK.IRevitCommandContext.HasActiveDocument.get -> bool
+RadKit.Revit.SDK.IRevitCommandContext.RunTransaction(string! name, System.Action<Autodesk.Revit.DB.Document!>! action) -> Autodesk.Revit.DB.TransactionStatus
+RadKit.Revit.SDK.IRevitCommandContext.SelectedIds.get -> System.Collections.Generic.IReadOnlyCollection<Autodesk.Revit.DB.ElementId!>!
+RadKit.Revit.SDK.IRevitCommandContext.Selection.get -> Autodesk.Revit.UI.Selection.Selection?
+RadKit.Revit.SDK.IRevitCommandContext.UiApplication.get -> Autodesk.Revit.UI.UIApplication!
+RadKit.Revit.SDK.ModuleManifest
+RadKit.Revit.SDK.ModuleManifest.Assembly.get -> string!
+RadKit.Revit.SDK.ModuleManifest.Assembly.set -> void
+RadKit.Revit.SDK.ModuleManifest.Author.get -> string!
+RadKit.Revit.SDK.ModuleManifest.Author.set -> void
+RadKit.Revit.SDK.ModuleManifest.Description.get -> string!
+RadKit.Revit.SDK.ModuleManifest.Description.set -> void
+RadKit.Revit.SDK.ModuleManifest.Discipline.get -> string?
+RadKit.Revit.SDK.ModuleManifest.Discipline.set -> void
+RadKit.Revit.SDK.ModuleManifest.EntryType.get -> string!
+RadKit.Revit.SDK.ModuleManifest.EntryType.set -> void
+RadKit.Revit.SDK.ModuleManifest.Guid.get -> System.Guid
+RadKit.Revit.SDK.ModuleManifest.Guid.set -> void
+RadKit.Revit.SDK.ModuleManifest.Highlight.get -> RadKit.Revit.SDK.Config.ModuleHighlightMode
+RadKit.Revit.SDK.ModuleManifest.Highlight.set -> void
+RadKit.Revit.SDK.ModuleManifest.Id.get -> string!
+RadKit.Revit.SDK.ModuleManifest.Id.set -> void
+RadKit.Revit.SDK.ModuleManifest.LogLevel.get -> RadKit.Revit.SDK.RadKitLogLevel?
+RadKit.Revit.SDK.ModuleManifest.LogLevel.set -> void
+RadKit.Revit.SDK.ModuleManifest.MaxRevitVersion.get -> int?
+RadKit.Revit.SDK.ModuleManifest.MaxRevitVersion.set -> void
+RadKit.Revit.SDK.ModuleManifest.MinCoreVersion.get -> string!
+RadKit.Revit.SDK.ModuleManifest.MinCoreVersion.set -> void
+RadKit.Revit.SDK.ModuleManifest.MinRevitVersion.get -> int
+RadKit.Revit.SDK.ModuleManifest.MinRevitVersion.set -> void
+RadKit.Revit.SDK.ModuleManifest.ModuleManifest() -> void
+RadKit.Revit.SDK.ModuleManifest.Name.get -> string!
+RadKit.Revit.SDK.ModuleManifest.Name.set -> void
+RadKit.Revit.SDK.ModuleManifest.Ribbon.get -> System.Collections.Generic.List<RadKit.Revit.SDK.Config.RibbonConfig!>!
+RadKit.Revit.SDK.ModuleManifest.Ribbon.set -> void
+RadKit.Revit.SDK.ModuleManifest.Status.get -> RadKit.Revit.SDK.ModuleStatus
+RadKit.Revit.SDK.ModuleManifest.Status.set -> void
+RadKit.Revit.SDK.ModuleManifest.Validate() -> System.Collections.Generic.IReadOnlyList<string!>!
+RadKit.Revit.SDK.ModuleManifest.ValidateRibbon() -> System.Collections.Generic.IReadOnlyList<string!>!
+RadKit.Revit.SDK.ModuleManifest.Version.get -> string!
+RadKit.Revit.SDK.ModuleManifest.Version.set -> void
+RadKit.Revit.SDK.ModuleStatus
+RadKit.Revit.SDK.ModuleStatus.Beta = 1 -> RadKit.Revit.SDK.ModuleStatus
+RadKit.Revit.SDK.ModuleStatus.Development = 0 -> RadKit.Revit.SDK.ModuleStatus
+RadKit.Revit.SDK.ModuleStatus.Production = 2 -> RadKit.Revit.SDK.ModuleStatus
+RadKit.Revit.SDK.NullLogger
+RadKit.Revit.SDK.NullLogger.Debug(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Error(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Error(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Fatal(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Fatal(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Info(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Trace(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullLogger.Warning(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullOutputChannel
+RadKit.Revit.SDK.NullOutputChannel.Clear() -> void
+RadKit.Revit.SDK.NullOutputChannel.Write(string! message) -> void
+RadKit.Revit.SDK.NullOutputChannel.WriteElementLink(Autodesk.Revit.DB.ElementId! id, string? label = null) -> void
+RadKit.Revit.SDK.NullOutputChannel.WriteHeader(string! title) -> void
+RadKit.Revit.SDK.NullOutputChannel.WriteLine(string! message) -> void
+RadKit.Revit.SDK.NullOutputChannel.WriteSeparator() -> void
+RadKit.Revit.SDK.NullRevitCommandContext
+RadKit.Revit.SDK.NullRevitCommandContext.ActiveDocument.get -> Autodesk.Revit.DB.Document?
+RadKit.Revit.SDK.NullRevitCommandContext.ActiveUiDocument.get -> Autodesk.Revit.UI.UIDocument?
+RadKit.Revit.SDK.NullRevitCommandContext.HasActiveDocument.get -> bool
+RadKit.Revit.SDK.NullRevitCommandContext.RunTransaction(string! name, System.Action<Autodesk.Revit.DB.Document!>! action) -> Autodesk.Revit.DB.TransactionStatus
+RadKit.Revit.SDK.NullRevitCommandContext.SelectedIds.get -> System.Collections.Generic.IReadOnlyCollection<Autodesk.Revit.DB.ElementId!>!
+RadKit.Revit.SDK.NullRevitCommandContext.Selection.get -> Autodesk.Revit.UI.Selection.Selection?
+RadKit.Revit.SDK.NullRevitCommandContext.UiApplication.get -> Autodesk.Revit.UI.UIApplication!
+RadKit.Revit.SDK.RadKitCommandBase
+RadKit.Revit.SDK.RadKitCommandBase.Context.get -> RadKit.Revit.SDK.IRevitCommandContext!
+RadKit.Revit.SDK.RadKitCommandBase.ErrorMessage.get -> string?
+RadKit.Revit.SDK.RadKitCommandBase.ErrorMessage.set -> void
+RadKit.Revit.SDK.RadKitCommandBase.Execute(Autodesk.Revit.UI.ExternalCommandData! commandData, ref string! message, Autodesk.Revit.DB.ElementSet! elements) -> Autodesk.Revit.UI.Result
+RadKit.Revit.SDK.RadKitCommandBase.Log.get -> RadKit.Revit.SDK.IRadKitLogger!
+RadKit.Revit.SDK.RadKitCommandBase.Output.get -> RadKit.Revit.SDK.IOutputChannel!
+RadKit.Revit.SDK.RadKitCommandBase.RadKitCommandBase() -> void
+RadKit.Revit.SDK.RadKitCommandBase.Services.get -> RadKit.Revit.SDK.IRadKitServiceProvider?
+RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.RadKitLogLevel.Debug = 1 -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.RadKitLogLevel.Error = 4 -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.RadKitLogLevel.Fatal = 5 -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.RadKitLogLevel.Information = 2 -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.RadKitLogLevel.Verbose = 0 -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.RadKitLogLevel.Warning = 3 -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.Ui.IProgressScope
+RadKit.Revit.SDK.Ui.IProgressScope.Cancelled.get -> bool
+RadKit.Revit.SDK.Ui.IProgressScope.Maximum.get -> int
+RadKit.Revit.SDK.Ui.IProgressScope.Report(int value) -> void
+RadKit.Revit.SDK.Ui.IProgressScope.Step() -> void
+RadKit.Revit.SDK.Ui.IRadKitUiService
+RadKit.Revit.SDK.Ui.IRadKitUiService.Alert(string! message, string! title = "RAD·kit") -> void
+RadKit.Revit.SDK.Ui.IRadKitUiService.AskForNumber(double min, double max, double initial, string! title = "RAD·kit", string? prompt = null) -> double?
+RadKit.Revit.SDK.Ui.IRadKitUiService.AskForOneItem<T>(System.Collections.Generic.IReadOnlyList<T>! items, System.Func<T, string!>? display = null, string! title = "RAD·kit", string? prompt = null) -> T?
+RadKit.Revit.SDK.Ui.IRadKitUiService.AskForString(string! prompt, string? initial = null, string! title = "RAD·kit") -> string?
+RadKit.Revit.SDK.Ui.IRadKitUiService.BeginProgress(string! title, int max, bool cancellable = false, bool indeterminate = false) -> RadKit.Revit.SDK.Ui.IProgressScope!
+RadKit.Revit.SDK.Ui.IRadKitUiService.Confirm(string! message, string! title = "RAD·kit", string! okText = "OK", string! cancelText = "Cancel") -> bool
+RadKit.Revit.SDK.Ui.IRadKitUiService.SelectFromList<T>(RadKit.Revit.SDK.Ui.SelectFromListOptions<T>! options) -> System.Collections.Generic.IReadOnlyList<T>?
+RadKit.Revit.SDK.Ui.IRadKitUiService.SelectLevels(System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.Level!>! levels, string! title = "Select Levels", bool multiSelect = true, string? prompt = null) -> System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.Level!>?
+RadKit.Revit.SDK.Ui.IRadKitUiService.SelectSheets(System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.ViewSheet!>! sheets, string! title = "Select Sheets", bool multiSelect = true, string? prompt = null) -> System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.ViewSheet!>?
+RadKit.Revit.SDK.Ui.IRadKitUiService.SelectViews(System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.View!>! views, string! title = "Select Views", bool multiSelect = true, string? prompt = null) -> System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.View!>?
+RadKit.Revit.SDK.Ui.IRadKitUiService.SelectViewTemplates(System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.View!>! templates, string! title = "Select View Templates", bool multiSelect = true, string? prompt = null) -> System.Collections.Generic.IReadOnlyList<Autodesk.Revit.DB.View!>?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.ButtonText.get -> string!
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.ButtonText.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.DefaultGroup.get -> string?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.DefaultGroup.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.DisplaySelector.get -> System.Func<T, string!>!
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.DisplaySelector.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.ElementIdSelector.get -> System.Func<T, Autodesk.Revit.DB.ElementId?>?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.ElementIdSelector.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.GroupSelector.get -> System.Func<T, string!>?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.GroupSelector.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.GroupSelectorTitle.get -> string?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.GroupSelectorTitle.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.IsPreChecked.get -> System.Func<T, bool>?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.IsPreChecked.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.Items.get -> System.Collections.Generic.IReadOnlyList<T>!
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.Items.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.MultiSelect.get -> bool
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.MultiSelect.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.Prompt.get -> string?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.Prompt.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.SelectFromListOptions() -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.ShowFilter.get -> bool
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.ShowFilter.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.SubLabelSelector.get -> System.Func<T, string?>?
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.SubLabelSelector.init -> void
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.Title.get -> string!
+RadKit.Revit.SDK.Ui.SelectFromListOptions<T>.Title.init -> void
+static readonly RadKit.Revit.SDK.NullLogger.Instance -> RadKit.Revit.SDK.NullLogger!
+static readonly RadKit.Revit.SDK.NullOutputChannel.Instance -> RadKit.Revit.SDK.NullOutputChannel!
+static readonly RadKit.Revit.SDK.NullRevitCommandContext.Instance -> RadKit.Revit.SDK.NullRevitCommandContext!

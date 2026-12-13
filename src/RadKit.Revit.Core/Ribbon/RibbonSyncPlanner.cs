@@ -1,0 +1,194 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RadKit.Revit.SDK.Config;
+
+namespace RadKit.Revit.Core.Ribbon;
+
+/// <summary>
+/// Decides a module's ribbon sync (TASK-192): diffs the declared ribbon against what was built, panel by panel,
+/// and returns every keep, hide, restore and build decision as a <see cref="RibbonSyncPlan"/>.
+/// <c>RibbonBuilder.SyncModuleButtons</c> only carries the plan out. The rules are <c>.claude/rules/ribbon.md</c> ›
+/// Hot-reload sync.
+/// </summary>
+/// <remarks>
+/// Revit-free, so each rule is pinned by a headless test (<c>RibbonSyncPlannerTests</c>). The two inputs that need
+/// Revit are injected: the slot-name resolver (production: <c>RibbonBuilder.GetLivePanelItemNames</c>, which
+/// resolves proxy slots) and the names of a panel's live items (production: <c>RibbonPanel.GetItems()</c>).
+/// </remarks>
+internal static class RibbonSyncPlanner
+{
+    /// <param name="built">What was built for the module, per panel (<c>ModuleRibbonState.Materialised</c>).</param>
+    /// <param name="declared">The module's current ribbon.</param>
+    /// <param name="liveNamesOf">The live panel-item names a top-level button owns once built, given its panel name.</param>
+    /// <param name="liveItemsOf">The names of a built panel's items as they are now, hidden ones included.</param>
+    public static RibbonSyncPlan Plan(
+        IReadOnlyDictionary<PanelKey, MaterialisedPanel> built,
+        IReadOnlyList<RibbonConfig> declared,
+        Func<string, ButtonConfig, IReadOnlyList<string>> liveNamesOf,
+        Func<PanelKey, IReadOnlyCollection<string>> liveItemsOf)
+    {
+        var declaredPanels = DeclaredPanels(declared);
+        var declaredKeys = declaredPanels.Select(p => p.Key).ToHashSet();
+
+        var panels = new List<PanelSyncAction>();
+        foreach (var (key, panel) in built)
+            if (!declaredKeys.Contains(key))
+                panels.Add(new PanelSyncAction(PanelSyncKind.Hide, key, panel.Config, panel.Shown));
+
+        var hides = new List<ButtonSyncAction>();
+        var adds = new List<ButtonSyncAction>();
+        var survivors = new List<ButtonSyncAction>();
+        foreach (var (key, config) in declaredPanels)
+        {
+            if (!built.TryGetValue(key, out var builtPanel))
+            {
+                panels.Add(new PanelSyncAction(PanelSyncKind.Build, key, config, WasShown: false));
+                continue;   // its buttons are built with it
+            }
+
+            panels.Add(new PanelSyncAction(PanelSyncKind.Show, key, config, builtPanel.Shown));
+            var diff = new PanelDiff(key, liveNamesOf, liveItemsOf(key));
+            diff.Removed(builtPanel.Config, config, hides);
+            diff.Added(builtPanel.Config, config, adds);
+            diff.Surviving(builtPanel.Config, config, survivors);
+        }
+
+        return new RibbonSyncPlan(panels, [.. hides, .. adds, .. survivors]);
+    }
+
+    /// <summary>
+    /// The declared panels by (tab, panel), in declaration order. A panel declared twice in a tab is legal (only its
+    /// button names must be unique) and the builder builds both declarations into the one live panel, so they are
+    /// merged here into one config: the first's order, every declaration's buttons in turn.
+    /// </summary>
+    public static List<(PanelKey Key, PanelConfig Config)> DeclaredPanels(IReadOnlyList<RibbonConfig> declared)
+    {
+        var panels = new List<(PanelKey Key, PanelConfig Config)>();
+        var index = new Dictionary<PanelKey, int>();
+        foreach (var (tab, panel) in RibbonLeafWalker.EnumeratePanels(declared))
+        {
+            var key = new PanelKey(tab, panel.Name);
+            if (!index.TryGetValue(key, out var at))
+            {
+                index[key] = panels.Count;
+                panels.Add((key, panel));
+                continue;
+            }
+
+            var first = panels[at].Config;
+            panels[at] = (key, new PanelConfig
+            {
+                Name = first.Name,
+                Order = first.Order,
+                Buttons = [.. RibbonLeafWalker.EnumerateTopLevel(first), .. RibbonLeafWalker.EnumerateTopLevel(panel)],
+            });
+        }
+
+        return panels;
+    }
+
+    /// <summary>One kept panel's button diff: its top-level button names are the keys, the first of a name wins.</summary>
+    private sealed class PanelDiff(
+        PanelKey key,
+        Func<string, ButtonConfig, IReadOnlyList<string>> liveNamesOf,
+        IReadOnlyCollection<string> liveItems)
+    {
+        public void Removed(PanelConfig before, PanelConfig after, List<ButtonSyncAction> actions)
+        {
+            var kept = Keys(after);
+            foreach (var button in Buttons(before).Where(b => !kept.Contains(b.Name)))
+            {
+                var names = liveNamesOf(key.Panel, button);
+                if (names.Count == 0) continue;   // a marker, a gate failure or an unbuildable stack: nothing materialised
+                actions.Add(Action(ButtonSyncKind.Hide, button, names, RibbonSyncTier.Applied, "removed"));
+            }
+        }
+
+        public void Added(PanelConfig before, PanelConfig after, List<ButtonSyncAction> actions)
+        {
+            var existed = Keys(before);
+            foreach (var button in Buttons(after).Where(b => !existed.Contains(b.Name)))
+            {
+                var names = liveNamesOf(key.Panel, button);
+                var live = names.Count(liveItems.Contains);
+                if (names.Count > 0 && live == names.Count)
+                {
+                    // Everything it owns exists already (hidden earlier this session): Revit's name registry is
+                    // append-only, so it is shown again, never rebuilt.
+                    actions.Add(Action(ButtonSyncKind.Restore, button, names, RibbonSyncTier.Applied, "restored"));
+                }
+                else if (live > 0)
+                {
+                    actions.Add(Action(ButtonSyncKind.PartialMatch, button, names, RibbonSyncTier.RestartRequired,
+                        "partially matches items already registered this session — cannot be rebuilt in-session"));
+                }
+                else
+                {
+                    // No insert-position API: an in-session add appends at the panel end, which is the slideout once
+                    // the panel declares one (TASK-104).
+                    var intoSlideout = RibbonLeafWalker.EnumerateTopLevel(after).Any(b => b.Type == ButtonType.Slideout);
+                    actions.Add(Action(ButtonSyncKind.Build, button, names, RibbonSyncTier.ApproximatelyPlaced,
+                        intoSlideout
+                            ? "added into the panel's slideout — its declared position applies after a restart"
+                            : "added at the end of the panel — its declared position applies after a restart"));
+                }
+            }
+        }
+
+        /// <summary>
+        /// A key in both can still change inside (TASK-102): a renamed stack child left the old item visible but
+        /// unregistered. Stale items are hidden, re-appearing ones restored; new stack children cannot be added to a
+        /// live stack. Dropdown contents are reconciled inside the live face.
+        /// </summary>
+        public void Surviving(PanelConfig before, PanelConfig after, List<ButtonSyncAction> actions)
+        {
+            var old = Buttons(before).ToDictionary(b => b.Name, StringComparer.Ordinal);
+            foreach (var button in Buttons(after))
+            {
+                if (!old.TryGetValue(button.Name, out var oldButton)) continue;
+
+                var oldNames = liveNamesOf(key.Panel, oldButton);
+                var newNames = liveNamesOf(key.Panel, button);
+                if (!oldNames.SequenceEqual(newNames, StringComparer.Ordinal))
+                {
+                    foreach (var name in oldNames.Except(newNames, StringComparer.Ordinal).Where(liveItems.Contains))
+                        actions.Add(Action(ButtonSyncKind.HideStaleItem, button, [name], RibbonSyncTier.Applied, "stale item hidden"));
+
+                    var unbuildable = new List<string>();
+                    foreach (var name in newNames.Except(oldNames, StringComparer.Ordinal))
+                    {
+                        if (liveItems.Contains(name))
+                            actions.Add(Action(ButtonSyncKind.RestoreItem, button, [name], RibbonSyncTier.Applied, "item restored"));
+                        else
+                            unbuildable.Add(name);
+                    }
+
+                    if (unbuildable.Count > 0)
+                        actions.Add(Action(ButtonSyncKind.UnbuildableItems, button, unbuildable, RibbonSyncTier.RestartRequired,
+                            $"{unbuildable.Count} new item(s) inside an existing stack/composite cannot be added in-session"));
+                }
+
+                if (button.Type is ButtonType.Pulldown or ButtonType.SplitButton && oldButton.Type == button.Type)
+                    actions.Add(Action(ButtonSyncKind.SyncDropdown, button, newNames, RibbonSyncTier.Applied, null) with
+                    {
+                        OldButton = oldButton,
+                    });
+            }
+        }
+
+        private ButtonSyncAction Action(
+            ButtonSyncKind kind, ButtonConfig button, IReadOnlyList<string> names, RibbonSyncTier tier, string? reason)
+            => new(kind, key, button, names, tier, reason);
+
+        /// <summary>A panel's top-level buttons, the first of each name (separators share the blank name).</summary>
+        private static IEnumerable<ButtonConfig> Buttons(PanelConfig panel)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            return RibbonLeafWalker.EnumerateTopLevel(panel).Where(b => seen.Add(b.Name));
+        }
+
+        private static HashSet<string> Keys(PanelConfig panel)
+            => Buttons(panel).Select(b => b.Name).ToHashSet(StringComparer.Ordinal);
+    }
+}

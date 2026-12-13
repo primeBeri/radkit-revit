@@ -1,0 +1,198 @@
+{
+  "Manifest": {
+    "Guid": "8b013059-428e-4ba0-bbee-e1a9dda7e9a9",
+    "Id": "rad.architecture.roomsync",
+    "Name": "Room Sync",
+    "Description": "Synchronise room data between Revit and Excel spreadsheets",
+    "Version": "1.2.0",
+    "Status": "Production",
+    "Author": "RAD·kit Samples",
+    "Discipline": "Architecture",
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": 2026,
+    "Assembly": "RadKit.Revit.Modules.Architecture.RoomSync.dll",
+    "EntryType": "RadKit.Revit.Modules.Architecture.RoomSync.RoomSyncModule",
+    "Ribbon": [
+      {
+        "Tab": "RAD·kit Architecture",
+        "Panels": [
+          {
+            "Name": "Room Tools",
+            "Order": 20,
+            "Buttons": [
+              {
+                "Type": "Push",
+                "Name": "SyncRooms",
+                "Text": "Sync Rooms",
+                "Command": "RadKit.Revit.Modules.Architecture.RoomSync.Commands.SyncRoomsCommand",
+                "Tooltip": "Synchronise room data with Excel",
+                "TooltipLong": null,
+                "Icon": "sync",
+                "Url": null,
+                "HelpUrl": "https://example.com/docs/sync-rooms",
+                "Availability": "document-open",
+                "Highlight": "New",
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "Pulldown",
+                "Name": "Links",
+                "Text": "Project Links",
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": "link",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [
+                  {
+                    "Type": "ResourceLink",
+                    "Name": "SharePoint",
+                    "Text": "Project SharePoint",
+                    "Url": "https://example.sharepoint.com/sites/project",
+                    "Icon": "cloud",
+                    "Command": null,
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": "None"
+                  }
+                ],
+                "Stacked": []
+              }
+            ]
+          },
+          {
+            "Name": "Advanced",
+            "Order": 30,
+            "Buttons": [
+              {
+                "Type": "SplitButton",
+                "Name": "ExportSplit",
+                "Text": "Export",
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": "link",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [
+                  {
+                    "Type": "Push",
+                    "Name": "ExportPdf",
+                    "Text": "PDF",
+                    "Url": null,
+                    "Icon": null,
+                    "Command": "RadKit.Revit.Modules.Architecture.RoomSync.Commands.ExportPdfCommand",
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": "New"
+                  },
+                  {
+                    "Type": "Push",
+                    "Name": "ExportDwg",
+                    "Text": "DWG",
+                    "Url": null,
+                    "Icon": null,
+                    "Command": "RadKit.Revit.Modules.Architecture.RoomSync.Commands.ExportDwgCommand",
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null
+                  }
+                ],
+                "Stacked": []
+              },
+              {
+                "Type": "Stack",
+                "Name": "QuickTools",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": [
+                  {
+                    "Type": "Push",
+                    "Name": "QuickOne",
+                    "Text": "One",
+                    "Command": "RadKit.Revit.Modules.Architecture.RoomSync.Commands.QuickOneCommand",
+                    "Tooltip": null,
+                    "TooltipLong": null,
+                    "Icon": "sync",
+                    "Url": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null,
+                    "Items": [],
+                    "Stacked": []
+                  },
+                  {
+                    "Type": "Push",
+                    "Name": "QuickTwo",
+                    "Text": "Two",
+                    "Command": "RadKit.Revit.Modules.Architecture.RoomSync.Commands.QuickTwoCommand",
+                    "Tooltip": null,
+                    "TooltipLong": null,
+                    "Icon": "star",
+                    "Url": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": "Updated",
+                    "Items": [],
+                    "Stacked": []
+                  }
+                ]
+              },
+              {
+                "Type": "Slideout",
+                "Name": "",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "Push",
+                "Name": "RareTool",
+                "Text": "Rare",
+                "Command": "RadKit.Revit.Modules.Architecture.RoomSync.Commands.RareToolCommand",
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LogLevel": null,
+    "Highlight": "New"
+  },
+  "Problems": []
+}

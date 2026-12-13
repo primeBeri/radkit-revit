@@ -1,0 +1,14 @@
+%HUML v0.2.0
+guid: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+id: "test.loglevel"
+name: "LogLevel Test Module"
+description: "Minimal module for testing log-level deserialization"
+version: "1.0.0"
+status: "development"
+author: "Test"
+min-core-version: "1.0.0"
+min-revit-version: 2026
+assembly: "TestModule.dll"
+entry-type: "TestModule.TestModule"
+log-level: "debug"
+ribbon:: []

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<coverage line-rate="0.5" version="1.9">
+  <packages>
+    <package name="RadKit.Revit.Core">
+      <classes>
+        <!-- Loader: 4 distinct lines, 2 covered = 50%. Line 11 appears in two classes; one hit covers it. -->
+        <class name="A" filename="D:\a\repo\src\RadKit.Revit.Core\Loader\A.cs">
+          <lines>
+            <line number="10" hits="1" />
+            <line number="11" hits="0" />
+            <line number="12" hits="0" />
+          </lines>
+        </class>
+        <class name="A+Nested" filename="D:\a\repo\src\RadKit.Revit.Core\Loader\A.cs">
+          <lines>
+            <line number="11" hits="3" />
+            <line number="13" hits="0" />
+          </lines>
+        </class>
+        <!-- Root file: 1 line, covered = 100%. -->
+        <class name="App" filename="D:\a\repo\src\RadKit.Revit.Core\App.cs">
+          <lines><line number="5" hits="2" /></lines>
+        </class>
+        <!-- Ignored: generated code under obj/, and a test fixture project. -->
+        <class name="Gen" filename="D:\a\repo\src\RadKit.Revit.Core\obj\2026\Gen.g.cs">
+          <lines><line number="1" hits="0" /></lines>
+        </class>
+        <class name="Fx" filename="D:\a\repo\src\RadKit.Revit.SDK.Tests\Fixtures\Fx.cs">
+          <lines><line number="1" hits="0" /></lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>

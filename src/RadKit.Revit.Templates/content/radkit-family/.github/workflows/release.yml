@@ -1,0 +1,131 @@
+# Releases one module: push a tag {id}/v{version}, where {id} and {version} are that module's module.huml values.
+#   git tag -a template-module-id/v0.2.0 -m "What changed, for the update notes"
+#   git push origin template-module-id/v0.2.0
+# Every year is built and tested as in CI; the module is packed for each year in its range, and a GitHub release
+# titled "{id} {version}" carries the zips. The tag's message becomes the release notes, which RAD·kit shows as the
+# update notes. A version with a prerelease part (1.2.0-beta.1) gives a prerelease, which RAD·kit does not offer.
+name: Release
+
+on:
+  push:
+    tags: ['*/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Build, test and pack (Revit ${{ matrix.year }})
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        year: [RADKIT_YEAR_LIST]
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      TAG: ${{ github.ref_name }}
+      YEAR: ${{ matrix.year }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Before any build: the tag must name one module and its module.huml version.
+      - name: Find the module
+        id: find
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^(?<id>[^/]+)/v(?<version>\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?)$') {
+            Write-Host "::error::Tag '$env:TAG' is not {id}/v{version}, for example my-module/v1.2.0."; exit 1
+          }
+          $id = $Matches.id; $version = $Matches.version
+          $manifests = @(Get-ChildItem -Recurse -Filter module.huml | Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]' |
+            Where-Object { (Get-Content $_.FullName -Raw) -match ('(?m)^id:\s*"' + [regex]::Escape($id) + '"\s*$') })
+          if ($manifests.Count -ne 1) {
+            Write-Host "::error::Tag '$env:TAG': $($manifests.Count) module.huml files have id `"$id`"; expected one."; exit 1
+          }
+          $huml = Get-Content $manifests[0].FullName -Raw
+          $declared = if ($huml -match '(?m)^version:\s*"([^"]*)"') { $Matches[1] } else { '' }
+          if ($declared -ne $version) {
+            Write-Host "::error::Tag '$env:TAG' is version $version, but $($manifests[0].Directory.Name)/module.huml says `"$declared`". Raise version there, commit, and tag that commit."; exit 1
+          }
+          $min = if ($huml -match '(?m)^min-revit-version:\s*"?(\d{4})') { [int]$Matches[1] } else { 0 }
+          $max = if ($huml -match '(?m)^max-revit-version:\s*"?(\d{4})') { [int]$Matches[1] } else { 9999 }
+          $inRange = [int]$env:YEAR -ge $min -and [int]$env:YEAR -le $max
+          if (-not $inRange) { Write-Host "::notice::$id does not support Revit $env:YEAR; not packed." }
+          $project = Get-ChildItem $manifests[0].DirectoryName -Filter *.csproj | Select-Object -First 1
+          "project=$($project.FullName)" >> $env:GITHUB_OUTPUT
+          "pack=$($inRange.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - name: Set up the .NET SDK (pinned by global.json)
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Select the configuration
+        shell: pwsh
+        run: '"CONFIG=Release R$($env:YEAR - 2000)" >> $env:GITHUB_ENV'
+
+      - name: Restore (locked)
+        run: dotnet restore TemplateAuthor.Modules.TemplateFamily.slnx -p:RevitYear=${{ matrix.year }} --locked-mode
+
+      - name: Build
+        run: dotnet build TemplateAuthor.Modules.TemplateFamily.slnx -c "${{ env.CONFIG }}" --no-restore -p:RadKitDeployModule=false
+
+      - name: Headless tests
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($project in Get-ChildItem -Recurse -Filter *.Tests.csproj) {
+            dotnet test --project $project.FullName -c "$env:CONFIG" --no-build --hangdump --hangdump-timeout 2m
+            if ($LASTEXITCODE -ne 0) { $failed++ }
+          }
+          exit $failed
+
+      - name: Pack the module
+        if: steps.find.outputs.pack == 'true'
+        shell: pwsh
+        env:
+          PROJECT: ${{ steps.find.outputs.project }}
+        run: |
+          dotnet build "$env:PROJECT" -t:RadKitPack -p:RadKitPackYears=$env:YEAR -p:RestoreLockedMode=true -p:RadKitDeployModule=false -p:RadKitPackageOutputPath="$PWD\artifacts\release"
+          exit $LASTEXITCODE
+
+      - name: Upload the zip
+        if: steps.find.outputs.pack == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.year }}
+          path: artifacts/release/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish the GitHub release
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The checkout can leave an annotated tag without its message; fetch it, for --notes-from-tag.
+      - name: Fetch the tag
+        run: git fetch --force origin "+refs/tags/${TAG}:refs/tags/${TAG}"
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          zips=(artifacts/*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then echo "::error::No zips to release."; exit 1; fi
+          id="${TAG%/v*}"; version="${TAG#*/v}"
+          flags=()
+          case "$version" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$TAG" "${zips[@]}" --verify-tag --title "$id $version" --notes-from-tag "${flags[@]}"

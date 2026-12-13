@@ -1,0 +1,49 @@
+#nullable enable
+*REMOVED*RadKit.Revit.SDK.NullOutputChannel.WriteElementLink(Autodesk.Revit.DB.ElementId! id, string? label = null) -> void
+*REMOVED*RadKit.Revit.SDK.RadKitCommandBase.Services.get -> RadKit.Revit.SDK.IRadKitServiceProvider?
+RadKit.Revit.SDK.IOutputChannel.WriteElementLink(long id, string? label = null) -> void
+RadKit.Revit.SDK.IRadKitLogger.IsEnabled(RadKit.Revit.SDK.RadKitLogLevel level) -> bool
+RadKit.Revit.SDK.IRadKitLogger.Warning(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.IRadKitServiceProvider.GetSettings<T>() -> T!
+RadKit.Revit.SDK.IRadKitServiceProvider.SaveSettings<T>(T! settings) -> void
+RadKit.Revit.SDK.NullLogger.IsEnabled(RadKit.Revit.SDK.RadKitLogLevel level) -> bool
+RadKit.Revit.SDK.NullLogger.Warning(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.NullOutputChannel.WriteElementLink(long id, string? label = null) -> void
+RadKit.Revit.SDK.NullRadKitServiceProvider
+RadKit.Revit.SDK.NullRadKitServiceProvider.GetDataDirectory() -> string!
+RadKit.Revit.SDK.NullRadKitServiceProvider.GetLogger() -> RadKit.Revit.SDK.IRadKitLogger!
+RadKit.Revit.SDK.NullRadKitServiceProvider.GetManifest() -> RadKit.Revit.SDK.ModuleManifest!
+RadKit.Revit.SDK.NullRadKitServiceProvider.GetOutputChannel(string! commandName) -> RadKit.Revit.SDK.IOutputChannel!
+RadKit.Revit.SDK.NullRadKitServiceProvider.GetService<T>() -> T?
+RadKit.Revit.SDK.RadKitCommandBase.Services.get -> RadKit.Revit.SDK.IRadKitServiceProvider!
+RadKit.Revit.SDK.RadKitCommandBase.Ui.get -> RadKit.Revit.SDK.Ui.IRadKitUiService!
+RadKit.Revit.SDK.RevitHost
+RadKit.Revit.SDK.Ui.NullRadKitUiService
+RadKit.Revit.SDK.Ui.NullRadKitUiService.Alert(string! message, string! title = "RAD·kit") -> void
+RadKit.Revit.SDK.Ui.NullRadKitUiService.AskForNumber(double min, double max, double initial, string! title = "RAD·kit", string? prompt = null) -> double?
+RadKit.Revit.SDK.Ui.NullRadKitUiService.AskForOneItem<T>(System.Collections.Generic.IReadOnlyList<T>! items, System.Func<T, string!>? display = null, string! title = "RAD·kit", string? prompt = null) -> T?
+RadKit.Revit.SDK.Ui.NullRadKitUiService.AskForString(string! prompt, string? initial = null, string! title = "RAD·kit") -> string?
+RadKit.Revit.SDK.Ui.NullRadKitUiService.BeginProgress(string! title, int max, bool cancellable = false, bool indeterminate = false) -> RadKit.Revit.SDK.Ui.IProgressScope!
+RadKit.Revit.SDK.Ui.NullRadKitUiService.Confirm(string! message, string! title = "RAD·kit", string! okText = "OK", string! cancelText = "Cancel") -> bool
+RadKit.Revit.SDK.Ui.NullRadKitUiService.SelectFromList<T>(RadKit.Revit.SDK.Ui.SelectFromListOptions<T>! options) -> System.Collections.Generic.IReadOnlyList<T>?
+static RadKit.Revit.SDK.RevitHost.WhenReady(object! application, System.Action<Autodesk.Revit.UI.UIApplication!>! ready, RadKit.Revit.SDK.IRadKitLogger! log) -> void
+static readonly RadKit.Revit.SDK.NullRadKitServiceProvider.Instance -> RadKit.Revit.SDK.NullRadKitServiceProvider!
+static readonly RadKit.Revit.SDK.Ui.NullRadKitUiService.Instance -> RadKit.Revit.SDK.Ui.NullRadKitUiService!
+RadKit.Revit.SDK.Ui.IRadKitUiService.Choose(string! prompt, System.Collections.Generic.IReadOnlyList<RadKit.Revit.SDK.Ui.UiChoice!>! choices, string! title = "RAD·kit") -> int?
+RadKit.Revit.SDK.Ui.IRadKitUiService.PickFile(string? filter = null, string! title = "Open", string? initialDirectory = null) -> string?
+RadKit.Revit.SDK.Ui.IRadKitUiService.PickFolder(string! title = "Select a folder", string? initialDirectory = null) -> string?
+RadKit.Revit.SDK.Ui.UiChoice
+RadKit.Revit.SDK.Ui.UiChoice.<Clone>$() -> RadKit.Revit.SDK.Ui.UiChoice!
+RadKit.Revit.SDK.Ui.UiChoice.Deconstruct(out string! Text, out string? Detail) -> void
+RadKit.Revit.SDK.Ui.UiChoice.Detail.get -> string?
+RadKit.Revit.SDK.Ui.UiChoice.Detail.init -> void
+RadKit.Revit.SDK.Ui.UiChoice.Equals(RadKit.Revit.SDK.Ui.UiChoice? other) -> bool
+RadKit.Revit.SDK.Ui.UiChoice.Text.get -> string!
+RadKit.Revit.SDK.Ui.UiChoice.Text.init -> void
+RadKit.Revit.SDK.Ui.UiChoice.UiChoice(string! Text, string? Detail = null) -> void
+override RadKit.Revit.SDK.Ui.UiChoice.Equals(object? obj) -> bool
+override RadKit.Revit.SDK.Ui.UiChoice.GetHashCode() -> int
+override RadKit.Revit.SDK.Ui.UiChoice.ToString() -> string!
+static RadKit.Revit.SDK.Ui.UiChoice.implicit operator RadKit.Revit.SDK.Ui.UiChoice!(string! text) -> RadKit.Revit.SDK.Ui.UiChoice!
+static RadKit.Revit.SDK.Ui.UiChoice.operator !=(RadKit.Revit.SDK.Ui.UiChoice? left, RadKit.Revit.SDK.Ui.UiChoice? right) -> bool
+static RadKit.Revit.SDK.Ui.UiChoice.operator ==(RadKit.Revit.SDK.Ui.UiChoice? left, RadKit.Revit.SDK.Ui.UiChoice? right) -> bool

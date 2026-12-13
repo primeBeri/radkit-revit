@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+<!--#if (wpf) -->
+    <UseWPF>true</UseWPF>
+<!--#endif -->
+    <!-- RAD·kit module plumbing, from the RadKit.Revit.SDK package's build files: a build deploys the module to
+         %APPDATA%\RadKit\Revit\{year}\Modules (RadKitDeployModule=false turns it off), checks the Revit references
+         match the year, and -t:RadKitPack writes {id}-{version}-revit{year}.zip for each year in RadKitPackYears. -->
+    <RadKitModule>true</RadKitModule>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RadKit.Revit.SDK" />
+    <!-- Compile-only: Revit supplies RevitAPI and RevitAPIUI at run time. -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+<!--#if (wpf) -->
+    <!-- Compile-only: RAD·kit Core loads WPF-UI, and the module must use that copy, not ship its own. -->
+    <PackageReference Include="WPF-UI" ExcludeAssets="runtime" PrivateAssets="all" />
+<!--#endif -->
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The headless tests reach the internal functional cores (Commands/*Logic.cs). -->
+    <InternalsVisibleTo Include="TemplateAuthor.Modules.TemplateModule.Tests" />
+  </ItemGroup>
+<!--#if (invalidModuleId) -->
+  <!-- dotnet new was given a module id that is not a plain name. Fix module.huml's id, then delete this target. -->
+  <Target Name="RadKitModuleIdNotPlain" BeforeTargets="BeforeBuild">
+    <Error Text="module.huml's id is not a plain name: it must not be '.' or '..', or contain a path separator, a colon or a space. Fix it, then delete the RadKitModuleIdNotPlain target from this project." />
+  </Target>
+<!--#endif -->
+<!--#if (invalidNames) -->
+  <!-- dotnet new was given a name that is not a C# identifier, so the namespaces below do not compile. -->
+  <Target Name="RadKitNamesNotIdentifiers" BeforeTargets="BeforeBuild">
+    <Error Text="This module was generated from names that are not C# identifiers: -n, --org and --submodule (or --family) must each use only letters, digits and underscores, and not start with a digit. Generate it again with valid names." />
+  </Target>
+<!--#endif -->
+</Project>

@@ -1,0 +1,163 @@
+{
+  "Manifest": {
+    "Guid": "22222222-2222-2222-2222-222222222222",
+    "Id": "beta-module",
+    "Name": "Beta Module",
+    "Description": "Phase 3/4 test module Beta",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "Test",
+    "Discipline": null,
+    "MinCoreVersion": "0.9.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": null,
+    "Assembly": "BetaModule.dll",
+    "EntryType": "BetaModule.BetaModuleEntry",
+    "Ribbon": [
+      {
+        "Tab": "RAD·kit Test",
+        "Panels": [
+          {
+            "Name": "Beta Panel",
+            "Order": 20,
+            "Buttons": [
+              {
+                "Type": "Push",
+                "Name": "BetaBtn",
+                "Text": "Hello\nBeta",
+                "Command": "BetaModule.BetaCommand",
+                "Tooltip": "Shows a dialog from Beta module",
+                "TooltipLong": null,
+                "Icon": "star",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "Push",
+                "Name": "BetaWindowBtn",
+                "Text": "Info\nPanel",
+                "Command": "BetaModule.BetaWindowCommand",
+                "Tooltip": "Opens the Beta module info panel",
+                "TooltipLong": null,
+                "Icon": "star",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": "document-open",
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "SplitButton",
+                "Name": "BetaSplit",
+                "Text": "Beta\nSplit",
+                "Command": null,
+                "Tooltip": "Split button — primary action plus a dropdown (TASK-5)",
+                "TooltipLong": null,
+                "Icon": "star",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [
+                  {
+                    "Type": "Push",
+                    "Name": "SplitHello",
+                    "Text": "Hello Beta",
+                    "Url": null,
+                    "Icon": null,
+                    "Command": "BetaModule.BetaCommand",
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null
+                  },
+                  {
+                    "Type": "Push",
+                    "Name": "SplitInfo",
+                    "Text": "Info Panel",
+                    "Url": null,
+                    "Icon": null,
+                    "Command": "BetaModule.BetaWindowCommand",
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": "document-open",
+                    "Highlight": null
+                  }
+                ],
+                "Stacked": []
+              },
+              {
+                "Type": "ResourceLink",
+                "Name": "RAD.kit Repo",
+                "Text": "Repo",
+                "Command": null,
+                "Tooltip": "Opens RAD·kit GitHub repo",
+                "TooltipLong": null,
+                "Icon": "link",
+                "Url": "https://github.com/primeBeri/radkit-revit",
+                "HelpUrl": null,
+                "Availability": "always",
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "ResourceLink",
+                "Name": "HUML Repo",
+                "Text": "About HUML",
+                "Command": null,
+                "Tooltip": "Opens the HUML website to learn about 'Human-oriented Markup Language' used in RAD.kits configuration files",
+                "TooltipLong": null,
+                "Icon": "star",
+                "Url": "https://huml.io/",
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "Slideout",
+                "Name": "",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "ResourceLink",
+                "Name": "Slideout Link",
+                "Text": "RAD·kit Wiki",
+                "Command": null,
+                "Tooltip": "Lives in the panel slideout (behind the expand arrow) — TASK-5",
+                "TooltipLong": null,
+                "Icon": "link",
+                "Url": "https://github.com/primeBeri/radkit-revit/tree/master/docs",
+                "HelpUrl": null,
+                "Availability": "always",
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

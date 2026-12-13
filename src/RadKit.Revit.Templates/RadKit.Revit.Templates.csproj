@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    TASK-035 (decision-013): the dotnet new template package. It builds nothing: it packs content/ (radkit-family and
+    radkit-submodule) after writing the SDK version into it, so a generated repository references the SDK it was
+    released with. One package serves every Revit year, so its version is the plain $(Version), not year-first.
+    Packed once by tools/pack-sdk.ps1 and published with the SDK by release.yml.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageType>Template</PackageType>
+    <PackageId>RadKit.Revit.Templates</PackageId>
+    <Title>RAD·kit module templates</Title>
+    <Description>dotnet new templates for RAD·kit Revit modules: radkit-family creates a module family repository (module, headless and in-Revit tests, CI, AGENTS.md); radkit-submodule adds a sub-module to one.</Description>
+    <PackageTags>radkit;revit;revit-addin;dotnet-new;template</PackageTags>
+    <IsPackable>true</IsPackable>
+    <PackageVersion>$(Version)</PackageVersion>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- content/ holds the generated repository's own .cs and .csproj files: never compile or glob them here. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Keep the dot-files (.gitignore, .editorconfig, .github/) in the package. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
+    <!-- NU5128: a template package has no lib/ for its target framework, by design. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <!-- The template's SDK reference and min-core-version. A prerelease of an x.y.0 (1.0.0-rc.1) is its own minimum,
+         so the release candidate's Core accepts the modules made with it; otherwise major.minor.0
+         (docs/conventions/versioning.md, Module manifests). -->
+    <_RadKitVersionCore>$([System.Text.RegularExpressions.Regex]::Match($(Version), '^\d+\.\d+\.\d+').Value)</_RadKitVersionCore>
+    <_RadKitMajorMinor>$([System.Text.RegularExpressions.Regex]::Match($(Version), '^\d+\.\d+').Value)</_RadKitMajorMinor>
+    <RadKitTemplateMinCore>$(_RadKitMajorMinor).0</RadKitTemplateMinCore>
+    <RadKitTemplateMinCore Condition="'$(Version)' != '$(_RadKitVersionCore)' and $(_RadKitVersionCore.EndsWith('.0'))">$(Version)</RadKitTemplateMinCore>
+    <_RadKitTemplateStage>$(BaseIntermediateOutputPath)template\</_RadKitTemplateStage>
+  </PropertyGroup>
+
+  <UsingTask TaskName="RadKitReplaceTemplateTokens" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <SdkVersion Required="true" />
+      <MinCoreVersion Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Every staged file but the icons; a file without a token is never rewritten, so its bytes stay as they are.
+        foreach (var file in Files)
+        {
+            var path = file.ItemSpec;
+            if (path.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            var text = System.IO.File.ReadAllText(path);
+            var replaced = text.Replace("RADKIT_SDK_VERSION", SdkVersion).Replace("RADKIT_MIN_CORE_VERSION", MinCoreVersion);
+            if (replaced != text)
+                System.IO.File.WriteAllText(path, replaced, new System.Text.UTF8Encoding(false));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- Stage content/ with the version written in, then pack the staged copy. -->
+  <Target Name="RadKitStageTemplateContent" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <_RadKitTemplateSource Include="content\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_RadKitTemplateStage)" />
+    <Copy SourceFiles="@(_RadKitTemplateSource)" DestinationFiles="@(_RadKitTemplateSource->'$(_RadKitTemplateStage)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <ItemGroup>
+      <_RadKitTemplateStaged Include="$(_RadKitTemplateStage)**\*" />
+    </ItemGroup>
+    <RadKitReplaceTemplateTokens Files="@(_RadKitTemplateStaged)" SdkVersion="$(Version)" MinCoreVersion="$(RadKitTemplateMinCore)" />
+    <ItemGroup>
+      <None Include="$(_RadKitTemplateStage)**\*" Pack="true" PackagePath="content\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+    <Message Importance="high" Text="RadKit.Revit.Templates $(Version): SDK $(Version), min-core-version $(RadKitTemplateMinCore)" />
+  </Target>
+</Project>

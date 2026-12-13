@@ -1,0 +1,25 @@
+%HUML v0.2.0
+guid: "EEEEEEEE-FFFF-0000-1111-222222222222"
+id: "test.invalidbuttontype"
+name: "Invalid Button Type Test Module"
+description: "Minimal module for testing that an invalid button 'type' stays a hard-fail (TASK-061)"
+version: "1.0.0"
+status: "development"
+author: "Test"
+min-core-version: "1.0.0"
+min-revit-version: 2026
+assembly: "TestModule.dll"
+entry-type: "TestModule.TestModule"
+ribbon::
+  - ::
+    tab: "Test Tab"
+    panels::
+      - ::
+        name: "Test Panel"
+        order: 10
+        buttons::
+          - ::
+            type: "pushh"
+            name: "BadTypeButton"
+            text: "Bad"
+            command: "TestModule.Commands.BadCommand"

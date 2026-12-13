@@ -1,0 +1,9 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="RadBackgroundBrush" Color="#2D2D2D" />
+    <SolidColorBrush x:Key="RadForegroundBrush" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="RadAccentBrush"     Color="#4C8BF5" />
+    <!-- Dimmed text (a status line, a detail): at least 4.5:1 on RadBackgroundBrush, unlike RadBorderBrush (TASK-297) -->
+    <SolidColorBrush x:Key="RadDimmedForegroundBrush" Color="#A0A0A0" />
+    <SolidColorBrush x:Key="RadBorderBrush"     Color="#555555" />
+</ResourceDictionary>

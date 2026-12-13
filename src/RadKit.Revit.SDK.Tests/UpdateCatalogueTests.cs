@@ -1,0 +1,274 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using RadKit.Revit.Core.Config;
+using RadKit.Revit.Core.Updates;
+using RadKit.Revit.Core.Versioning;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Xunit;
+
+namespace RadKit.Revit.SDK.Tests;
+
+/// <summary>
+/// TASK-157: the source check has one overall bound, abandons a source that blocks (a dead UNC share lists
+/// synchronously), gives one log warning per source that failed, and lists a path source's folder once.
+/// </summary>
+public sealed class UpdateCatalogueTests : IDisposable
+{
+    private const int Year = 2026;
+    private static readonly SemVersion RunningCore = SemVersion.Parse("1.0.0");
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // Released at Dispose, so an abandoned listing's thread-pool thread ends with the test.
+    private readonly ManualResetEventSlim _release = new(false);
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "RadKitTests", "catalogue-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        _release.Set();
+        try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
+    }
+
+    // ------------------------------------------------------------------ bound and abandonment
+
+    [Fact]
+    public async Task CheckAsync_ASourceThatBlocks_IsAbandonedAtTheBound_AndTheOthersStillContribute()
+    {
+        var blocked = new BlockingSource("dead-share", _release);
+        var good = new ListingSource("good", Entry("rad.a", "2.0.0", "good"));
+        var clock = Stopwatch.StartNew();
+
+        var check = await UpdateCatalogue.CheckAsync(new IModuleSource[] { blocked, good }, Year, RunningCore,
+            cancellationToken: Ct, bound: TimeSpan.FromMilliseconds(300));
+
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"the check took {clock.Elapsed}");
+        Assert.Equal(new[] { "good" }, check.Answered);
+        Assert.Equal(new[] { "dead-share" }, check.Failed);
+        Assert.Contains("did not answer within", check.FailureReasons["dead-share"]);
+        Assert.Single(check.Modules);
+    }
+
+    [Fact]
+    public async Task CheckAsync_AtTheBound_TheAbandonedListingsTokenIsAlreadyCancelled()
+    {
+        // The contract a source relies on (IModuleSource): its token is cancelled at the bound, so work that honours it
+        // stops then, not at its own timeout.
+        // It starts after the bound, as a busy pool starts it under full-suite load (TASK-316): the check returns first,
+        // so the test waits, bounded, for the source to have run before reading its token.
+        var waiting = new TokenRecordingSource("slow", startsLate: TimeSpan.FromMilliseconds(200));
+
+        var check = await UpdateCatalogue.CheckAsync(new IModuleSource[] { waiting }, Year, RunningCore,
+            cancellationToken: Ct, bound: TimeSpan.FromMilliseconds(50));
+        var token = await waiting.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), Ct);
+
+        Assert.True(token.IsCancellationRequested, "the source's token was not cancelled at the bound");
+        Assert.StartsWith("did not answer within", check.FailureReasons["slow"]);
+    }
+
+    [Fact]
+    public async Task CheckAsync_CancelledWhileASourceBlocks_ThrowsPromptly()
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var blocked = new BlockingSource("dead-share", _release);
+        var clock = Stopwatch.StartNew();
+
+        var run = UpdateCatalogue.CheckAsync(new IModuleSource[] { blocked }, Year, RunningCore,
+            cancellationToken: cts.Token, bound: TimeSpan.FromMinutes(5));
+        await Task.Delay(100, Ct);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"cancelling took {clock.Elapsed}");
+    }
+
+    [Fact]
+    public async Task CheckAsync_ASourceThatThrows_IsNamedWithItsReason_AndCountsAsNotAnswered()
+    {
+        var sources = new IModuleSource[]
+        {
+            new ListingSource("one", Entry("rad.a", "2.0.0", "one")),
+            new ThrowingSource("broken"),
+            new ListingSource("two", Entry("rad.b", "2.0.0", "two")),
+        };
+
+        var check = await UpdateCatalogue.CheckAsync(sources, Year, RunningCore, cancellationToken: Ct);
+
+        Assert.Equal(2, check.Answered.Count);
+        Assert.Equal(new[] { "broken" }, check.Failed);
+        Assert.Contains("broken is unreachable", check.FailureReasons["broken"]);
+        Assert.Equal(2, check.Modules.Count);
+    }
+
+    [Fact]
+    public async Task CheckAsync_ASourceThatCancelsItselfBeforeTheBound_IsNamedAsCancelled_NotAsSlow()
+    {
+        var sources = new IModuleSource[] { new CancellingSource("self-cancelled"), new ListingSource("good", Entry("rad.a", "2.0.0", "good")) };
+
+        var check = await UpdateCatalogue.CheckAsync(sources, Year, RunningCore, cancellationToken: Ct, bound: TimeSpan.FromSeconds(30));
+
+        Assert.Equal(new[] { "good" }, check.Answered);
+        Assert.Equal("was cancelled", check.FailureReasons["self-cancelled"]);
+    }
+
+    [Fact]
+    public async Task CheckAsync_GivesOneLogWarningPerFailedSource_AndNoneForTheSourcesThatAnswered()
+    {
+        var sink = new CollectingSink();
+        using var log = new LoggerConfiguration().MinimumLevel.Verbose().WriteTo.Sink(sink).CreateLogger();
+        var sources = new IModuleSource[]
+        {
+            new ThrowingSource("broken"),
+            new BlockingSource("dead-share", _release),
+            new ListingSource("good", Entry("rad.a", "2.0.0", "good")),
+        };
+
+        await UpdateCatalogue.CheckAsync(sources, Year, RunningCore,
+            cancellationToken: Ct, bound: TimeSpan.FromMilliseconds(300), log: log);
+
+        var warnings = sink.Events.Where(e => e.Level == LogEventLevel.Warning).Select(e => e.RenderMessage()).ToList();
+        Assert.Equal(2, warnings.Count);
+        Assert.Single(warnings, w => w.Contains("broken"));
+        Assert.Single(warnings, w => w.Contains("dead-share"));
+        Assert.DoesNotContain(warnings, w => w.Contains("good"));
+    }
+
+    // ------------------------------------------------------------------ one listing per path source
+
+    [Fact]
+    public async Task CheckAsync_APathSourceListsItsFolderOnce_AndServesModulesAndCoreBundles()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllBytes(Path.Combine(_dir, "rad.a-2.0.0-revit2026.zip"), EmptyZip());
+        File.WriteAllBytes(Path.Combine(_dir, "RADkit.bundle-2.0.0.zip"), ZipWith($"RADkit.bundle/Contents/{Year}/RadKit.Revit.Core.dll"));
+        var listings = 0;
+        var share = new FileSystemSource("share", _dir, directory =>
+        {
+            Interlocked.Increment(ref listings);
+            return Directory.EnumerateFiles(directory, "*.zip");
+        });
+
+        var check = await UpdateCatalogue.CheckAsync(new IModuleSource[] { share }, Year, RunningCore, cancellationToken: Ct);
+
+        Assert.Equal(1, listings);
+        Assert.Single(check.Modules);
+        Assert.Single(check.CoreBundles);
+    }
+
+    // ------------------------------------------------------------------ CreateSources
+
+    [Fact]
+    public void CreateSources_MapsGitHubAndPathEntries_AndSkipsAnInvalidOne()
+    {
+        var sources = UpdateCatalogue.CreateSources(new[]
+        {
+            new UpdateSourceConfig { Type = UpdateSourceConfig.GitHubRepoType, Repo = "owner/modules", Name = "gh" },
+            new UpdateSourceConfig { Type = UpdateSourceConfig.PathType, Location = @"C:\Updates", Name = "share" },
+            new UpdateSourceConfig { Type = UpdateSourceConfig.PathType, Location = string.Empty, Name = "no-location" },
+        }, cacheDirectory: null);
+
+        Assert.Collection(sources,
+            s => { Assert.IsType<GitHubReleasesSource>(s); Assert.Equal("gh", s.Name); },
+            s => { Assert.IsType<FileSystemSource>(s); Assert.Equal("share", s.Name); });
+    }
+
+    // ------------------------------------------------------------------ fakes
+
+    private static ModuleCatalogueEntry Entry(string id, string version, string source) => new()
+    {
+        Id = id,
+        Version = SemVersion.Parse(version),
+        RevitYear = Year,
+        AssetRef = $"{id}-{version}-revit{Year}.zip",
+        SourceName = source,
+    };
+
+    private static byte[] ZipWith(string entryName)
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            zip.CreateEntry(entryName);
+        return stream.ToArray();
+    }
+
+    private static byte[] EmptyZip()
+    {
+        using var stream = new MemoryStream();
+        using (new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true)) { }
+        return stream.ToArray();
+    }
+
+    private abstract class FakeSource : IModuleSource
+    {
+        protected FakeSource(string name) => Name = name;
+        public string Name { get; }
+        public abstract Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default);
+
+        public virtual Task<IReadOnlyList<CoreBundleEntry>> ListCoreBundlesAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<CoreBundleEntry>>(Array.Empty<CoreBundleEntry>());
+
+        public Task<Stream> DownloadAsync(ModuleCatalogueEntry entry, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<Stream> DownloadCoreBundleAsync(CoreBundleEntry entry, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class ListingSource(string name, params ModuleCatalogueEntry[] modules) : FakeSource(name)
+    {
+        public override Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<ModuleCatalogueEntry>>(modules);
+    }
+
+    private sealed class ThrowingSource(string name) : FakeSource(name)
+    {
+        public override Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
+            => throw new IOException($"{Name} is unreachable");
+    }
+
+    /// <summary>Waits for its token, as an HTTP request does, and keeps the token for the test to inspect.</summary>
+    /// <summary>Records the token it is given, <paramref name="startsLate"/> after it is started, and says when.</summary>
+    private sealed class TokenRecordingSource(string name, TimeSpan startsLate) : FakeSource(name)
+    {
+        public TaskCompletionSource<CancellationToken> Started { get; } =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
+        {
+            Thread.Sleep(startsLate); // blocks the pool thread, as a source that has not yet been scheduled holds none
+            Started.TrySetResult(cancellationToken);
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return Array.Empty<ModuleCatalogueEntry>();
+        }
+    }
+
+    /// <summary>Cancels on its own (an HTTP client's own timeout does this), well before the check's bound.</summary>
+    private sealed class CancellingSource(string name) : FakeSource(name)
+    {
+        public override Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
+            => throw new OperationCanceledException("the source gave up");
+    }
+
+    /// <summary>Blocks synchronously and ignores cancellation, as a listing of a dead UNC share does.</summary>
+    private sealed class BlockingSource(string name, ManualResetEventSlim release) : FakeSource(name)
+    {
+        public override Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
+        {
+            release.Wait(TimeSpan.FromMinutes(2));
+            return Task.FromResult<IReadOnlyList<ModuleCatalogueEntry>>(Array.Empty<ModuleCatalogueEntry>());
+        }
+    }
+
+    private sealed class CollectingSink : ILogEventSink
+    {
+        private readonly List<LogEvent> _events = new();
+        public IReadOnlyList<LogEvent> Events { get { lock (_events) return _events.ToList(); } }
+        public void Emit(LogEvent logEvent) { lock (_events) _events.Add(logEvent); }
+    }
+}

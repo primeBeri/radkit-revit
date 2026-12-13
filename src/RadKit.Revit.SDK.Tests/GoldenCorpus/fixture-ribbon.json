@@ -1,0 +1,164 @@
+{
+  "Manifest": {
+    "Guid": "a0270000-0000-0000-0000-000000000001",
+    "Id": "radkit.test.ribbon-fixture",
+    "Name": "Ribbon Fixture Module",
+    "Description": "Integration-test fixture with a ribbon (tab/panel/button) + command for TASK-027.",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "RAD·kit tests",
+    "Discipline": null,
+    "MinCoreVersion": "0.9.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": null,
+    "Assembly": "RibbonFixtureModule.dll",
+    "EntryType": "RadKit.Fixtures.RibbonFixtureModule.RibbonEntry",
+    "Ribbon": [
+      {
+        "Tab": "RAD·kit",
+        "Panels": [
+          {
+            "Name": "RAD·kit IntegTest",
+            "Order": 900,
+            "Buttons": [
+              {
+                "Type": "Push",
+                "Name": "Ping",
+                "Text": "Ping",
+                "Command": "RadKit.Fixtures.RibbonFixtureModule.PingCommand",
+                "Tooltip": "Integration-test ping command",
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": "selection",
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "SplitButton",
+                "Name": "FxSplit",
+                "Text": "Split",
+                "Command": null,
+                "Tooltip": "TASK-5 split-button fixture",
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [
+                  {
+                    "Type": "Push",
+                    "Name": "SplitPing",
+                    "Text": "Ping A",
+                    "Url": null,
+                    "Icon": null,
+                    "Command": "RadKit.Fixtures.RibbonFixtureModule.PingCommand",
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null
+                  },
+                  {
+                    "Type": "ResourceLink",
+                    "Name": "SplitLink",
+                    "Text": "Docs",
+                    "Url": "https://example.com/radkit-fixture",
+                    "Icon": null,
+                    "Command": null,
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": "no-document",
+                    "Highlight": null
+                  }
+                ],
+                "Stacked": []
+              },
+              {
+                "Type": "Stack",
+                "Name": "FxStack",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": [
+                  {
+                    "Type": "Push",
+                    "Name": "StackPingA",
+                    "Text": "A",
+                    "Command": "RadKit.Fixtures.RibbonFixtureModule.PingCommand",
+                    "Tooltip": null,
+                    "TooltipLong": null,
+                    "Icon": null,
+                    "Url": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null,
+                    "Items": [],
+                    "Stacked": []
+                  },
+                  {
+                    "Type": "Push",
+                    "Name": "StackPingB",
+                    "Text": "B",
+                    "Command": "RadKit.Fixtures.RibbonFixtureModule.PingCommand",
+                    "Tooltip": null,
+                    "TooltipLong": null,
+                    "Icon": null,
+                    "Url": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null,
+                    "Items": [],
+                    "Stacked": []
+                  }
+                ]
+              },
+              {
+                "Type": "Slideout",
+                "Name": "",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "Push",
+                "Name": "SlideoutPing",
+                "Text": "Rare",
+                "Command": "RadKit.Fixtures.RibbonFixtureModule.PingCommand",
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": "always",
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

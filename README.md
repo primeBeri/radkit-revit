@@ -1,0 +1,92 @@
+# RAD·kit
+
+[![CI](https://github.com/primeBeri/radkit-revit/actions/workflows/ci.yml/badge.svg)](https://github.com/primeBeri/radkit-revit/actions/workflows/ci.yml)
+
+**RAD·kit** is a modular, open-source Revit plugin framework targeting **.NET 10**. V1 will support
+**Revit 2025, 2026 + 2027**; the build currently pins **Revit 2026** — the authoritative target is
+`RevitYear` in [`Directory.Build.props`](Directory.Build.props).
+
+**Supported Revit versions:** 2025.5 and later, 2026.5 and later, and 2027 with its first update (RevitAPI
+27.0.10) or later. Builds of 2025 and 2026 before .5 run add-ins on .NET 8 and are **not supported**: RAD·kit shows a notice there and stays out of the way.
+The minimum version follows the .NET LTS that Autodesk moves Revit onto, and each change is a release
+decision announced in the release notes
+([decision record](docs/decisions/2026-12-09-minimum-point-release-per-year.md)).
+
+The core is a single Revit add-in (`IExternalApplication`) that discovers, loads and hot-reloads
+**modules** from configuration. Each module is isolated in a collectible `AssemblyLoadContext`, declares
+its ribbon and commands through a HUML manifest (`module.huml`), and talks to the core only through the
+SDK contract — so modules ship and update independently of the framework.
+
+- **Brand:** RAD·kit (interpunct) · **Code identifiers:** `RadKit` (PascalCase) · **CLI tools:** `radkit`
+- Full design spec:
+  [`docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md`](docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md)
+
+## Solution structure
+
+```
+RadKit.Revit.sln
+src/
+  RadKit.Revit.Core/          # The framework — an IExternalApplication on Nice3point.Revit.Toolkit
+  RadKit.Revit.SDK/           # Shared contract: IRadKitModule, IRadKitLogger, IRadKitServiceProvider …
+  RadKit.Revit.SDK.Testing/   # Headless + integration test fakes for the SDK abstractions
+  RadKit.Revit.SDK.Tests/     # Headless unit suite (xUnit)
+  RadKit.Revit.SDK.IntegrationTests/  # In-Revit suite (NUnit + ricaun.RevitTest)
+  modules/                    # Local sample modules (AlphaModule, BetaModule)
+tools/
+  RadKit.Revit.IconHelper/    # CLI: Material Symbols → PNG generation
+docs/                         # Conventions and design docs
+```
+
+Production module families live in their own repositories (`radkit-module-{family}`); see
+[`docs/conventions/module-naming.md`](docs/conventions/module-naming.md).
+
+## Build & deploy
+
+- Target framework: `net10.0-windows` (the Bootstrap stays `net8.0-windows` on 2025/2026). **No Revit install is needed to build** — the Revit API
+  comes from [Nice3point.Revit.Api](https://github.com/Nice3point/RevitApi) NuGet reference
+  assemblies. A local **Autodesk Revit** is needed only to run the add-in and the
+  integration tests.
+- Build the solution: `dotnet build RadKit.Revit.sln` (defaults to Revit 2026).
+- **Per-year configurations** (Revit 2025, 2026 + 2027 from one clone):
+  `dotnet build RadKit.Revit.sln -c "Release R25"` / `-c "Release R26"` / `-c "Release R27"` (Debug
+  variants exist too). The configuration selects the year's package pins, `REVIT20xx` constants,
+  per-year lockfile/obj, and the deploy folder. Plain `Debug`/`Release` are the dev default
+  (currently = R26).
+- Post-build generates the `.addin` manifest and deploys the core add-in to
+  `%APPDATA%\Autodesk\Revit\Addins\{year}\` (skipped when that folder doesn't exist).
+- Package pins per year live in `Directory.Packages.props`; year plumbing in
+  `Directory.Build.props`.
+
+## Testing
+
+RAD·kit has two test tiers — a **headless unit** suite (xUnit, milliseconds) and an **in-Revit
+integration** suite (NUnit + [ricaun.RevitTest](https://github.com/ricaun-io/ricaun.RevitTest), which
+launches a local Revit 2026 in free **Viewer mode**):
+
+```pwsh
+pwsh tools/run-tests.ps1              # headless unit suite
+pwsh tools/run-integration-tests.ps1  # in-Revit integration suite
+```
+
+Full instructions, the unit-vs-integration decision guide, and the Viewer-mode boundary are in the
+**[testing runbook](docs/conventions/testing.md)**.
+
+## Documentation
+
+- [Installing RAD·kit](docs/installation.md): the per-user bundle, upgrades, and enterprise deployment.
+- [Trust model](docs/trust-model.md): **read before installing modules or configuring update sources.** Everything
+  runs at full trust, sources are trusted by configuration, releases are unsigned, and logs record your user name.
+- [Testing runbook](docs/conventions/testing.md) — how to run the suites, tiering, Viewer-mode boundary.
+- [Integration testing](docs/conventions/integration-testing.md) — the in-Revit tier in depth.
+- [Command authoring](docs/conventions/command-authoring.md) — writing testable module commands.
+- [Module naming](docs/conventions/module-naming.md) — module identity and repository layout.
+- [Design spec](docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md) — the full system design.
+
+## Contributing
+
+Contributions are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)** for the build/test
+workflow (no Revit install needed for the headless tier), style gates, and PR checklist.
+
+## License
+
+RAD·kit is released under the **MIT License** — see [`LICENSE`](LICENSE) for the full text.

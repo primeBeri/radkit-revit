@@ -1,0 +1,28 @@
+<Project>
+  <!-- A nested Directory.Build.props STOPS MSBuild's upward search — chain the repo-root one
+       (version, RevitYear derivation, per-year lockfile/obj, signing) explicitly. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- TASK-084 (PY-02): the same module plumbing an external module gets from the RadKit.Revit.SDK
+       package's build/ folder. ProjectReferences never import package build assets, so in-repo
+       modules import the files directly (props here, targets in Directory.Build.targets). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\RadKit.Revit.SDK\build\RadKit.Revit.SDK.props" />
+
+  <PropertyGroup>
+    <RadKitModule>true</RadKitModule>
+    <!-- The package bakes this at pack time (RADKIT004); in-repo the SDK is the root Version. -->
+    <_RadKitSdkPackageVersion>$(Version)</_RadKitSdkPackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Private=false: the SDK is loaded once by Core into the Default ALC; a copy in the module's
+         output would load into its collectible ALC and break type identity (loader.md). -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+    <!-- Revit API — NuGet reference assemblies (MV-01, TASK-080), versions pinned per year in
+         Directory.Packages.props; never copied to output/deploy, never transitive (testing.md). -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

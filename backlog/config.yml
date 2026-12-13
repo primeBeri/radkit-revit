@@ -1,0 +1,17 @@
+project_name: "RAD.kit"
+default_status: "To Do"
+statuses: ["To Do", "In Progress", "Done"]
+labels: ["must-v1", "should-v1", "post-v1"]
+definition_of_done: ["Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)", "Documentation updated where relevant (docs/conventions, design spec, decision records)", "Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered", "Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone", "Final summary written (PR-ready)"]
+date_format: yyyy-mm-dd
+max_column_width: 20
+auto_open_browser: true
+default_port: 6420
+remote_operations: true
+auto_commit: false
+filesystem_only: false
+zero_padded_ids: 3
+bypass_git_hooks: false
+check_active_branches: true
+active_branch_days: 30
+task_prefix: "task"

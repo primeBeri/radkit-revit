@@ -1,0 +1,19 @@
+%HUML v0.2.0
+# TASK-131 golden corpus: every config.huml key, with both update-source types.
+modules-directory: "%APPDATA%\\RadKit\\Revit\\{year}\\Modules"
+store-url: "https://example.com/radkit/store"
+check-for-updates: false
+sources::
+  - ::
+    type: "github-repo"
+    repo: "example-owner/example-modules"
+    name: "Example modules"
+  - ::
+    type: "path"
+    location: "\\\\server\\share\\RadKit Modules"
+    name: "Office share"
+developer-mode: true
+log-buffer-size: 5000
+log-to-file: false
+log-directory: "D:\\Logs\\RadKit"
+output-history-size: 50

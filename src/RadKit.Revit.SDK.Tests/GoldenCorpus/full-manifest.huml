@@ -1,0 +1,108 @@
+%HUML v0.2.0
+# TASK-131 golden corpus: every module.huml key set to a non-default value, on every button and item type.
+guid: "2B6E1F0A-7C4D-4E8B-9A35-D1F06C2E8B47"
+id: "example.corpus.full"
+name: "Full Manifest"
+description: "Every key the 1.x manifest schema freezes"
+version: "2.3.4-beta.1"
+status: "beta"
+author: "RAD·kit Samples"
+discipline: "Structure"
+min-core-version: "1.0.0"
+min-revit-version: 2025
+max-revit-version: 2027
+assembly: "Example.Corpus.Full.dll"
+entry-type: "Example.Corpus.Full.FullModule"
+log-level: "warning"
+highlight: "updated"
+ribbon::
+  - ::
+    tab: "Corpus"
+    panels::
+      - ::
+        name: "Everything"
+        order: 7
+        buttons::
+          - ::
+            type: "push"
+            name: "Push"
+            text: "Push\nButton"
+            command: "Example.Corpus.Full.PushCommand"
+            tooltip: "Short tooltip"
+            tooltip-long: "Long tooltip"
+            icon: "star"
+            help-url: "https://example.com/help/push"
+            availability: "active-view"
+            highlight: "new"
+          - ::
+            type: "resource-link"
+            name: "Link"
+            text: "Link"
+            tooltip: "Opens a page"
+            tooltip-long: "Opens a page in the browser"
+            icon: "link"
+            url: "https://example.com/page"
+            help-url: "https://example.com/help/link"
+            highlight: "none"
+          - ::
+            type: "pulldown"
+            name: "Pulldown"
+            text: "Pulldown"
+            tooltip: "A pulldown"
+            tooltip-long: "A pulldown of two items"
+            icon: "cloud"
+            highlight: "updated"
+            items::
+              - ::
+                type: "push"
+                name: "PulldownPush"
+                text: "Item"
+                command: "Example.Corpus.Full.ItemCommand"
+                tooltip: "Item tooltip"
+                icon: "sync"
+                help-url: "https://example.com/help/item"
+                availability: "always"
+                highlight: "new"
+              - ::
+                type: "resource-link"
+                name: "PulldownLink"
+                text: "Item link"
+                url: "https://example.com/item"
+                tooltip: "Item link tooltip"
+                icon: "link"
+                help-url: "https://example.com/help/item-link"
+          - ::
+            type: "split-button"
+            name: "Split"
+            text: "Split"
+            icon: "sync"
+            items::
+              - ::
+                type: "push"
+                name: "SplitPush"
+                text: "Split item"
+                command: "Example.Corpus.Full.SplitCommand"
+          - ::
+            type: "stack"
+            name: "Stack"
+            stacked::
+              - ::
+                type: "push"
+                name: "StackPush"
+                text: "Stacked"
+                command: "Example.Corpus.Full.StackCommand"
+                tooltip: "Stacked tooltip"
+                tooltip-long: "Stacked long tooltip"
+                icon: "star"
+                help-url: "https://example.com/help/stacked"
+                availability: "document-open"
+                highlight: "updated"
+              - ::
+                type: "resource-link"
+                name: "StackLink"
+                text: "Stacked link"
+                url: "https://example.com/stacked"
+                tooltip: "Stacked link tooltip"
+                icon: "link"
+          - ::
+            type: "slideout"

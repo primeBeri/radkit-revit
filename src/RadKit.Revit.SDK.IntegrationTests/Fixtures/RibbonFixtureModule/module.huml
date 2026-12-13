@@ -1,0 +1,67 @@
+%HUML v0.2.0
+guid: "a0270000-0000-0000-0000-000000000001"
+id: "radkit.test.ribbon-fixture"
+name: "Ribbon Fixture Module"
+description: "Integration-test fixture with a ribbon (tab/panel/button) + command for TASK-027."
+version: "1.0.0"
+status: "development"
+author: "RAD·kit tests"
+min-core-version: "0.9.0"
+min-revit-version: 2025
+assembly: "RibbonFixtureModule.dll"
+entry-type: "RadKit.Fixtures.RibbonFixtureModule.RibbonEntry"
+
+ribbon::
+  - ::
+    tab: "RAD·kit"
+    panels::
+      - ::
+        name: "RAD·kit IntegTest"
+        order: 900
+        buttons::
+          - ::
+            type: "push"
+            name: "Ping"
+            text: "Ping"
+            command: "RadKit.Fixtures.RibbonFixtureModule.PingCommand"
+            availability: "selection"
+            tooltip: "Integration-test ping command"
+          - ::
+            type: "split-button"
+            name: "FxSplit"
+            text: "Split"
+            tooltip: "TASK-5 split-button fixture"
+            items::
+              - ::
+                type: "push"
+                name: "SplitPing"
+                text: "Ping A"
+                command: "RadKit.Fixtures.RibbonFixtureModule.PingCommand"
+              - ::
+                type: "resource-link"
+                name: "SplitLink"
+                text: "Docs"
+                url: "https://example.com/radkit-fixture"
+                availability: "no-document"
+          - ::
+            type: "stack"
+            name: "FxStack"
+            stacked::
+              - ::
+                type: "push"
+                name: "StackPingA"
+                text: "A"
+                command: "RadKit.Fixtures.RibbonFixtureModule.PingCommand"
+              - ::
+                type: "push"
+                name: "StackPingB"
+                text: "B"
+                command: "RadKit.Fixtures.RibbonFixtureModule.PingCommand"
+          - ::
+            type: "slideout"
+          - ::
+            type: "push"
+            name: "SlideoutPing"
+            text: "Rare"
+            command: "RadKit.Fixtures.RibbonFixtureModule.PingCommand"
+            availability: "always"

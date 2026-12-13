@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Integration-test FIXTURE module (TASK-027): carries a ribbon manifest (tab/panel/button) and a
+       PingCommand, loaded through the real ModuleLoader/RibbonBuilder by the ribbon integration tests.
+       NOT a shipped module: no deploy target, never copied to the user's modules dir. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RibbonFixtureModule</AssemblyName>
+    <RootNamespace>RadKit.Fixtures.RibbonFixtureModule</RootNamespace>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+    <!-- Revit API — NuGet reference assemblies (MV-01, TASK-080); never copied to output. -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

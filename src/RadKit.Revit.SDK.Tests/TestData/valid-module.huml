@@ -1,0 +1,12 @@
+%HUML v0.2.0
+guid: "A1B2C3D4-E5F6-7890-ABCD-EF1234567890"
+id: "rad.test.alpha"
+name: "Test Alpha"
+description: "Minimal test module for Phase 2 loader tests"
+version: "1.0.0"
+status: "development"
+author: "Test"
+min-core-version: "1.0.0"
+min-revit-version: 2025
+assembly: "RadKit.Test.Alpha.dll"
+entry-type: "RadKit.Test.Alpha.AlphaModule"

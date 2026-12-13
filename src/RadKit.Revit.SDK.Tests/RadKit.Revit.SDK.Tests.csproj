@@ -1,0 +1,151 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- LangVersion and Nullable inherited from Directory.Build.props -->
+    <IsPackable>false</IsPackable>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Xunit.StaFact" />
+    <!-- Test project runs in a single (non-collectible) ALC, so it is safe — and
+         required — to copy Wpf.Ui.dll into the test output for the WpfUiSplitScopeTests. -->
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Huml.Net" />
+    <!-- TASK-181: a private Microsoft.* dependency for the ModuleLoadContext tests. Downloaded only
+         (ExcludeAssets=all): it must NOT be referenced or loaded into this process's Default ALC, or
+         the tests could not tell a module's private copy from Default's. Copied below as a file. -->
+    <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <!-- TASK-220: the Revit API reference assemblies, read as metadata only by ContractSurfaceTests. Downloaded
+         only (ExcludeAssets=all): never compiled against or loaded, so the Revit load wall holds. -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.AdWindows" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+  <!-- TASK-155: a platform assembly newer than the test runtime, for the decision-024 version-gate tests: the next
+       .NET's System.Text.Json (net10.0 build). PackageDownload, not PackageReference: it only fetches the package,
+       so its System.IO.Pipelines/Encodings.Web 11 dependencies never replace the runtime's copies in this process.
+       Raise it when the tests move to a newer runtime (NewerPlatformJson's failure message says so). A
+       PackageDownload has no lockfile entry, so locked mode does not hash it: it is an exact nuget.org version,
+       and NewerPlatformJson checks the copied file's version. -->
+  <ItemGroup>
+    <!-- TASK-155: the Revit year this test run was built for (TestAssets.RevitYear), so the update tests can
+         check the Core under test was built for the same year (a stale obj would mix them). -->
+    <AssemblyMetadata Include="RevitYear" Value="$(RevitYear)" />
+  </ItemGroup>
+  <PropertyGroup>
+    <NewerPlatformJsonVersion>11.0.1</NewerPlatformJsonVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageDownload Include="System.Text.Json" Version="[$(NewerPlatformJsonVersion)]" />
+  </ItemGroup>
+  <Target Name="CopyNewerPlatformAssembly" AfterTargets="Build">
+    <PropertyGroup>
+      <_NewerPlatformJson>$(NuGetPackageRoot)system.text.json\$(NewerPlatformJsonVersion)\lib\net10.0\System.Text.Json.dll</_NewerPlatformJson>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_NewerPlatformJson)')" Text="System.Text.Json $(NewerPlatformJsonVersion)'s net10.0 build not found at $(_NewerPlatformJson): restore first." />
+    <Copy SourceFiles="$(_NewerPlatformJson)" DestinationFolder="$(OutDir)TestAssets\NewerPlatform" SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <None Include="$(PkgMicrosoft_IO_RecyclableMemoryStream)\lib\net6.0\Microsoft.IO.RecyclableMemoryStream.dll"
+          Link="TestAssets\PrivateDep\Microsoft.IO.RecyclableMemoryStream.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- TASK-220: copy the Revit API reference assemblies for ContractSurfaceTests after the build, never as
+       None items: reference resolution searches None/Content DLLs, would take RevitAPI.dll as a dependency
+       and copy it into the output root, behind the load wall. -->
+  <Target Name="CopyRevitApiReferenceAssemblies" AfterTargets="Build">
+    <ItemGroup>
+      <_RevitApiReferenceAssembly Include="$(PkgNice3point_Revit_Api_RevitAPI)\ref\*\RevitAPI.dll" />
+      <_RevitApiReferenceAssembly Include="$(PkgNice3point_Revit_Api_RevitAPIUI)\ref\*\RevitAPIUI.dll" />
+      <_RevitApiReferenceAssembly Include="$(PkgNice3point_Revit_Api_AdWindows)\ref\*\AdWindows.dll" />
+    </ItemGroup>
+    <Error Condition="'@(_RevitApiReferenceAssembly->Count())' != '3'"
+           Text="Expected the three Revit API reference assemblies for ContractSurfaceTests, found: @(_RevitApiReferenceAssembly)" />
+    <Copy SourceFiles="@(_RevitApiReferenceAssembly)" DestinationFolder="$(OutDir)TestAssets\RevitApi" SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <ProjectReference Include="..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj">
+      <!-- Private=false is required for module projects (Phase 6) to preserve ALC type identity.
+           In the test project, Private=true is fine — tests run in a single ALC. -->
+    </ProjectReference>
+    <ProjectReference Include="..\RadKit.Revit.Core\RadKit.Revit.Core.csproj" />
+    <ProjectReference Include="..\RadKit.Revit.SDK.Testing\RadKit.Revit.SDK.Testing.csproj" />
+  </ItemGroup>
+  <!-- TASK-122: a REAL compiled module for the ALC-collection tests. Built for ordering only and
+       never referenced/copied into this bin (it must load solely into collectible ALCs); the
+       StageUnloadFixture target puts module.huml + DLL under $(OutDir)Fixtures\HappyFixtureModule\.
+       Its OnLoad/OnUnload bodies are Revit-free; only OnRevitStartup (never called here) names Revit types. -->
+  <ItemGroup>
+    <ProjectReference Include="..\RadKit.Revit.SDK.IntegrationTests\Fixtures\HappyFixtureModule\HappyFixtureModule.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="StageUnloadFixture" AfterTargets="Build">
+    <PropertyGroup>
+      <_HappyFixtureDir>$(MSBuildProjectDirectory)\..\RadKit.Revit.SDK.IntegrationTests\Fixtures\HappyFixtureModule</_HappyFixtureDir>
+    </PropertyGroup>
+    <Copy SourceFiles="$(_HappyFixtureDir)\bin\$(Configuration)\$(TargetFramework)\HappyFixtureModule.dll;$(_HappyFixtureDir)\module.huml"
+          DestinationFolder="$(OutDir)Fixtures\HappyFixtureModule" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- TASK-165: the CoreHandOff tests use the PrivateDep fixture as a stand-in Core whose dependency
+       (TestAssets\PrivateDep) is in no context of this process. Built for ordering only, never
+       referenced: copied as a file, so it loads solely into the test's own context. -->
+  <ItemGroup>
+    <ProjectReference Include="..\RadKit.Revit.SDK.IntegrationTests\Fixtures\PrivateDepFixtureModule\PrivateDepFixtureModule.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="StageHandOffFixture" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\..\RadKit.Revit.SDK.IntegrationTests\Fixtures\PrivateDepFixtureModule\bin\$(Configuration)\$(TargetFramework)\PrivateDepFixtureModule.dll"
+          DestinationFolder="$(OutDir)TestAssets\HandOff" SkipUnchangedFiles="true" />
+  </Target>
+  <!-- TASK-221: the whole fixture payload (its .deps.json and runtimes/{rid}/native/e_sqlite3.dll), from
+       RadKitResolveModulePayload as the integration project stages it: a module folder with a native dependency. -->
+  <Target Name="StagePrivateDepFixturePayload" AfterTargets="Build">
+    <MSBuild Projects="..\RadKit.Revit.SDK.IntegrationTests\Fixtures\PrivateDepFixtureModule\PrivateDepFixtureModule.csproj"
+             Targets="RadKitResolveModulePayload">
+      <Output TaskParameter="TargetOutputs" ItemName="_PrivateDepFixturePayload" />
+    </MSBuild>
+    <Copy SourceFiles="@(_PrivateDepFixturePayload)"
+          DestinationFolder="$(OutDir)TestAssets\PrivateDepModule\%(_PrivateDepFixturePayload.RadKitPayloadPath)"
+          SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <None Update="TestData\sample-module.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\valid-module.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\malformed-module.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\module-with-log-level.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\module-with-invalid-highlight.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\module-with-invalid-status.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\module-with-invalid-log-level.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="TestData\module-with-invalid-button-type.huml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <!-- Generated proxy-slot source, linked in as data (NOT compiled) for the drift-guard test
+         (ProxySlotDriftTests, TASK-075): asserts the generated classes match ProxySlotPoolSpec. -->
+    <None Include="..\RadKit.Revit.Core\Commands\RadKitProxySlots.cs" Link="TestData\RadKitProxySlots.generated.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

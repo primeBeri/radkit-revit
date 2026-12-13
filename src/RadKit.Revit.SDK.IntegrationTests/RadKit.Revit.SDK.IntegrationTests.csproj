@@ -1,0 +1,99 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- LangVersion and Nullable inherited from Directory.Build.props -->
+    <IsPackable>false</IsPackable>
+    <!-- Marks this as a test project for the SDK; the ricaun.RevitTest adapter drives execution. -->
+    <IsTestProject>true</IsTestProject>
+    <!-- Suppress benign assembly-version conflict warnings from Revit API transitive references
+         (same as RadKit.Revit.SDK.csproj). -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <!-- TASK-184: dogfood the in-Revit plumbing module repositories get from SDK.Testing (imported at the
+         end): the /viewer run settings for every `dotnet test`, NUnit.Open/Close, the sample models in
+         RadKitSamples\, and the RADKIT006/007 package checks. -->
+    <RadKitInRevitTests>true</RadKitInRevitTests>
+  </PropertyGroup>
+
+  <!-- The fixture modules are nested projects under this directory. Exclude their tree from this
+       project's default globs so we don't compile their sources / generated obj attributes (CS0579).
+       They build independently via the ProjectReferences below. -->
+  <ItemGroup>
+    <Compile Remove="Fixtures\**" />
+    <None Remove="Fixtures\**" />
+    <EmbeddedResource Remove="Fixtures\**" />
+  </ItemGroup>
+
+  <!-- The ricaun.RevitTest adapter reads the target Revit version from the RevitAPI reference
+       in this assembly (it launches that Revit and runs the [Test]s inside it). NuGet reference
+       assemblies since MV-01 (TASK-080) — same assembly identity/version as the installed Revit's
+       RevitAPI, so the adapter's version detection is unchanged. ExcludeAssets=runtime: never
+       copied to output — always loaded from the live Revit process. -->
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="ricaun.RevitTest.TestAdapter" />
+  </ItemGroup>
+
+  <!-- TASK-026: drive the real internal ModuleLoader/CommandRegistry (InternalsVisibleTo granted
+       in Core). At runtime the production RAD·kit add-in has already loaded Core with the same
+       identity, so the live add-in's Core (and SDK) is what binds — the copy in this bin is inert. -->
+  <ItemGroup>
+    <ProjectReference Include="..\RadKit.Revit.Core\RadKit.Revit.Core.csproj" />
+    <!-- TASK-184: RevitCommandRunner and SampleModels, the harness module repositories use. -->
+    <ProjectReference Include="..\RadKit.Revit.SDK.Testing\RadKit.Revit.SDK.Testing.csproj" />
+  </ItemGroup>
+
+  <!-- Fixture modules: build them (ordering) but DO NOT reference/copy their assemblies into this
+       bin — they must be loaded ONLY by ModuleLoader into collectible ALCs, never the test ALC.
+       ReferenceOutputAssembly=false + the StageFixtureModules target (below) puts each module's
+       module.huml + DLL under $(OutDir)Fixtures\<name>\ for the tests to stage into a temp dir. -->
+  <ItemGroup>
+    <ProjectReference Include="Fixtures\HappyFixtureModule\HappyFixtureModule.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="Fixtures\ThrowingFixtureModule\ThrowingFixtureModule.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="Fixtures\RibbonFixtureModule\RibbonFixtureModule.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <FixtureModule Include="HappyFixtureModule" />
+    <FixtureModule Include="ThrowingFixtureModule" />
+    <FixtureModule Include="RibbonFixtureModule" />
+    <!-- TASK-126: built through the real module plumbing; staged from its payload (below), not here. -->
+    <ProjectReference Include="Fixtures\PrivateDepFixtureModule\PrivateDepFixtureModule.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="StageFixtureModules" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Fixtures\%(FixtureModule.Identity)\bin\$(Configuration)\$(TargetFramework)\%(FixtureModule.Identity).dll"
+          DestinationFolder="$(OutDir)Fixtures\%(FixtureModule.Identity)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Fixtures\%(FixtureModule.Identity)\module.huml"
+          DestinationFolder="$(OutDir)Fixtures\%(FixtureModule.Identity)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- TASK-126: stage the private-dependency fixture from RadKitResolveModulePayload, the item set the
+       deploy and packaging targets use, so the tests load exactly what a module folder would hold. -->
+  <Target Name="StagePrivateDepFixture" AfterTargets="Build">
+    <MSBuild Projects="Fixtures\PrivateDepFixtureModule\PrivateDepFixtureModule.csproj"
+             Targets="RadKitResolveModulePayload">
+      <Output TaskParameter="TargetOutputs" ItemName="_PrivateDepFixturePayload" />
+    </MSBuild>
+    <Copy SourceFiles="@(_PrivateDepFixturePayload)"
+          DestinationFolder="$(OutDir)Fixtures\PrivateDepFixtureModule\%(_PrivateDepFixturePayload.RadKitPayloadPath)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- ricaun.RevitTest reads NUnit.* assembly metadata. NUnit.Open and NUnit.Close (a fresh Revit per
+       run, so the /viewer switch applies, closed afterwards) come from the SDK.Testing targets below.
+       NUnit.Language = ENG launches Revit in UK English (the adapter's default is ENU). The Revit
+       *version* comes from the RevitAPI reference above (the build's year). -->
+  <ItemGroup>
+    <AssemblyMetadata Include="NUnit.Language" Value="ENG" />
+  </ItemGroup>
+
+  <Import Project="..\RadKit.Revit.SDK.Testing\build\RadKit.Revit.SDK.Testing.targets" />
+</Project>

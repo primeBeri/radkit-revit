@@ -1,0 +1,5 @@
+<Project>
+  <!-- TASK-131: runs the API version policy (src/RadKit.PublicApi.targets) on fixture Unshipped files, for
+       tools/ci/Test-CiGuards.ps1. Pass Version, RadKitApiBaselineVersion and RadKitPublicApiUnshipped. -->
+  <Import Project="..\..\..\..\src\RadKit.PublicApi.targets" />
+</Project>

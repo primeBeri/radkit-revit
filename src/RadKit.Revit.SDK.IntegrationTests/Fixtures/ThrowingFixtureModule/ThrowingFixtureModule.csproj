@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Integration-test FIXTURE module (TASK-026) whose OnLoad throws, to verify the loader isolates
+       the failure as Error state without taking down the host. No Revit types in its signatures, so
+       it needs only the SDK reference. NOT a shipped module: no deploy target. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ThrowingFixtureModule</AssemblyName>
+    <RootNamespace>RadKit.Fixtures.ThrowingFixtureModule</RootNamespace>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+</Project>

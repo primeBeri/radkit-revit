@@ -1,0 +1,13 @@
+%HUML v0.2.0
+guid: "CCCCCCCC-DDDD-EEEE-FFFF-000000000000"
+id: "test.invalidstatus"
+name: "Invalid Status Test Module"
+description: "Minimal module for testing graceful status deserialization fallback (TASK-061)"
+version: "1.0.0"
+status: "prod"
+author: "Test"
+min-core-version: "1.0.0"
+min-revit-version: 2026
+assembly: "TestModule.dll"
+entry-type: "TestModule.TestModule"
+ribbon:: []

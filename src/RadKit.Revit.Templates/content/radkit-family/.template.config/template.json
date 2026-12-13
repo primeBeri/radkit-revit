@@ -1,0 +1,488 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "RAD·kit contributors",
+  "classifications": [
+    "Revit",
+    "RAD·kit",
+    "Module",
+    "Library"
+  ],
+  "identity": "RadKit.Revit.Templates.Family",
+  "groupIdentity": "RadKit.Revit.Templates.Family",
+  "name": "RAD·kit module family",
+  "description": "A RAD·kit module family repository: a module with a sample button, headless and in-Revit tests, per-year builds and packages for Revit 2025, 2026 and 2027, CI and AGENTS.md. SDK RADKIT_SDK_VERSION.",
+  "shortName": "radkit-family",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sourceName": "TemplateFamily",
+  "preferNameDirectory": true,
+  "symbols": {
+    "author": {
+      "type": "parameter",
+      "datatype": "text",
+      "isRequired": true,
+      "description": "Your organisation or name, PascalCase: {Author} in the namespace ({Author}.Modules.{Family}), the manifest's author, the licence holder and the start of the module id. (dotnet new reserves --author.)",
+      "replaces": "TemplateAuthor",
+      "fileRename": "TemplateAuthor"
+    },
+    "authorLower": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": {
+        "source": "author",
+        "toLower": true
+      },
+      "replaces": "templateauthor"
+    },
+    "submodule": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "Main",
+      "description": "The first sub-module, PascalCase: its folder, namespace, entry type ({SubModule}ModuleEntry) and ribbon panel."
+    },
+    "standalone": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "A standalone module rather than a family: {Author}.Modules.{Name}, id {author}.{name}; --submodule is ignored."
+    },
+    "shape": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "standalone"
+          },
+          {
+            "type": "ref",
+            "value": "name"
+          },
+          {
+            "type": "ref",
+            "value": "submodule"
+          }
+        ],
+        "separator": "|"
+      }
+    },
+    "moduleName": {
+      "type": "generated",
+      "generator": "regex",
+      "datatype": "string",
+      "parameters": {
+        "source": "shape",
+        "steps": [
+          {
+            "regex": "(?i)^true\\|([^|]*)\\|.*$",
+            "replacement": "$1"
+          },
+          {
+            "regex": "(?i)^false\\|([^|]*)\\|(.*)$",
+            "replacement": "$1.$2"
+          }
+        ]
+      },
+      "replaces": "TemplateModule",
+      "fileRename": "TemplateModule"
+    },
+    "moduleShort": {
+      "type": "generated",
+      "generator": "regex",
+      "datatype": "string",
+      "parameters": {
+        "source": "shape",
+        "steps": [
+          {
+            "regex": "(?i)^true\\|([^|]*)\\|.*$",
+            "replacement": "$1"
+          },
+          {
+            "regex": "(?i)^false\\|[^|]*\\|(.*)$",
+            "replacement": "$1"
+          }
+        ]
+      },
+      "replaces": "TemplateSub",
+      "fileRename": "TemplateSub"
+    },
+    "moduleDisplay": {
+      "type": "generated",
+      "generator": "regex",
+      "datatype": "string",
+      "parameters": {
+        "source": "shape",
+        "steps": [
+          {
+            "regex": "(?i)^true\\|([^|]*)\\|.*$",
+            "replacement": "$1"
+          },
+          {
+            "regex": "(?i)^false\\|([^|]*)\\|(.*)$",
+            "replacement": "$1 $2"
+          }
+        ]
+      },
+      "replaces": "TemplateDisplay"
+    },
+    "moduleNameLower": {
+      "type": "generated",
+      "generator": "casing",
+      "parameters": {
+        "source": "moduleName",
+        "toLower": true
+      }
+    },
+    "namesJoined": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "author"
+          },
+          {
+            "type": "ref",
+            "value": "moduleName"
+          }
+        ],
+        "separator": "."
+      }
+    },
+    "namesCheck": {
+      "type": "generated",
+      "generator": "regex",
+      "datatype": "string",
+      "parameters": {
+        "source": "namesJoined",
+        "steps": [
+          {
+            "regex": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$",
+            "replacement": "__ok__"
+          }
+        ]
+      }
+    },
+    "invalidNames": {
+      "type": "computed",
+      "value": "(namesCheck != \"__ok__\")"
+    },
+    "moduleIdOverride": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "",
+      "description": "The module id, a plain lower-case name. Default {author}.{family}.{submodule}."
+    },
+    "derivedModuleId": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "authorLower"
+          },
+          {
+            "type": "ref",
+            "value": "moduleNameLower"
+          }
+        ],
+        "separator": "."
+      }
+    },
+    "moduleId": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "moduleIdOverride",
+        "fallbackVariableName": "derivedModuleId"
+      },
+      "replaces": "template-module-id"
+    },
+    "moduleIdCheck": {
+      "type": "generated",
+      "generator": "regex",
+      "datatype": "string",
+      "parameters": {
+        "source": "moduleId",
+        "steps": [
+          {
+            "regex": "^(\\.{1,2}|.*[/\\\\:\\s].*)$",
+            "replacement": "__invalid__"
+          }
+        ]
+      }
+    },
+    "invalidModuleId": {
+      "type": "computed",
+      "value": "(moduleIdCheck == \"__invalid__\")"
+    },
+    "tab": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "",
+      "description": "The ribbon tab. Default the family name; modules naming the same tab share it."
+    },
+    "tabName": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "tab",
+        "fallbackVariableName": "name"
+      },
+      "replaces": "TemplateTab"
+    },
+    "years": {
+      "type": "parameter",
+      "datatype": "choice",
+      "allowMultipleValues": true,
+      "enableQuotelessLiterals": true,
+      "choices": [
+        {
+          "choice": "2025",
+          "description": "Revit 2025"
+        },
+        {
+          "choice": "2026",
+          "description": "Revit 2026"
+        },
+        {
+          "choice": "2027",
+          "description": "Revit 2027"
+        }
+      ],
+      "defaultValue": "2025|2026|2027",
+      "description": "The Revit years the module supports: CI, packages and min-revit-version."
+    },
+    "packYears": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "years"
+          }
+        ],
+        "separator": ";",
+        "removeEmptyValues": true
+      },
+      "replaces": "RADKIT_PACK_YEARS"
+    },
+    "yearArgs": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "years"
+          }
+        ],
+        "separator": " --years ",
+        "removeEmptyValues": true
+      },
+      "replaces": "RADKIT_YEAR_ARGS"
+    },
+    "yearList": {
+      "type": "generated",
+      "generator": "join",
+      "parameters": {
+        "symbols": [
+          {
+            "type": "ref",
+            "value": "years"
+          }
+        ],
+        "separator": ", ",
+        "removeEmptyValues": true
+      },
+      "replaces": "RADKIT_YEAR_LIST"
+    },
+    "minRevitYear": {
+      "type": "generated",
+      "generator": "switch",
+      "datatype": "text",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "text",
+        "cases": [
+          {
+            "condition": "(years == 2025)",
+            "value": "2025"
+          },
+          {
+            "condition": "(years == 2026)",
+            "value": "2026"
+          },
+          {
+            "condition": "(true)",
+            "value": "2027"
+          }
+        ]
+      },
+      "replaces": "RADKIT_MIN_REVIT"
+    },
+    "defaultYear": {
+      "type": "generated",
+      "generator": "switch",
+      "datatype": "text",
+      "parameters": {
+        "evaluator": "C++",
+        "datatype": "text",
+        "cases": [
+          {
+            "condition": "(years == 2026)",
+            "value": "2026"
+          },
+          {
+            "condition": "(years == 2025)",
+            "value": "2025"
+          },
+          {
+            "condition": "(true)",
+            "value": "2027"
+          }
+        ]
+      },
+      "replaces": "RADKIT_DEFAULT_YEAR"
+    },
+    "defaultConfig": {
+      "type": "generated",
+      "generator": "regex",
+      "datatype": "string",
+      "parameters": {
+        "source": "defaultYear",
+        "steps": [
+          {
+            "regex": "^20(\\d\\d)$",
+            "replacement": "R$1"
+          }
+        ]
+      },
+      "replaces": "RADKIT_DEFAULT_CONFIG"
+    },
+    "wpf": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "false",
+      "description": "Reference WPF and WPF-UI (compile-only: RAD·kit Core supplies WPF-UI at run time)."
+    },
+    "revitTests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "defaultValue": "true",
+      "description": "Add the in-Revit test project (NUnit and ricaun.RevitTest, run in Revit's Viewer mode)."
+    },
+    "licence": {
+      "type": "parameter",
+      "datatype": "choice",
+      "choices": [
+        {
+          "choice": "MIT",
+          "description": "MIT licence, holder the author"
+        },
+        {
+          "choice": "GPL-3.0",
+          "description": "GNU GPL v3, for modules that port GPL code such as pyRevit's"
+        },
+        {
+          "choice": "none",
+          "description": "No LICENSE file"
+        }
+      ],
+      "defaultValue": "MIT",
+      "description": "The repository licence."
+    },
+    "year": {
+      "type": "generated",
+      "generator": "now",
+      "parameters": {
+        "format": "yyyy"
+      },
+      "replaces": "RADKIT_COPYRIGHT_YEAR"
+    }
+  },
+  "sources": [
+    {
+      "copyOnly": [
+        "**/*.png"
+      ],
+      "modifiers": [
+        {
+          "condition": "(!revitTests)",
+          "exclude": [
+            "TemplateAuthor.Modules.TemplateModule.RevitTests/**"
+          ]
+        },
+        {
+          "condition": "(licence != \"GPL-3.0\")",
+          "exclude": [
+            "LICENSE.GPL-3.0"
+          ]
+        },
+        {
+          "condition": "(licence == \"GPL-3.0\")",
+          "exclude": [
+            "LICENSE"
+          ],
+          "rename": {
+            "LICENSE.GPL-3.0": "LICENSE"
+          }
+        },
+        {
+          "condition": "(licence == \"none\")",
+          "exclude": [
+            "LICENSE"
+          ]
+        }
+      ]
+    }
+  ],
+  "primaryOutputs": [
+    {
+      "path": "TemplateAuthor.Modules.TemplateFamily.slnx"
+    }
+  ],
+  "postActions": [
+    {
+      "condition": "(invalidModuleId)",
+      "description": "The module id is not a plain name.",
+      "manualInstructions": [
+        {
+          "text": "--module-id must be a plain name: not '.' or '..', and no path separator, colon or space. The module project's build fails until module.huml's id is fixed and the RadKitModuleIdNotPlain target is removed from its .csproj."
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    },
+    {
+      "condition": "(invalidNames)",
+      "description": "A name is not a C# identifier.",
+      "manualInstructions": [
+        {
+          "text": "-n (the family), --org and --submodule must each be a C# identifier (letters, digits and underscores, not starting with a digit): they become the namespace and the project names. Delete the generated files and run dotnet new again with -n given; the module project's build fails until then."
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    },
+    {
+      "description": "Restore each Revit year once to write its lockfile, then commit the lockfiles.",
+      "manualInstructions": [
+        {
+          "text": "From the new folder, restore each Revit year you chose (README.md, First build): dotnet restore -p:RevitYear=<year>. Commit the packages.<year>.lock.json files: CI restores in locked mode."
+        }
+      ],
+      "actionId": "AC1156F7-BB77-4DB8-B28F-24EEBCCA1E5C",
+      "continueOnError": true
+    }
+  ],
+  "guids": [
+    "0f7e2b8c-3d4a-4c1e-9b6f-5a2d8e7c1b40"
+  ]
+}

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Integration-test FIXTURE module (TASK-126/181): a module with a PRIVATE NuGet dependency that the
+       Default ALC cannot serve (Microsoft.IO.RecyclableMemoryStream: in no shared framework and no Revit
+       install; Microsoft.Extensions.* would not do, as Revit's TPA list includes ASP.NET Core's).
+       Unlike the other fixtures it builds through the real module plumbing (RadKitModule=true), so the
+       integration project stages it from RadKitResolveModulePayload: the same file set deploy and
+       packaging use. Deploy is off by default; pass /p:RadKitDeployModule=true for a Revit smoke. -->
+  <Import Project="..\..\..\RadKit.Revit.SDK\build\RadKit.Revit.SDK.props" />
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PrivateDepFixtureModule</AssemblyName>
+    <RootNamespace>RadKit.Fixtures.PrivateDepFixtureModule</RootNamespace>
+    <RadKitModule>true</RadKitModule>
+    <RadKitDeployModule Condition="'$(RadKitDeployModule)'==''">false</RadKitDeployModule>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- The private dependency: copied local and into the module payload. -->
+    <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" />
+    <!-- TASK-221: a private native dependency, under runtimes/{rid}/native in the payload. PrivateAssets keeps it
+         out of the projects that reference this fixture, so no test process holds a copy of its own. -->
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" PrivateAssets="all" />
+  </ItemGroup>
+  <Import Project="..\..\..\RadKit.Revit.SDK\build\RadKit.Revit.SDK.targets" />
+</Project>

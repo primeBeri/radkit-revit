@@ -1,0 +1,11 @@
+{
+  "Sidecar": {
+    "Guid": "2b6e1f0a-7c4d-4e8b-9a35-d1f06c2e8b47",
+    "Id": "example.corpus.full",
+    "Version": "2.3.4",
+    "ReleaseNotes": "Adds the full manifest. Fixes nothing.",
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": 2027
+  }
+}

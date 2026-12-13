@@ -1,0 +1,78 @@
+%HUML v0.2.0
+guid: "22222222-2222-2222-2222-222222222222"
+id: "beta-module"
+name: "Beta Module"
+description: "Phase 3/4 test module Beta"
+version: "1.0.0"
+author: "Test"
+min-core-version: "0.9.0"
+min-revit-version: 2025
+assembly: "BetaModule.dll"
+entry-type: "BetaModule.BetaModuleEntry"
+
+ribbon::
+  - ::
+    tab: "RAD·kit Test"
+    panels::
+      - ::
+        name: "Beta Panel"
+        order: 20
+        buttons::
+          - ::
+            type: "push"
+            name: "BetaBtn"
+            text: "Hello\nBeta"
+            command: "BetaModule.BetaCommand"
+            tooltip: "Shows a dialog from Beta module"
+            icon: "star"
+          - ::
+            type: "push"
+            name: "BetaWindowBtn"
+            text: "Info\nPanel"
+            command: "BetaModule.BetaWindowCommand"
+            tooltip: "Opens the Beta module info panel"
+            icon: "star"
+            availability: "document-open"
+          - ::
+            type: "split-button"
+            name: "BetaSplit"
+            text: "Beta\nSplit"
+            tooltip: "Split button — primary action plus a dropdown (TASK-5)"
+            icon: "star"
+            items::
+              - ::
+                type: "push"
+                name: "SplitHello"
+                text: "Hello Beta"
+                command: "BetaModule.BetaCommand"
+              - ::
+                type: "push"
+                name: "SplitInfo"
+                text: "Info Panel"
+                command: "BetaModule.BetaWindowCommand"
+                availability: "document-open"
+          - ::
+            type: "resource-link"
+            name: "RAD.kit Repo"
+            text: "Repo"
+            tooltip: "Opens RAD·kit GitHub repo"
+            url: "https://github.com/primeBeri/radkit-revit"
+            icon: "link"
+            availability: "always"
+          - ::
+            type: "resource-link"
+            name: "HUML Repo"
+            text: "About HUML"
+            tooltip: "Opens the HUML website to learn about 'Human-oriented Markup Language' used in RAD.kits configuration files"
+            url: "https://huml.io/"
+            icon: "star"
+          - ::
+            type: "slideout"
+          - ::
+            type: "resource-link"
+            name: "Slideout Link"
+            text: "RAD·kit Wiki"
+            tooltip: "Lives in the panel slideout (behind the expand arrow) — TASK-5"
+            url: "https://github.com/primeBeri/radkit-revit/tree/master/docs"
+            icon: "link"
+            availability: "always"

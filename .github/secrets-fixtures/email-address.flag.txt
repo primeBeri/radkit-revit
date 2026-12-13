@@ -1,0 +1,2 @@
+Contact: jane.doe@contoso.com
+author: "j.smith+radkit@fabrikam.co.uk"

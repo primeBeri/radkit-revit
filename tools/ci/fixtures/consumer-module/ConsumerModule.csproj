@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- TASK-131 AC#6: a module built the way an external repository builds one, from the packed SDK only.
+       tools/ci/Test-ConsumerModule.ps1 copies this folder outside the repository and passes the properties below. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RadKitModule>true</RadKitModule>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RadKit.Revit.SDK" Version="$(ConsumerSdkVersion)" />
+    <!-- ConsumerNoRevitApi=true leaves out the Revit API references (the RADKIT001 case). -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(ConsumerRevitApiVersion)" ExcludeAssets="runtime" PrivateAssets="all"
+                      Condition="'$(ConsumerNoRevitApi)'!='true'" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(ConsumerRevitApiVersion)" ExcludeAssets="runtime" PrivateAssets="all"
+                      Condition="'$(ConsumerNoRevitApi)'!='true'" />
+  </ItemGroup>
+  <!-- TASK-182: the pack cases add a private dependency, built for this year or another (RADKIT008)
+       (tools/ci/fixtures/consumer-helper, built by the script first; a plain reference, so the per-case obj folder
+       the script passes is not shared with it). -->
+  <ItemGroup Condition="'$(ConsumerHelperPath)'!=''">
+    <Reference Include="ConsumerHelper" HintPath="$(ConsumerHelperPath)" Private="true" />
+  </ItemGroup>
+</Project>

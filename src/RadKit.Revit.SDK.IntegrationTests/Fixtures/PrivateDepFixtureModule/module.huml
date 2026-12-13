@@ -1,0 +1,12 @@
+%HUML v0.2.0
+guid: "a1260000-0000-0000-0000-000000000001"
+id: "radkit.test.private-dep-fixture"
+name: "Private Dependency Fixture Module"
+description: "Integration-test fixture with a private NuGet dependency the Default ALC cannot serve (TASK-126/181)."
+version: "1.0.0"
+status: "development"
+author: "RAD·kit tests"
+min-core-version: "0.9.0"
+min-revit-version: 2025
+assembly: "PrivateDepFixtureModule.dll"
+entry-type: "RadKit.Fixtures.PrivateDepFixtureModule.PrivateDepEntry"

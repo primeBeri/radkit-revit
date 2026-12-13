@@ -1,0 +1,37 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- The RAD·kit SDK this family builds against. The package for each Revit year is {year}.{version}, and its year
+         must be the module's (RADKIT003). Raise it with RAD·kit, and keep module.huml's min-core-version at least
+         its major.minor. -->
+    <RadKitSdkVersion>RADKIT_SDK_VERSION</RadKitSdkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="RadKit.Revit.SDK" Version="$(RevitYear).$(RadKitSdkVersion)" />
+    <PackageVersion Include="RadKit.Revit.SDK.Testing" Version="$(RevitYear).$(RadKitSdkVersion)" />
+    <!-- Headless tests: xunit.v3 on Microsoft.Testing.Platform (global.json). -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
+    <!-- In-Revit tests: NUnit exactly 3.13.3, the version ricaun.RevitTest accepts (RADKIT006). -->
+    <PackageVersion Include="NUnit" Version="3.13.3" />
+    <PackageVersion Include="ricaun.RevitTest.TestAdapter" Version="1.11.1" />
+    <!-- For modules made with the wpf option: compile-only, as RAD·kit Core loads WPF-UI and the module must use that copy. -->
+    <PackageVersion Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+  <!-- Revit API reference assemblies, one line per year: building needs no Revit install. The year's lowest stable
+       line, as RAD·kit pins it, so the module never calls an API missing from an un-updated install. -->
+  <ItemGroup Condition="'$(RevitYear)'=='2025'">
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPI" Version="2025.0.2" />
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPIUI" Version="2025.0.2" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RevitYear)'=='2026'">
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPI" Version="2026.0.4" />
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPIUI" Version="2026.0.4" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RevitYear)'=='2027'">
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPI" Version="2027.0.0" />
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPIUI" Version="2027.0.0" />
+  </ItemGroup>
+</Project>

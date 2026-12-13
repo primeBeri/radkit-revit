@@ -1,0 +1,13 @@
+%HUML v0.2.0
+# The machine config.huml (TASK-175, TASK-295): every key it reads, plus a user-only key it must skip.
+updates: "notify"
+install-from-file: "allow"
+sources::
+  - ::
+    type: "path"
+    location: "\\\\server\\RadKit"
+    name: "Practice store"
+  - ::
+    type: "github-repo"
+    repo: "practice/tools"
+modules-directory: "C:\\Ignored"

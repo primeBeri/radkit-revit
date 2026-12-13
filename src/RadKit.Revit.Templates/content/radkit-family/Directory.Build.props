@@ -1,0 +1,31 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <!-- Lockfiles per project and per Revit year: CI restores with locked mode, so commit them after the first
+         restore of each year (dotnet restore -p:RevitYear=2025, 2026 and 2027). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- One build per Revit year, as RAD·kit builds. "Debug R25"/"Release R25" build for Revit 2025, "* R26" for 2026,
+         "* R27" for 2027; plain Debug/Release build for RADKIT_DEFAULT_YEAR, the default year. RevitYear selects the
+         package pins in Directory.Packages.props and the RAD·kit SDK's year, which is the year the module deploys to
+         and packs for. Set RevitYear only when it is empty: RadKitPack passes it to its per-year builds. -->
+    <Configurations>Debug;Release;Debug R25;Release R25;Debug R26;Release R26;Debug R27;Release R27</Configurations>
+    <RevitYear Condition="'$(RevitYear)'=='' and '$(Configuration)'!='' and $(Configuration.EndsWith(' R25'))">2025</RevitYear>
+    <RevitYear Condition="'$(RevitYear)'=='' and '$(Configuration)'!='' and $(Configuration.EndsWith(' R26'))">2026</RevitYear>
+    <RevitYear Condition="'$(RevitYear)'=='' and '$(Configuration)'!='' and $(Configuration.EndsWith(' R27'))">2027</RevitYear>
+    <RevitYear Condition="'$(RevitYear)'==''">RADKIT_DEFAULT_YEAR</RevitYear>
+    <DefineConstants>$(DefineConstants);REVIT$(RevitYear)</DefineConstants>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)\packages.$(RevitYear).lock.json</NuGetLockFilePath>
+    <!-- project.assets.json is per project, not per configuration: without a per-year obj, a 2025 build after a 2026
+         restore would compile against the 2026 packages. -->
+    <BaseIntermediateOutputPath>obj\$(RevitYear)\</BaseIntermediateOutputPath>
+    <!-- Keep the other years' generated obj sources out of Compile (CS0579 duplicate attributes). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+    <!-- The Revit years RadKitPack packs: the years this family supports. -->
+    <RadKitPackYears>RADKIT_PACK_YEARS</RadKitPackYears>
+  </PropertyGroup>
+</Project>

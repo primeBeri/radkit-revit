@@ -1,0 +1,20 @@
+{
+  "Machine": {
+    "Sources": [
+      {
+        "Type": "path",
+        "Repo": "",
+        "Location": "\\\\server\\RadKit",
+        "Name": "Practice store"
+      },
+      {
+        "Type": "github-repo",
+        "Repo": "practice/tools",
+        "Location": "",
+        "Name": ""
+      }
+    ],
+    "Updates": "notify",
+    "InstallFromFile": "allow"
+  }
+}

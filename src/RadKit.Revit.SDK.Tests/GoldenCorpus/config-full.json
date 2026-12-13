@@ -1,0 +1,28 @@
+{
+  "Config": {
+    "ModulesDirectory": "%APPDATA%\\RadKit\\Revit\\{year}\\Modules",
+    "CheckForUpdates": false,
+    "Sources": [
+      {
+        "Type": "github-repo",
+        "Repo": "example-owner/example-modules",
+        "Location": "",
+        "Name": "Example modules"
+      },
+      {
+        "Type": "path",
+        "Repo": "",
+        "Location": "\\\\server\\share\\RadKit Modules",
+        "Name": "Office share"
+      }
+    ],
+    "UpdatePolicy": "Allow",
+    "InstallFromFileAllowed": true,
+    "DeveloperMode": true,
+    "LogBufferSize": 5000,
+    "OutputHistorySize": 50,
+    "LogToFile": false,
+    "LogDirectory": "D:\\Logs\\RadKit"
+  },
+  "Problems": []
+}

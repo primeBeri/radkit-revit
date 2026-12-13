@@ -1,0 +1,12 @@
+%HUML v0.2.0
+guid: "a0260000-0000-0000-0000-000000000002"
+id: "radkit.test.throwing-fixture"
+name: "Throwing Fixture Module"
+description: "Integration-test fixture whose OnLoad throws — verifies loader error isolation (TASK-026)."
+version: "1.0.0"
+status: "development"
+author: "RAD·kit tests"
+min-core-version: "0.9.0"
+min-revit-version: 2025
+assembly: "ThrowingFixtureModule.dll"
+entry-type: "RadKit.Fixtures.ThrowingFixtureModule.ThrowingEntry"

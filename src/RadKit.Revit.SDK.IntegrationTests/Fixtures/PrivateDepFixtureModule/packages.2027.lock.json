@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Microsoft.IO.RecyclableMemoryStream": {
+        "type": "Direct",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "s/s20YTVY9r9TPfTrN5g8zPF1YhwxyqO6PxUkrYTGI2B+OGPe9AdajWZrLhFqXIvqIW23fnUE4+ztrUWNU1+9g=="
+      },
+      "Nice3point.Revit.Api.RevitAPI": {
+        "type": "Direct",
+        "requested": "[2027.0.0, )",
+        "resolved": "2027.0.0",
+        "contentHash": "Vz/Lwx7Up7VJfBrT5FWmrrCRJGBfReXBiWwu9a1UH3n3lDkfuJDptP+Fioo+EBjJOZ0h3DwEgvo4ogVzE5SoGg=="
+      },
+      "Nice3point.Revit.Api.RevitAPIUI": {
+        "type": "Direct",
+        "requested": "[2027.0.0, )",
+        "resolved": "2027.0.0",
+        "contentHash": "BP8I8eaRgSKwf1Z+hctW3AIdGS7VdhCszfJ9vR4KuILR3jVERTCFxAXfFlQ1vSZ5l63Ymm+xizJRxB732fo3fQ=="
+      },
+      "SQLitePCLRaw.lib.e_sqlite3": {
+        "type": "Direct",
+        "requested": "[2.1.14, )",
+        "resolved": "2.1.14",
+        "contentHash": "h32f78UhMGzr3l2kO8t1+qp7ItqfbmyAFTLjBHqL13/kNeKOR6K6FhOQe/gOzlHnUSFAYNUt3JoVPAEjFRIB9g=="
+      },
+      "radkit.revit.sdk": {
+        "type": "Project"
+      }
+    }
+  }
+}

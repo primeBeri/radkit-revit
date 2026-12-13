@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    RAD·kit module build plumbing — props half (TASK-084, PY-02).
+
+    Shipped inside the RadKit.Revit.SDK NuGet package under build/, so NuGet auto-imports it into
+    every project that references the SDK package DIRECTLY (build assets are private by default, so
+    it does not flow on transitively via RadKit.Revit.SDK.Testing). In this repo the sample modules
+    import it explicitly from src/modules/Directory.Build.props — ProjectReferences never import a
+    package's build/ assets.
+
+    Everything here is inert unless the project opts in with <RadKitModule>true</RadKitModule>;
+    the behaviour lives in RadKit.Revit.SDK.targets. See docs/conventions/module-csproj.md.
+  -->
+
+  <!-- Pack-time generated (RadKit.Revit.SDK.csproj, GenerateRadKitSdkYearProps): sets
+       $(RadKitSdkRevitYear) = the Revit year this SDK package was built for. Absent in-repo,
+       where $(RevitYear) always comes from the root Directory.Build.props. -->
+  <Import Project="$(MSBuildThisFileDirectory)RadKit.Revit.SDK.Year.props"
+          Condition="Exists('$(MSBuildThisFileDirectory)RadKit.Revit.SDK.Year.props')" />
+</Project>

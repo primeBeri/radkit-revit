@@ -1,0 +1,63 @@
+---
+id: TASK-133
+title: >-
+  Output window: a minimised window is never unrecoverable (ribbon button,
+  command output and error tracebacks restore it)
+status: To Do
+assignee: []
+created_date: '2026-12-05T15:01:00Z'
+updated_date: '2026-12-07T09:14:33Z'
+labels:
+  - ux
+  - output-window
+  - should-v1
+milestone: m-19
+dependencies: []
+references:
+  - src/RadKit.Revit.Core/UI/OutputWindow.cs
+priority: medium
+type: bug
+ordinal: 33700
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Why (user smoke, 2026-12-05, Revit 2026.5): the Output & Log window has a Minimise caption button (OutputWindow.cs:261-263), but it is an owned tool window with ShowInTaskbar = false (:146). When minimised it gets no taskbar entry and Windows parks it as a stub, so it is sometimes unrecoverable. All three surfacing paths ignore WindowState:
+
+- the ribbon Output/Log button calls ShowOrActivate, which only calls Activate() on an existing window (:55-70);
+- a failing RadKitCommandBase command writes its traceback and calls ShowOrActivate(showOutputTab: true) (RadKitCommandProxy.cs:123), so the traceback can stay hidden;
+- command output calls EnsureVisibleForOutput (CoreOutputChannel.cs:73,88,98), whose EnsureVisibleCore returns early whenever the window is loaded, minimised included (:87-97).
+
+Minimising is also possible without the button (Win+Down), so the restore fix is needed whatever is decided about the button. Options: (a) remove the Minimise button (Revit's own modeless palettes do not minimise), (b) keep it and guarantee recovery, (c) roll up to a title-bar strip. Recommendation: (a) plus the restore fix. Rules: .claude/rules/output-window.md, .claude/rules/wpf.md (custom WindowChrome caption buttons need manual verification).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The chosen minimise behaviour (remove, keep or roll-up) is decided with the owner and recorded in the task.
+- [ ] #2 The ribbon Output or Log button always restores a minimised window to Normal and activates it, however it was minimised (caption button or Win+Down).
+- [ ] #3 A command failure restores a minimised window to Normal on the Output tab, so the traceback is visible.
+- [ ] #4 Command output written while the window is minimised makes it visible without stealing focus from Revit, or the chosen alternative is recorded.
+- [ ] #5 Smoke-window leg, listed in TASK-146's checklist (decision-018), on every supported Revit year: minimise (if still possible), switch apps and back, re-open from the ribbon, run a failing command; the window is recoverable every time.
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Standard verification passes for both Revit years (CLAUDE.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user
+- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [ ] #5 Final summary written (PR-ready)
+<!-- DOD:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07T09:12:55Z
+
+---
+
+P0b backlog rewrite (2026-12 audit): update (all three surfacing paths; typed bug; H-08). Sources: docs/audit/2026-12/02-backlog-triage.md and 06-roadmap.md §4; changed by decision-004.
+
+---
+<!-- COMMENTS:END -->

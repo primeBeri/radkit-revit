@@ -1,0 +1,9 @@
+%HUML v0.2.0
+# TASK-131 golden corpus: the update sidecar ({asset}.huml beside a path source's zip), every key set.
+guid: "2B6E1F0A-7C4D-4E8B-9A35-D1F06C2E8B47"
+id: "example.corpus.full"
+version: "2.3.4"
+release-notes: "Adds the full manifest. Fixes nothing."
+min-core-version: "1.0.0"
+min-revit-version: 2025
+max-revit-version: 2027

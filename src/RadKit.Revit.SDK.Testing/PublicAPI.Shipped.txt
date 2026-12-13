@@ -1,0 +1,154 @@
+#nullable enable
+override RadKit.Revit.SDK.Testing.FakeLogEntry.Equals(object? obj) -> bool
+override RadKit.Revit.SDK.Testing.FakeLogEntry.GetHashCode() -> int
+override RadKit.Revit.SDK.Testing.FakeLogEntry.ToString() -> string!
+override RadKit.Revit.SDK.Testing.FakeOutputEntry.Equals(object? obj) -> bool
+override RadKit.Revit.SDK.Testing.FakeOutputEntry.GetHashCode() -> int
+override RadKit.Revit.SDK.Testing.FakeOutputEntry.ToString() -> string!
+override RadKit.Revit.SDK.Testing.FakeUiCall.Equals(object? obj) -> bool
+override RadKit.Revit.SDK.Testing.FakeUiCall.GetHashCode() -> int
+override RadKit.Revit.SDK.Testing.FakeUiCall.ToString() -> string!
+RadKit.Revit.SDK.Testing.AskItemBehaviour
+RadKit.Revit.SDK.Testing.AskItemBehaviour.Cancel = 0 -> RadKit.Revit.SDK.Testing.AskItemBehaviour
+RadKit.Revit.SDK.Testing.AskItemBehaviour.First = 1 -> RadKit.Revit.SDK.Testing.AskItemBehaviour
+RadKit.Revit.SDK.Testing.AskItemBehaviour.Last = 2 -> RadKit.Revit.SDK.Testing.AskItemBehaviour
+RadKit.Revit.SDK.Testing.FakeLogEntry
+RadKit.Revit.SDK.Testing.FakeLogEntry.<Clone>$() -> RadKit.Revit.SDK.Testing.FakeLogEntry!
+RadKit.Revit.SDK.Testing.FakeLogEntry.Args.get -> object![]!
+RadKit.Revit.SDK.Testing.FakeLogEntry.Args.init -> void
+RadKit.Revit.SDK.Testing.FakeLogEntry.Deconstruct(out RadKit.Revit.SDK.RadKitLogLevel Level, out string! Message, out object![]! Args, out System.Exception? Exception) -> void
+RadKit.Revit.SDK.Testing.FakeLogEntry.Equals(RadKit.Revit.SDK.Testing.FakeLogEntry? other) -> bool
+RadKit.Revit.SDK.Testing.FakeLogEntry.Exception.get -> System.Exception?
+RadKit.Revit.SDK.Testing.FakeLogEntry.Exception.init -> void
+RadKit.Revit.SDK.Testing.FakeLogEntry.FakeLogEntry(RadKit.Revit.SDK.RadKitLogLevel Level, string! Message, object![]! Args, System.Exception? Exception) -> void
+RadKit.Revit.SDK.Testing.FakeLogEntry.Level.get -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.Testing.FakeLogEntry.Level.init -> void
+RadKit.Revit.SDK.Testing.FakeLogEntry.Message.get -> string!
+RadKit.Revit.SDK.Testing.FakeLogEntry.Message.init -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel
+RadKit.Revit.SDK.Testing.FakeOutputChannel.Clear() -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.Entries.get -> System.Collections.Generic.IReadOnlyList<RadKit.Revit.SDK.Testing.FakeOutputEntry!>!
+RadKit.Revit.SDK.Testing.FakeOutputChannel.FakeOutputChannel() -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.Lines.get -> System.Collections.Generic.IReadOnlyList<string!>!
+RadKit.Revit.SDK.Testing.FakeOutputChannel.Text.get -> string!
+RadKit.Revit.SDK.Testing.FakeOutputChannel.Write(string! message) -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.WriteElementLink(Autodesk.Revit.DB.ElementId! id, string? label = null) -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.WriteHeader(string! title) -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.WriteLine(string! message) -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.WriteSeparator() -> void
+RadKit.Revit.SDK.Testing.FakeOutputEntry
+RadKit.Revit.SDK.Testing.FakeOutputEntry.<Clone>$() -> RadKit.Revit.SDK.Testing.FakeOutputEntry!
+RadKit.Revit.SDK.Testing.FakeOutputEntry.Deconstruct(out RadKit.Revit.SDK.Testing.FakeOutputKind Kind, out string! Text) -> void
+RadKit.Revit.SDK.Testing.FakeOutputEntry.Equals(RadKit.Revit.SDK.Testing.FakeOutputEntry? other) -> bool
+RadKit.Revit.SDK.Testing.FakeOutputEntry.FakeOutputEntry(RadKit.Revit.SDK.Testing.FakeOutputKind Kind, string! Text) -> void
+RadKit.Revit.SDK.Testing.FakeOutputEntry.Kind.get -> RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeOutputEntry.Kind.init -> void
+RadKit.Revit.SDK.Testing.FakeOutputEntry.Text.get -> string!
+RadKit.Revit.SDK.Testing.FakeOutputEntry.Text.init -> void
+RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeOutputKind.ElementLink = 4 -> RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeOutputKind.Header = 2 -> RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeOutputKind.Separator = 3 -> RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeOutputKind.Write = 0 -> RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeOutputKind.WriteLine = 1 -> RadKit.Revit.SDK.Testing.FakeOutputKind
+RadKit.Revit.SDK.Testing.FakeProgressScope
+RadKit.Revit.SDK.Testing.FakeProgressScope.Cancelled.get -> bool
+RadKit.Revit.SDK.Testing.FakeProgressScope.Cancelled.set -> void
+RadKit.Revit.SDK.Testing.FakeProgressScope.Dispose() -> void
+RadKit.Revit.SDK.Testing.FakeProgressScope.Disposed.get -> bool
+RadKit.Revit.SDK.Testing.FakeProgressScope.FakeProgressScope(int maximum) -> void
+RadKit.Revit.SDK.Testing.FakeProgressScope.Maximum.get -> int
+RadKit.Revit.SDK.Testing.FakeProgressScope.Report(int value) -> void
+RadKit.Revit.SDK.Testing.FakeProgressScope.Step() -> void
+RadKit.Revit.SDK.Testing.FakeProgressScope.StepCount.get -> int
+RadKit.Revit.SDK.Testing.FakeProgressScope.Value.get -> int
+RadKit.Revit.SDK.Testing.FakeRadKitLogger
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Clear() -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Contains(RadKit.Revit.SDK.RadKitLogLevel level, string! substring) -> bool
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Debug(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Entries.get -> System.Collections.Generic.IReadOnlyList<RadKit.Revit.SDK.Testing.FakeLogEntry!>!
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Error(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Error(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.FakeRadKitLogger() -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Fatal(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Fatal(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Info(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Trace(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Warning(string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.DataDirectory.get -> string!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.DataDirectory.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.FakeRadKitServiceProvider() -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetDataDirectory() -> string!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetLogger() -> RadKit.Revit.SDK.IRadKitLogger!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetManifest() -> RadKit.Revit.SDK.ModuleManifest!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetOutputChannel(string! commandName) -> RadKit.Revit.SDK.IOutputChannel!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetService<T>() -> T?
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.Logger.get -> RadKit.Revit.SDK.IRadKitLogger!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.Logger.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.Manifest.get -> RadKit.Revit.SDK.ModuleManifest!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.Manifest.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.OutputChannelFactory.get -> System.Func<string!, RadKit.Revit.SDK.IOutputChannel!>!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.OutputChannelFactory.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.Register<T>(T! implementation) -> RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.Alert(string! message, string! title = "RAD·kit") -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForNumber(double min, double max, double initial, string! title = "RAD·kit", string? prompt = null) -> double?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForNumberDefault.get -> double?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForNumberDefault.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForNumberResults.get -> System.Collections.Generic.Queue<double?>!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForOneItem<T>(System.Collections.Generic.IReadOnlyList<T>! items, System.Func<T, string!>? display = null, string! title = "RAD·kit", string? prompt = null) -> T?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForOneItemBehaviour.get -> RadKit.Revit.SDK.Testing.AskItemBehaviour
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForOneItemBehaviour.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForString(string! prompt, string? initial = null, string! title = "RAD·kit") -> string?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForStringDefault.get -> string?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForStringDefault.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.AskForStringResults.get -> System.Collections.Generic.Queue<string?>!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.BeginProgress(string! title, int max, bool cancellable = false, bool indeterminate = false) -> RadKit.Revit.SDK.Ui.IProgressScope!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.Calls.get -> System.Collections.Generic.IReadOnlyList<RadKit.Revit.SDK.Testing.FakeUiCall!>!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.Confirm(string! message, string! title = "RAD·kit", string! okText = "OK", string! cancelText = "Cancel") -> bool
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.ConfirmResult.get -> bool
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.ConfirmResult.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.FakeRadKitUiService() -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.LastProgress.get -> RadKit.Revit.SDK.Testing.FakeProgressScope?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.SelectFromList<T>(RadKit.Revit.SDK.Ui.SelectFromListOptions<T>! options) -> System.Collections.Generic.IReadOnlyList<T>?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.SelectFromListBehaviour.get -> RadKit.Revit.SDK.Testing.SelectFromListBehaviour
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.SelectFromListBehaviour.set -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.ActiveDocument.get -> Autodesk.Revit.DB.Document?
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.ActiveUiDocument.get -> Autodesk.Revit.UI.UIDocument?
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.FakeRevitCommandContext() -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.HasActiveDocument.get -> bool
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.HasActiveDocument.set -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.InvokeTransactionAction.get -> bool
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.InvokeTransactionAction.set -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.RunTransaction(string! name, System.Action<Autodesk.Revit.DB.Document!>! action) -> Autodesk.Revit.DB.TransactionStatus
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SelectedIds.get -> System.Collections.Generic.IReadOnlyCollection<Autodesk.Revit.DB.ElementId!>!
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.Selection.get -> Autodesk.Revit.UI.Selection.Selection?
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetActiveDocument(Autodesk.Revit.UI.UIDocument! activeUiDocument) -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetSelectedIds(System.Collections.Generic.IReadOnlyCollection<Autodesk.Revit.DB.ElementId!>! ids) -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetSelection(Autodesk.Revit.UI.Selection.Selection! selection) -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetTransactionResult(Autodesk.Revit.DB.TransactionStatus status) -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetUiApplication(Autodesk.Revit.UI.UIApplication! uiApplication) -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.TransactionsRun.get -> System.Collections.Generic.List<string!>!
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.UiApplication.get -> Autodesk.Revit.UI.UIApplication!
+RadKit.Revit.SDK.Testing.FakeUiCall
+RadKit.Revit.SDK.Testing.FakeUiCall.<Clone>$() -> RadKit.Revit.SDK.Testing.FakeUiCall!
+RadKit.Revit.SDK.Testing.FakeUiCall.Deconstruct(out string! Method, out string? Detail) -> void
+RadKit.Revit.SDK.Testing.FakeUiCall.Detail.get -> string?
+RadKit.Revit.SDK.Testing.FakeUiCall.Detail.init -> void
+RadKit.Revit.SDK.Testing.FakeUiCall.Equals(RadKit.Revit.SDK.Testing.FakeUiCall? other) -> bool
+RadKit.Revit.SDK.Testing.FakeUiCall.FakeUiCall(string! Method, string? Detail) -> void
+RadKit.Revit.SDK.Testing.FakeUiCall.Method.get -> string!
+RadKit.Revit.SDK.Testing.FakeUiCall.Method.init -> void
+RadKit.Revit.SDK.Testing.SelectFromListBehaviour
+RadKit.Revit.SDK.Testing.SelectFromListBehaviour.Cancel = 0 -> RadKit.Revit.SDK.Testing.SelectFromListBehaviour
+RadKit.Revit.SDK.Testing.SelectFromListBehaviour.SelectAll = 2 -> RadKit.Revit.SDK.Testing.SelectFromListBehaviour
+RadKit.Revit.SDK.Testing.SelectFromListBehaviour.SelectFirst = 3 -> RadKit.Revit.SDK.Testing.SelectFromListBehaviour
+RadKit.Revit.SDK.Testing.SelectFromListBehaviour.SelectNone = 1 -> RadKit.Revit.SDK.Testing.SelectFromListBehaviour
+static RadKit.Revit.SDK.Testing.FakeLogEntry.operator !=(RadKit.Revit.SDK.Testing.FakeLogEntry? left, RadKit.Revit.SDK.Testing.FakeLogEntry? right) -> bool
+static RadKit.Revit.SDK.Testing.FakeLogEntry.operator ==(RadKit.Revit.SDK.Testing.FakeLogEntry? left, RadKit.Revit.SDK.Testing.FakeLogEntry? right) -> bool
+static RadKit.Revit.SDK.Testing.FakeOutputEntry.operator !=(RadKit.Revit.SDK.Testing.FakeOutputEntry? left, RadKit.Revit.SDK.Testing.FakeOutputEntry? right) -> bool
+static RadKit.Revit.SDK.Testing.FakeOutputEntry.operator ==(RadKit.Revit.SDK.Testing.FakeOutputEntry? left, RadKit.Revit.SDK.Testing.FakeOutputEntry? right) -> bool
+static RadKit.Revit.SDK.Testing.FakeUiCall.operator !=(RadKit.Revit.SDK.Testing.FakeUiCall? left, RadKit.Revit.SDK.Testing.FakeUiCall? right) -> bool
+static RadKit.Revit.SDK.Testing.FakeUiCall.operator ==(RadKit.Revit.SDK.Testing.FakeUiCall? left, RadKit.Revit.SDK.Testing.FakeUiCall? right) -> bool

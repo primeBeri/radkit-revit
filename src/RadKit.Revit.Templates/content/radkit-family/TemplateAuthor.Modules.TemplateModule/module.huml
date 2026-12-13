@@ -1,0 +1,29 @@
+%HUML v0.2.0
+# The module's manifest: RAD·kit reads it to load the module and build its ribbon. Never change guid: it is the
+# module's identity across versions. Raise version for every release; RadKitPack names the zips from id and version.
+guid: "0f7e2b8c-3d4a-4c1e-9b6f-5a2d8e7c1b40"
+id: "template-module-id"
+name: "TemplateDisplay"
+description: "TemplateDisplay, a RAD·kit module."
+version: "0.1.0"
+author: "TemplateAuthor"
+min-core-version: "RADKIT_MIN_CORE_VERSION"
+min-revit-version: RADKIT_MIN_REVIT
+assembly: "TemplateAuthor.Modules.TemplateModule.dll"
+entry-type: "TemplateAuthor.Modules.TemplateModule.TemplateSubModuleEntry"
+
+ribbon::
+  - ::
+    tab: "TemplateTab"
+    panels::
+      - ::
+        name: "TemplateDisplay"
+        buttons::
+          - ::
+            type: "push"
+            name: "Hello"
+            text: "Hello"
+            command: "TemplateAuthor.Modules.TemplateModule.Commands.HelloCommand"
+            tooltip: "Asks for your name and greets you in the Output window."
+            icon: "star"
+            availability: "always"

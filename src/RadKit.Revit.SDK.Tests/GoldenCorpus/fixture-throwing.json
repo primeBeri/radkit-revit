@@ -1,0 +1,21 @@
+{
+  "Manifest": {
+    "Guid": "a0260000-0000-0000-0000-000000000002",
+    "Id": "radkit.test.throwing-fixture",
+    "Name": "Throwing Fixture Module",
+    "Description": "Integration-test fixture whose OnLoad throws — verifies loader error isolation (TASK-026).",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "RAD·kit tests",
+    "Discipline": null,
+    "MinCoreVersion": "0.9.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": null,
+    "Assembly": "ThrowingFixtureModule.dll",
+    "EntryType": "RadKit.Fixtures.ThrowingFixtureModule.ThrowingEntry",
+    "Ribbon": [],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

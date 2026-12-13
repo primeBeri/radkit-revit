@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Huml.Net": {
+        "type": "Direct",
+        "requested": "[0.2.0-rc.2, )",
+        "resolved": "0.2.0-rc.2",
+        "contentHash": "4r1NFa7PUMlmt3E6RD9LXRIZRvCzP63v91BYgxBll6TvggpzPZreGRn7RLCUydeKbJFQl8W1TMj8IdkeE2HFjA=="
+      },
+      "Material.Icons.WPF": {
+        "type": "Direct",
+        "requested": "[3.0.2, )",
+        "resolved": "3.0.2",
+        "contentHash": "P+bIjR3BKA7AcfD1JbIsMAT4k/wUIWev4Z31bfDE5geL2jdCjlCuNIoiURCRSYhia73DYINEyDkT7fvrw5CAqg==",
+        "dependencies": {
+          "Material.Icons": "3.0.2"
+        }
+      },
+      "Nice3point.Revit.Api.AdWindows": {
+        "type": "Direct",
+        "requested": "[2025.0.2, )",
+        "resolved": "2025.0.2",
+        "contentHash": "owCTsSbof80u8DXOUfJ6HjnEkZ4e16T8NVcTcLGoCy+JeUcXI6Ibrh+lM9sPVwqIPz9CBLb+/53NuCZR0RNmPg=="
+      },
+      "Nice3point.Revit.Api.RevitAPI": {
+        "type": "Direct",
+        "requested": "[2025.0.2, )",
+        "resolved": "2025.0.2",
+        "contentHash": "cfkgSjcWg0cqTgLO4zCsJRgZgoB6uB8vkcBsAGv2W6TrIkSlJ5D/Ys/xTj9my0PEwNF9vmDtxv1n2zSBq8Ni8Q=="
+      },
+      "Nice3point.Revit.Api.RevitAPIUI": {
+        "type": "Direct",
+        "requested": "[2025.0.2, )",
+        "resolved": "2025.0.2",
+        "contentHash": "9C+HcZrsS00qf3cisRfIyl58KNrwIYOsJPTIy367mg00Y/XnSa5rvDwXQSIRZ32ZcYyE3ApB6472pyWoXdjMPQ=="
+      },
+      "Nice3point.Revit.Extensions": {
+        "type": "Direct",
+        "requested": "[2025.2.6, )",
+        "resolved": "2025.2.6",
+        "contentHash": "ZOctibDHZaXkna/oHxlQV++ajiRUaKjaDwvLMDlu3nomE5IoTXRwMfoA9Ove9V3odr00aotItKj07t+tX6OzUA=="
+      },
+      "Nice3point.Revit.Toolkit": {
+        "type": "Direct",
+        "requested": "[2025.2.5, )",
+        "resolved": "2025.2.5",
+        "contentHash": "ARSrF3NgHL7smOwqOpUdiea+ZB1Vct5NL4rvsMg0SJLqjKMCV4adfaGkGacRuhwuNZr6bwEoRPbscXuR4r91Zw=="
+      },
+      "Serilog": {
+        "type": "Direct",
+        "requested": "[4.4.2, )",
+        "resolved": "4.4.2",
+        "contentHash": "EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng=="
+      },
+      "Serilog.Sinks.Debug": {
+        "type": "Direct",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "NLdYA9uzcfvHSKNq86/ytj9DhxTPsiIfZe6VBpX1fPbSXDJgMC9BBBacx94SquuDiiVOa7rWBBHmYajZELbj2A==",
+        "dependencies": {
+          "Serilog": "4.4.2"
+        }
+      },
+      "Serilog.Sinks.File": {
+        "type": "Direct",
+        "requested": "[8.0.0, )",
+        "resolved": "8.0.0",
+        "contentHash": "qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
+        "dependencies": {
+          "Serilog": "4.4.2"
+        }
+      },
+      "WPF-UI": {
+        "type": "Direct",
+        "requested": "[4.3.0, )",
+        "resolved": "4.3.0",
+        "contentHash": "SIHhc8lIrhEQ/1cLFZN6Dtf8cqsLm4myBULj9obnacd9TyDs2vizhKYzRzTlcPEcnzb3L4EstvPN3M6kcXbJCA==",
+        "dependencies": {
+          "WPF-UI.Abstractions": "4.3.0"
+        }
+      },
+      "WPF-UI.Abstractions": {
+        "type": "Transitive",
+        "resolved": "4.3.0",
+        "contentHash": "7Kj9DmCCo4SOCd1jAiw4+EcMFP2nR8rLLvitAYzVtzbWToTsodkbie24+8x9C4LDLxkopWEUGX62szqqNy7oeg=="
+      },
+      "radkit.revit.bootstrap": {
+        "type": "Project"
+      },
+      "radkit.revit.sdk": {
+        "type": "Project"
+      },
+      "Material.Icons": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.2, )",
+        "resolved": "3.0.2",
+        "contentHash": "vzeJjXu0PWJSZDCG0lL8+xx4Zf3i+iKOmu4GjGXtgAex22JPKDOaYPUU77Fd21LEsKrkrAQ1cZ61mrHPX1Elsg=="
+      }
+    }
+  }
+}

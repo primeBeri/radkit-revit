@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- LangVersion and Nullable inherited from Directory.Build.props -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Suppress benign assembly-version conflict warnings from Revit API transitive references -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <AssemblyName>RadKit.Revit.SDK</AssemblyName>
+    <RootNamespace>RadKit.Revit.SDK</RootNamespace>
+    <!-- MV-10 (TASK-034): published to NuGet per Revit year (PackageVersion = {year}.{Version},
+         set centrally). Consumers must add their own Nice3point.Revit.Api references — the ones
+         here are PrivateAssets=all by design (.claude/rules/testing.md) and do not flow. -->
+    <IsPackable>true</IsPackable>
+    <Description>SDK contract for RAD·kit Revit modules: IRadKitModule, command base types, output/UI service abstractions, and the HUML module-manifest schema types. Add Nice3point.Revit.Api.RevitAPI/RevitAPIUI references matching your Revit year.</Description>
+    <PackageTags>revit;radkit;addin;bim;sdk</PackageTags>
+    <!-- TASK-121: AssemblyVersion pinned to {major}.{minor}.0.0 (FileVersion/InformationalVersion keep
+         the patch). Modules bind the SDK through the Default ALC, which refuses a reference HIGHER than
+         Core's loaded copy — a patch-level AssemblyVersion would make every module rebuilt against a
+         patch release fail to load on an older Core of the same minor. Guarded by
+         SdkAssemblyVersionTests; policy in docs/conventions/versioning.md. -->
+    <AssemblyVersion>$([System.Text.RegularExpressions.Regex]::Match($(Version), '^\d+\.\d+').Value).0.0</AssemblyVersion>
+    <!-- Explicit: an explicit AssemblyVersion otherwise becomes FileVersion's default too. -->
+    <FileVersion>$([System.Text.RegularExpressions.Regex]::Match($(Version), '^\d+\.\d+\.\d+').Value).0</FileVersion>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Revit API — NuGet reference assemblies (MV-01, TASK-080). ExcludeAssets=runtime keeps them
+         out of every output/deploy dir (Revit provides the real ones); PrivateAssets=all keeps them
+         NON-transitive, preserving the documented rule that every project naming a Revit type must
+         declare its own reference (.claude/rules/testing.md). -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- TASK-084 (PY-02): module build plumbing ships in the package's build/ folder, auto-imported
+       into projects that reference the SDK package directly. Inert unless <RadKitModule>true.
+       In-repo modules import the same files via src/modules/Directory.Build.props/.targets. -->
+  <ItemGroup>
+    <None Include="build\RadKit.Revit.SDK.props;build\RadKit.Revit.SDK.targets" Pack="true" PackagePath="build\" />
+  </ItemGroup>
+
+  <!-- Bakes this package's Revit year into build/RadKit.Revit.SDK.Year.props so an external module
+       needs no RevitYear of its own: referencing RadKit.Revit.SDK 2025.x deploys to 2025. -->
+  <Target Name="GenerateRadKitSdkYearProps" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_RadKitSdkYearProps>$(IntermediateOutputPath)RadKit.Revit.SDK.Year.props</_RadKitSdkYearProps>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_RadKitSdkYearProps)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;RadKitSdkRevitYear Condition=&quot;'%24(RadKitSdkRevitYear)'==''&quot;&gt;$(RevitYear)&lt;/RadKitSdkRevitYear&gt;&lt;_RadKitSdkPackageVersion&gt;$(Version)&lt;/_RadKitSdkPackageVersion&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" />
+    <ItemGroup>
+      <None Include="$(_RadKitSdkYearProps)" Pack="true" PackagePath="build\" />
+    </ItemGroup>
+  </Target>
+  <ItemGroup>
+    <!-- TASK-150: the headless suite tests RevitHost's Revit-free half (PendingStartupCall). Tests only. -->
+    <InternalsVisibleTo Include="RadKit.Revit.SDK.Tests" />
+  </ItemGroup>
+  <!-- TASK-131: public-API baseline and the version policy (docs/conventions/compatibility.md). -->
+  <Import Project="..\RadKit.PublicApi.targets" />
+</Project>

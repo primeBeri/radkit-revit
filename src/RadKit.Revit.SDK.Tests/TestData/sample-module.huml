@@ -1,0 +1,91 @@
+%HUML v0.2.0
+guid: "8B013059-428E-4BA0-BBEE-E1A9DDA7E9A9"
+id: "rad.architecture.roomsync"
+name: "Room Sync"
+description: "Synchronise room data between Revit and Excel spreadsheets"
+version: "1.2.0"
+status: "production"
+author: "RAD·kit Samples"
+discipline: "Architecture"
+min-core-version: "1.0.0"
+min-revit-version: 2025
+max-revit-version: 2026
+assembly: "RadKit.Revit.Modules.Architecture.RoomSync.dll"
+entry-type: "RadKit.Revit.Modules.Architecture.RoomSync.RoomSyncModule"
+highlight: "new"
+ribbon::
+  - ::
+    tab: "RAD·kit Architecture"
+    panels::
+      - ::
+        name: "Room Tools"
+        order: 20
+        buttons::
+          - ::
+            type: "push"
+            name: "SyncRooms"
+            text: "Sync Rooms"
+            command: "RadKit.Revit.Modules.Architecture.RoomSync.Commands.SyncRoomsCommand"
+            tooltip: "Synchronise room data with Excel"
+            icon: "sync"
+            availability: "document-open"
+            help-url: "https://example.com/docs/sync-rooms"
+            highlight: "new"
+          - ::
+            type: "pulldown"
+            name: "Links"
+            text: "Project Links"
+            icon: "link"
+            items::
+              - ::
+                type: "resource-link"
+                name: "SharePoint"
+                text: "Project SharePoint"
+                url: "https://example.sharepoint.com/sites/project"
+                icon: "cloud"
+                highlight: "none"
+      - ::
+        name: "Advanced"
+        order: 30
+        buttons::
+          - ::
+            type: "split-button"
+            name: "ExportSplit"
+            text: "Export"
+            icon: "link"
+            items::
+              - ::
+                type: "push"
+                name: "ExportPdf"
+                text: "PDF"
+                command: "RadKit.Revit.Modules.Architecture.RoomSync.Commands.ExportPdfCommand"
+                highlight: "new"
+              - ::
+                type: "push"
+                name: "ExportDwg"
+                text: "DWG"
+                command: "RadKit.Revit.Modules.Architecture.RoomSync.Commands.ExportDwgCommand"
+          - ::
+            type: "stack"
+            name: "QuickTools"
+            stacked::
+              - ::
+                type: "push"
+                name: "QuickOne"
+                text: "One"
+                command: "RadKit.Revit.Modules.Architecture.RoomSync.Commands.QuickOneCommand"
+                icon: "sync"
+              - ::
+                type: "push"
+                name: "QuickTwo"
+                text: "Two"
+                command: "RadKit.Revit.Modules.Architecture.RoomSync.Commands.QuickTwoCommand"
+                icon: "star"
+                highlight: "updated"
+          - ::
+            type: "slideout"
+          - ::
+            type: "push"
+            name: "RareTool"
+            text: "Rare"
+            command: "RadKit.Revit.Modules.Architecture.RoomSync.Commands.RareToolCommand"

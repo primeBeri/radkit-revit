@@ -1,0 +1,48 @@
+{
+  "Manifest": {
+    "Guid": "bbbbbbbb-cccc-dddd-eeee-ffffffffffff",
+    "Id": "test.invalidhighlight",
+    "Name": "Invalid Highlight Test Module",
+    "Description": "Minimal module for testing graceful highlight deserialization fallback (TASK-060)",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "Test",
+    "Discipline": null,
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2026,
+    "MaxRevitVersion": null,
+    "Assembly": "TestModule.dll",
+    "EntryType": "TestModule.TestModule",
+    "Ribbon": [
+      {
+        "Tab": "Test Tab",
+        "Panels": [
+          {
+            "Name": "Test Panel",
+            "Order": 10,
+            "Buttons": [
+              {
+                "Type": "Push",
+                "Name": "BadHighlightButton",
+                "Text": "Bad",
+                "Command": "TestModule.Commands.BadCommand",
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": "None",
+                "Items": [],
+                "Stacked": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

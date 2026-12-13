@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- LangVersion / Nullable / TreatWarningsAsErrors inherited from Directory.Build.props -->
+    <AssemblyName>RadKit.Revit.SDK.Testing</AssemblyName>
+    <RootNamespace>RadKit.Revit.SDK.Testing</RootNamespace>
+    <!-- QC-11 (TASK-070): same XML-doc build gate as the SDK — with the inherited
+         TreatWarningsAsErrors, CS1591 makes full doc coverage of this module-author-facing
+         public surface (fakes, behaviour enums) a compile requirement. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Suppress benign assembly-version conflict warnings from Revit API transitive references -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <!-- MV-10 (TASK-034): published to NuGet per Revit year alongside the SDK. The ProjectReference
+         below becomes a package dependency on RadKit.Revit.SDK at the same PackageVersion; no Core
+         dependency exists (headless-loadable by design — see .claude/rules/testing.md tiers). -->
+    <IsPackable>true</IsPackable>
+    <Description>Test support for RAD·kit modules: headless fakes for the SDK abstractions (FakeRadKitUiService, FakeRadKitLogger, FakeRadKitServiceProvider), and for in-Revit tests a command runner (RevitCommandRunner), sample models and the ricaun.RevitTest plumbing (opt in with RadKitInRevitTests=true). Pairs with RadKit.Revit.SDK.</Description>
+    <PackageTags>revit;radkit;testing;fakes;bim</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <!-- TASK-024: implementing IRevitCommandContext forces Revit API references (UIApplication /
+       Document / Selection are in its signatures, and the SDK's Revit refs are PrivateAssets=all,
+       so NOT transitive). NuGet reference assemblies since MV-01 (TASK-080); ExcludeAssets=runtime
+       so they are never copied into a consumer's bin — the fakes avoid Revit-typed FIELDS so the
+       library still loads in a headless runner. See .claude/rules/testing.md. -->
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj" />
+  </ItemGroup>
+
+  <!-- TASK-184: the in-Revit test plumbing a module repository opts in to with RadKitInRevitTests=true
+       (build\RadKit.Revit.SDK.Testing.targets), its run settings and the sample models. This repo's
+       in-Revit project imports the same targets, so its runs prove them. -->
+  <ItemGroup>
+    <None Remove="build\**" />
+    <None Include="build\RadKit.Revit.SDK.Testing.targets;build\RadKit.InRevit.runsettings" Pack="true" PackagePath="build\" />
+    <None Include="build\samples\*.rvt" Pack="true" PackagePath="build\samples\" />
+  </ItemGroup>
+  <!-- TASK-131: public-API baseline and the version policy (docs/conventions/compatibility.md). -->
+  <Import Project="..\RadKit.PublicApi.targets" />
+</Project>

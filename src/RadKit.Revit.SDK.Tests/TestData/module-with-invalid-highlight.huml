@@ -1,0 +1,27 @@
+%HUML v0.2.0
+guid: "BBBBBBBB-CCCC-DDDD-EEEE-FFFFFFFFFFFF"
+id: "test.invalidhighlight"
+name: "Invalid Highlight Test Module"
+description: "Minimal module for testing graceful highlight deserialization fallback (TASK-060)"
+version: "1.0.0"
+status: "development"
+author: "Test"
+min-core-version: "1.0.0"
+min-revit-version: 2026
+assembly: "TestModule.dll"
+entry-type: "TestModule.TestModule"
+highlight: "sparkly"
+ribbon::
+  - ::
+    tab: "Test Tab"
+    panels::
+      - ::
+        name: "Test Panel"
+        order: 10
+        buttons::
+          - ::
+            type: "push"
+            name: "BadHighlightButton"
+            text: "Bad"
+            command: "TestModule.Commands.BadCommand"
+            highlight: "sparkly"

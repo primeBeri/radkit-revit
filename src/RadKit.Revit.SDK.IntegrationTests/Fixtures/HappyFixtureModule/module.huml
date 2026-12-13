@@ -1,0 +1,12 @@
+%HUML v0.2.0
+guid: "a0260000-0000-0000-0000-000000000001"
+id: "radkit.test.happy-fixture"
+name: "Happy Fixture Module"
+description: "Integration-test fixture that loads cleanly and unloads without leaking its ALC (TASK-026)."
+version: "1.0.0"
+status: "development"
+author: "RAD·kit tests"
+min-core-version: "0.9.0"
+min-revit-version: 2025
+assembly: "HappyFixtureModule.dll"
+entry-type: "RadKit.Fixtures.HappyFixtureModule.HappyEntry"

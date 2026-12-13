@@ -1,0 +1,21 @@
+{
+  "Manifest": {
+    "Guid": "dddddddd-eeee-ffff-0000-111111111111",
+    "Id": "test.invalidloglevel",
+    "Name": "Invalid LogLevel Test Module",
+    "Description": "Minimal module for testing graceful log-level deserialization fallback (TASK-061)",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "Test",
+    "Discipline": null,
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2026,
+    "MaxRevitVersion": null,
+    "Assembly": "TestModule.dll",
+    "EntryType": "TestModule.TestModule",
+    "Ribbon": [],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

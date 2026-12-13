@@ -1,0 +1,184 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- LangVersion and Nullable inherited from Directory.Build.props -->
+    <AssemblyName>RadKit.Revit.Core</AssemblyName>
+    <RootNamespace>RadKit.Revit.Core</RootNamespace>
+    <!-- RevitAPI.dll and RevitAPIUI.dll are compiled against Revit's private .NET 8 deployment,
+         which ships Microsoft.VisualBasic v10.1 and System.Drawing with a different patch version
+         than the SDK ref pack (v10.0). MSBuild correctly chooses the SDK primary version; the
+         conflict has zero runtime impact (Revit provides these assemblies at runtime). -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>RadKit.Revit.SDK.Tests</_Parameter1>
+    </AssemblyAttribute>
+    <!-- In-Revit integration tests drive the real ModuleLoader / CommandRegistry (both internal). -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>RadKit.Revit.SDK.IntegrationTests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\reload_32.png" />
+    <EmbeddedResource Include="Resources\about_32.png" />
+    <EmbeddedResource Include="Resources\console_16_D.png" />
+    <EmbeddedResource Include="Resources\console_16_L.png" />
+    <EmbeddedResource Include="Resources\console_32_D.png" />
+    <EmbeddedResource Include="Resources\console_32_L.png" />
+    <EmbeddedResource Include="Resources\placeholder_16_D.png" />
+    <EmbeddedResource Include="Resources\placeholder_16_L.png" />
+    <EmbeddedResource Include="Resources\placeholder_32_D.png" />
+    <EmbeddedResource Include="Resources\placeholder_32_L.png" />
+    <EmbeddedResource Include="Resources\modules_16.png" />
+    <EmbeddedResource Include="Resources\folder_16.png" />
+    <EmbeddedResource Include="Themes\RadKitTheme_Dark.xaml" />
+    <EmbeddedResource Include="Themes\RadKitTheme_Light.xaml" />
+  </ItemGroup>
+  <!-- Revit API — NuGet reference assemblies (MV-01, TASK-080). ExcludeAssets=runtime so they are
+       never copied to output/deploy (Revit provides the real ones at runtime); PrivateAssets=all
+       keeps them non-transitive (see .claude/rules/testing.md). -->
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.AdWindows" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj" />
+    <!-- Bootstrap (UP-06, TASK-095): the .addin entry assembly. This reference exists only so it
+         builds and deploys beside Core: Core must never bind a Bootstrap type (TASK-165, guarded by
+         BootstrapContractTests), because a Core update never replaces the Bootstrap. Shared code is
+         linked source (src/Shared). The runtime dependency is inverted: the Bootstrap loads Core. -->
+    <ProjectReference Include="..\RadKit.Revit.Bootstrap\RadKit.Revit.Bootstrap.csproj" />
+    <Compile Include="..\Shared\CoreStagingLayout.cs" Link="Shared\CoreStagingLayout.cs" />
+    <Compile Include="..\Shared\RadKitPaths.cs" Link="Shared\RadKitPaths.cs" />
+    <Compile Include="..\Shared\StagingLock.cs" Link="Shared\StagingLock.cs" />
+    <Compile Include="..\Shared\SemVersion.cs" Link="Shared\SemVersion.cs" />
+    <Compile Include="..\Shared\AssemblyMetadataText.cs" Link="Shared\AssemblyMetadataText.cs" />
+    <Compile Include="..\Shared\BootstrapFloor.cs" Link="Shared\BootstrapFloor.cs" />
+    <Compile Include="..\Shared\BootstrapStatus.cs" Link="Shared\BootstrapStatus.cs" />
+    <!-- TASK-165 AC#4: the oldest Bootstrap that can host this Core. A Bootstrap below it quarantines the
+         staged Core update (users must install the new release instead). Raise it ONLY when Core starts
+         relying on something an older Bootstrap does not do; BootstrapContractTests pin the value. -->
+    <AssemblyMetadata Include="RadKit.MinBootstrapVersion" Value="0.9.1" />
+    <!-- WPF-UI: must DEPLOY with Core — the Default ALC resolves Wpf.Ui beside Core.dll so modules
+         can share it via DefaultContextPolicy.ContractPrefixes. The old ExcludeAssets="runtime" Private="false"
+         here meant the DLL never reached the build output, and the dev machine only worked off
+         stale pre-flag copies in Addins\{year} — a fresh install crashed on the first WPF-UI
+         control (found by the TASK-093 bundle validation, 2026-07-04). -->
+    <PackageReference Include="WPF-UI" />
+    <PackageReference Include="Nice3point.Revit.Toolkit" />
+    <PackageReference Include="Nice3point.Revit.Extensions" />
+    <!-- Material.Icons.WPF: Core-only vector glyph control for in-window icons (pin, regex toggle,
+         locate). Not shared with modules, so a normal PackageReference (deploys with Core). -->
+    <PackageReference Include="Material.Icons.WPF" />
+    <PackageReference Include="Huml.Net" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Sinks.Debug" />
+  </ItemGroup>
+
+  <!-- MV-07 (TASK-046): optional Authenticode signing, BEFORE DeployAddin so the deployed copy is
+       the signed one. Configure via MSBuild properties or (equivalently) environment variables:
+       RadKitSigningThumbprint (cert store) or RadKitSigningCertPath (PFX; password comes from the
+       RADKIT_SIGN_PFX_PASSWORD env var inside the script, never a command line). No cert configured
+       → target self-skips: Debug builds stay silent, Release builds warn that the artefact is
+       unsigned (a release without a cert is a mistake worth surfacing; a dev build is not). -->
+  <PropertyGroup>
+    <RadKitSigningConfigured>false</RadKitSigningConfigured>
+    <RadKitSigningConfigured Condition="'$(RadKitSigningThumbprint)'!='' or '$(RadKitSigningCertPath)'!=''">true</RadKitSigningConfigured>
+  </PropertyGroup>
+  <Target Name="SignRadKitAssembly" AfterTargets="Build" BeforeTargets="GenerateAddinManifest" Condition="'$(RadKitSigningConfigured)'=='true'">
+    <PropertyGroup>
+      <_SignArgs Condition="'$(RadKitSigningThumbprint)'!=''">-Thumbprint $(RadKitSigningThumbprint)</_SignArgs>
+      <_SignArgs Condition="'$(RadKitSigningThumbprint)'==''">-PfxPath "$(RadKitSigningCertPath)"</_SignArgs>
+      <!-- 'none' skips timestamping (dev-loop signing must not make a network call per build);
+           an unset value falls through to the script's DigiCert default. -->
+      <_SignArgs Condition="'$(RadKitTimestampUrl)'=='none'">$(_SignArgs) -NoTimestamp</_SignArgs>
+      <_SignArgs Condition="'$(RadKitTimestampUrl)'!='' and '$(RadKitTimestampUrl)'!='none'">$(_SignArgs) -TimestampUrl "$(RadKitTimestampUrl)"</_SignArgs>
+      <_SignArgs Condition="'$(RadKitSignAllowUntrusted)'=='true'">$(_SignArgs) -AllowUntrusted</_SignArgs>
+    </PropertyGroup>
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\sign-radkit.ps1&quot; -Path &quot;$(TargetPath)&quot; $(_SignArgs)" />
+  </Target>
+  <Target Name="WarnUnsignedRelease" AfterTargets="Build" Condition="'$(RadKitSigningConfigured)'!='true' and $(Configuration.StartsWith('Release'))">
+    <Warning Text="RAD·kit: Release build is UNSIGNED (no RadKitSigningThumbprint/RadKitSigningCertPath configured) — Revit will show the unverified-publisher prompt. See tools/sign-radkit.ps1 (TASK-046)." />
+  </Target>
+
+  <!-- MV-02 (TASK-089): the .addin manifest is GENERATED per build (into $(TargetDir)), not a
+       hand-maintained file, so every deploy year gets a consistent manifest from one template.
+       Host assemblies (RevitAPI/RevitAPIUI/AdWindows) never reach $(TargetDir) at all since
+       TASK-080 (ExcludeAssets=runtime on the NuGet reference packages) — the old delete-after-copy
+       hygiene block is gone because there is nothing to delete. -->
+  <Target Name="GenerateAddinManifest" AfterTargets="Build">
+    <PropertyGroup>
+      <AddinManifestContent><![CDATA[<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Assembly>RadKit.Revit.Bootstrap.dll</Assembly>
+    <FullClassName>RadKit.Revit.Bootstrap.Bootstrap</FullClassName>
+    <ClientId>3E7A2B1C-9F4D-4E8A-B2C3-6D0E5F1A9B7C</ClientId>
+    <Name>RAD·kit</Name>
+    <VendorId>RADKit</VendorId>
+    <VendorDescription>RAD·kit open-source Revit framework</VendorDescription>
+  </AddIn>
+</RevitAddIns>]]></AddinManifestContent>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(TargetDir)RadKit.addin" Lines="$(AddinManifestContent)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+  </Target>
+
+  <!-- TASK-117: the owned-file manifest. The runtime set a Core install places (the dev deploy below, and the bundle's
+       Contents/{year}, which pack-bundle.ps1 copies from here), by bare file name. A Core update's Bootstrap deletes a
+       file only when the installed copy of this list names it and the new Core's copy does not. -->
+  <Target Name="GenerateOwnedFileManifest" AfterTargets="GenerateAddinManifest">
+    <ItemGroup>
+      <DeployRuntimeFiles Include="$(TargetDir)*.dll;$(TargetDir)*.json;$(TargetDir)RadKit.addin" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(TargetDir)RadKit.deployed-files.txt" Lines="@(DeployRuntimeFiles->'%(Filename)%(Extension)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="DeployAddin" AfterTargets="GenerateOwnedFileManifest">
+    <!-- QC-14 (TASK-072): with Revit open, the deployed Core DLLs are locked and Copy used to
+         hard-fail every build (MSB3027), forcing a Revit restart just to compile. WarnAndContinue
+         keeps the build green while still surfacing every copy failure as a visible warning
+         (nothing is silently swallowed); the explicit Warning below spells out the consequence.
+         Low Retries — a Revit lock never clears within a build, so the default 10x1s retry loop
+         only slowed builds down. Module deploys are unaffected (modules load from shadow copies). -->
+    <Copy SourceFiles="@(DeployRuntimeFiles)" DestinationFolder="$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\" SkipUnchangedFiles="true" Retries="2" RetryDelayMilliseconds="250" ContinueOnError="WarnAndContinue" Condition="Exists('$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\')" />
+    <Warning Text="RAD·kit: Core deploy incomplete — the Addins\$(RevitYear) folder is locked (is Revit running?). The build succeeded, but restart Revit to pick up Core changes."
+             Condition="'$(MSBuildLastTaskResult)' != 'true'" />
+  </Target>
+
+  <!-- TASK-112: Addins\{year} is shared with other add-ins, so it cannot be mirrored like a module
+       folder. Instead the deploy records the file names it placed there (RadKit.deployed-files.txt)
+       and, on the next deploy, deletes only names on that list it no longer produces: a file RAD·kit
+       never listed is never touched. A listed name that is not a bare file name is ignored. A delete
+       that fails (Revit holds the file) keeps the name listed, so the next deploy retries it. The
+       first deploy after this change only starts the list. -->
+  <Target Name="RemoveStaleAddinFiles" AfterTargets="DeployAddin" Condition="Exists('$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\')">
+    <PropertyGroup>
+      <_RadKitAddinsDir>$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\</_RadKitAddinsDir>
+      <_RadKitDeployedList>$(_RadKitAddinsDir)RadKit.deployed-files.txt</_RadKitDeployedList>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_RadKitDeployedList)" Condition="Exists('$(_RadKitDeployedList)')">
+      <Output TaskParameter="Lines" ItemName="_RadKitListedName" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_RadKitCurrentName Include="@(DeployRuntimeFiles->'%(Filename)%(Extension)')" />
+      <_RadKitDroppedName Include="@(_RadKitListedName)" Exclude="@(_RadKitCurrentName)"
+                          Condition="'%(Identity)' == '%(Filename)%(Extension)'" />
+      <_RadKitStaleAddinFile Include="@(_RadKitDroppedName->'$(_RadKitAddinsDir)%(Identity)')"
+                             Condition="Exists('$(_RadKitAddinsDir)%(Identity)')" />
+    </ItemGroup>
+    <Delete Files="@(_RadKitStaleAddinFile)" ContinueOnError="WarnAndContinue" />
+    <Message Text="[RadKit] Removed %(_RadKitStaleAddinFile.Identity): Core no longer deploys it"
+             Importance="high" Condition="'@(_RadKitStaleAddinFile)'!='' and !Exists('%(_RadKitStaleAddinFile.Identity)')" />
+    <ItemGroup>
+      <_RadKitStillListed Include="@(_RadKitCurrentName)" />
+      <_RadKitStillListed Include="%(_RadKitStaleAddinFile.Filename)%(_RadKitStaleAddinFile.Extension)"
+                          Condition="'@(_RadKitStaleAddinFile)'!='' and Exists('%(_RadKitStaleAddinFile.Identity)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_RadKitDeployedList)" Lines="@(_RadKitStillListed)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>

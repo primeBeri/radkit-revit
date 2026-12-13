@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Integration-test FIXTURE module (TASK-026) — a real compiled module the loader integration
+       tests load through the real ModuleLoader. NOT a shipped module: no deploy target, never
+       copied to the user's modules dir. The test stages module.huml + this DLL into a temp dir. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HappyFixtureModule</AssemblyName>
+    <RootNamespace>RadKit.Fixtures.HappyFixtureModule</RootNamespace>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\RadKit.Revit.SDK\RadKit.Revit.SDK.csproj">
+      <Private>false</Private>
+    </ProjectReference>
+    <!-- Revit API — NuGet reference assemblies (MV-01, TASK-080); never copied to output. -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

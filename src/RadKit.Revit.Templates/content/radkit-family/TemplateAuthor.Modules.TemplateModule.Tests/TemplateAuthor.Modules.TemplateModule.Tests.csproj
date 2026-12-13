@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Headless tests for the module's functional cores, on xunit.v3 and Microsoft.Testing.Platform (global.json).
+       No Revit type may be named here, in a test or in a type a test loads: RevitAPI.dll cannot load outside Revit.
+       Code that needs Revit is tested in the .RevitTests project. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+    <PackageReference Include="RadKit.Revit.SDK.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A project-wide using, so no file's using list depends on where the author's name sorts (dotnet format). -->
+    <Using Include="TemplateAuthor.Modules.TemplateModule.Commands" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TemplateAuthor.Modules.TemplateModule\TemplateAuthor.Modules.TemplateModule.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Module plumbing (SDK + Revit API references, MSB3277, per-year deploy) comes from
+       src/modules/Directory.Build.props/.targets — TASK-084, docs/conventions/module-csproj.md. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AssemblyName>BetaModule</AssemblyName>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- WPF-UI: compile-time ref only; Wpf.Ui is loaded by Core into Default ALC and shared
+         via DefaultContextPolicy.ContractPrefixes. ExcludeAssets=runtime keeps Wpf.Ui.dll out of the module
+         deploy directory. Private=false prevents it being copied to the build output. SPIKE TASK-1.11. -->
+    <PackageReference Include="WPF-UI" ExcludeAssets="runtime" Private="false" />
+  </ItemGroup>
+</Project>

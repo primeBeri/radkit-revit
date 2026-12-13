@@ -1,0 +1,75 @@
+<Project>
+  <!-- MV-07 (TASK-046): optional machine-local signing config (git-ignored). More reliable than
+       environment variables, which only reach processes started after they were set — an already
+       -open IDE/terminal rebuilds UNSIGNED and redeploys, resurrecting Revit's trust prompt. -->
+  <Import Project="$(MSBuildThisFileDirectory)radkit.signing.local.props" Condition="Exists('$(MSBuildThisFileDirectory)radkit.signing.local.props')" />
+  <PropertyGroup>
+    <!-- MV-04 (TASK-078): single source of truth for the RAD·kit version — flows to every
+         assembly (AssemblyVersion/FileVersion/InformationalVersion). Scheme: 0.9.x pre-V1,
+         bumped to 1.0.0 at the V1 release. The Revit year is a SEPARATE axis and is never
+         encoded here — see docs/conventions/versioning.md. -->
+    <Version>0.9.1</Version>
+    <!-- TASK-131: the release whose API the SDK's and SDK.Testing's PublicAPI.Shipped.txt record. Move it, with
+         Unshipped into Shipped, after each release (docs/conventions/compatibility.md, Public API). -->
+    <RadKitApiBaselineVersion>0.9.1</RadKitApiBaselineVersion>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- QC-10 (TASK-069): latest .NET analyzers at the default (recommended) mode. Style rules
+         live in .editorconfig; EnforceCodeStyleInBuild stays OFF deliberately: under
+         TreatWarningsAsErrors it would turn every IDExxxx suggestion into a build error burst.
+         Pre-PR check instead: dotnet format RadKit.Revit.sln (with the verify-no-changes flag). -->
+    <AnalysisLevel>latest</AnalysisLevel>
+    <!-- QC-12 (TASK-071): commit packages.lock.json per project so transitive versions cannot
+         drift between machines (Huml.Net is a pre-1.0 beta on the critical load path).
+         CI restores with: dotnet restore RadKit.Revit.sln (plus the locked-mode flag). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- ImplicitUsings is NOT set here — it is NOT supported for netstandard2.0 targets.
+         Projects targeting net6.0+ set it in their own csproj. -->
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- MV-02 (TASK-089): per-year build configurations. "Debug R25"/"Release R25" target Revit
+         2025, "Debug R26"/"Release R26" 2026 and "Debug R27"/"Release R27" 2027 (TASK-155); plain
+         Debug/Release remain the dev default (= R26 today). The year drives the Nice3point package pins (Directory.Packages.props),
+         REVIT{year} DefineConstants, the per-year lockfile, and the Addins\{year} deploy. -->
+    <Configurations>Debug;Release;Debug R25;Release R25;Debug R26;Release R26;Debug R27;Release R27</Configurations>
+    <RevitYear Condition="'$(RevitYear)'=='' and '$(Configuration)'!='' and $(Configuration.EndsWith(' R25'))">2025</RevitYear>
+    <RevitYear Condition="'$(RevitYear)'=='' and '$(Configuration)'!='' and $(Configuration.EndsWith(' R26'))">2026</RevitYear>
+    <RevitYear Condition="'$(RevitYear)'=='' and '$(Configuration)'!='' and $(Configuration.EndsWith(' R27'))">2027</RevitYear>
+    <RevitYear Condition="'$(RevitYear)'==''">2026</RevitYear>
+    <!-- RevitDir points at a LIVE install and is used only by targets that touch one (integration
+         runs). Compile references come from NuGet (TASK-080) and never use it. -->
+    <RevitDir  Condition="'$(RevitDir)'==''">C:\Program Files\Autodesk\Revit $(RevitYear)</RevitDir>
+    <DefineConstants>$(DefineConstants);REVIT$(RevitYear)</DefineConstants>
+    <!-- NuGet lockfiles are per-project, NOT per-configuration — the 2025 and 2026 package graphs
+         differ, so each year gets its own lockfile. Restore a specific year with
+         `dotnet restore /p:RevitYear=2025` (or build with -c "Release R25", which passes the
+         configuration through to the implicit restore). -->
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)\packages.$(RevitYear).lock.json</NuGetLockFilePath>
+    <!-- project.assets.json is also per-project (obj\), NOT per-configuration — without a per-year
+         obj, an R25 build after an R26 restore would silently compile against 2026 packages
+         (whichever restore ran last wins). Year-scoping the intermediate root gives each year its
+         own assets file. Set here (before Microsoft.Common.props) so MSBuildProjectExtensionsPath
+         follows it and the NuGet-generated props/targets import from the right place. -->
+    <BaseIntermediateOutputPath>obj\$(RevitYear)\</BaseIntermediateOutputPath>
+    <!-- Default globs only exclude $(BaseIntermediateOutputPath) (= obj\{year}\), so the OTHER
+         year's generated obj sources would be swept into Compile (CS0579 duplicate attributes).
+         Exclude the whole obj tree. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- MV-10 (TASK-034): only the SDK + SDK.Testing pack (they opt in with IsPackable=true).
+         PackageVersion is year-first, 4-part: {RevitYear}.{major}.{minor}.{patch}
+         (e.g. 2026.0.9.0; a prerelease <Version> like 1.0.0-rc.1 yields 2026.1.0.0-rc.1).
+         The year axis lives ONLY here and in artefact names — never in <Version> itself
+         (docs/conventions/versioning.md). Pack with tools/pack-sdk.ps1. NOTE: this block must
+         stay AFTER the RevitYear derivation above — properties evaluate top-down. -->
+    <IsPackable>false</IsPackable>
+    <PackageVersion>$(RevitYear).$(Version)</PackageVersion>
+    <Authors>RAD·kit contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/primeBeri/radkit-revit</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/primeBeri/radkit-revit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>

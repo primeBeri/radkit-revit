@@ -1,0 +1,75 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <!-- MV-01/MV-02 (TASK-080/089): Revit API reference assemblies from NuGet (Nice3point) — no
+       local Revit install needed to BUILD; Revit provides the real assemblies at runtime. The pins
+       are per-year, selected by $(RevitYear) (derived from the R25/R26/R27 configuration in
+       Directory.Build.props). API pins sit on the LOWEST stable line of each year (the year-RTM
+       surface): compiling against the oldest point release guarantees the framework never calls
+       an API missing on a user's un-updated install; newer runtimes bind fine (.NET resolves the
+       already-loaded RevitAPI by simple name). Raise a pin only to adopt a point-release API, and
+       document the raised floor. Toolkit/Extensions follow their per-year lines; they declare NO
+       NuGet dependency on the Api packages, so check a bump's real floor in the RevitAPI AssemblyRef
+       of their DLLs (already the x.4.x line: 2025.2.5 -> 25.4.60, 2026.1.5 -> 26.4.10). -->
+  <ItemGroup Condition="'$(RevitYear)'=='2025'">
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPI" Version="2025.0.2" />
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPIUI" Version="2025.0.2" />
+    <PackageVersion Include="Nice3point.Revit.Api.AdWindows" Version="2025.0.2" />
+    <PackageVersion Include="Nice3point.Revit.Toolkit" Version="2025.2.5" />
+    <PackageVersion Include="Nice3point.Revit.Extensions" Version="2025.2.6" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(RevitYear)'=='2026'">
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPI" Version="2026.0.4" />
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPIUI" Version="2026.0.4" />
+    <PackageVersion Include="Nice3point.Revit.Api.AdWindows" Version="2026.0.4" />
+    <PackageVersion Include="Nice3point.Revit.Toolkit" Version="2026.1.5" />
+    <PackageVersion Include="Nice3point.Revit.Extensions" Version="2026.1.6" />
+  </ItemGroup>
+  <!-- 2027 (TASK-155, decision-023): the packages are net10.0-windows only. No Toolkit or Extensions
+       release references RevitAPI <= 27.0.0.0: the lowest, 2027.0.0 of each, reference 27.0.10.0
+       (measured 2026-12-08; later ones 27.2-27.4). So Core's real 2027 floor is RevitAPI 27.0.10 by
+       version number; on a host below it the bind rests on Revit's own resolver, which bound the
+       spike's 27.4 references on a 27.3 host (TASK-109). Raise these only with the floor. -->
+  <ItemGroup Condition="'$(RevitYear)'=='2027'">
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPI" Version="2027.0.0" />
+    <PackageVersion Include="Nice3point.Revit.Api.RevitAPIUI" Version="2027.0.0" />
+    <PackageVersion Include="Nice3point.Revit.Api.AdWindows" Version="2027.0.0" />
+    <PackageVersion Include="Nice3point.Revit.Toolkit" Version="2027.0.0" />
+    <PackageVersion Include="Nice3point.Revit.Extensions" Version="2027.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageVersion Include="Huml.Net" Version="0.2.0-rc.2" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <!-- TASK-131: the SDK and SDK.Testing public-API baseline (src/RadKit.PublicApi.targets). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+    <!-- TASK-138: MTP hang dump for the headless suite (a hung ALC-collection test dumps, not just times out). -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
+    <!-- TASK-152: coverage for the CI ratchet. 18.12.x pairs with Microsoft.Testing.Platform 2.5.x. -->
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageVersion Include="WPF-UI" Version="4.3.0" />
+    <PackageVersion Include="Xunit.StaFact" Version="4.0.24" />
+    <!-- Integration tier (RadKit.Revit.SDK.IntegrationTests) — NUnit-based, runs inside Revit
+         via the ricaun.RevitTest adapter. Kept separate from the headless xUnit unit suite. -->
+    <!-- ricaun.RevitTest pins NUnit to EXACTLY 3.13.3 — its in-Revit runner rejects other versions
+         at load time ("'nunit.framework' version X is not allowed. Use the version 3.13.3"). -->
+    <PackageVersion Include="NUnit" Version="3.13.3" />
+    <PackageVersion Include="ricaun.RevitTest.TestAdapter" Version="1.11.1" />
+    <PackageVersion Include="Material.Icons" Version="3.0.2" />
+    <PackageVersion Include="Material.Icons.WPF" Version="3.0.2" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+    <!-- TASK-181/126: a module's PRIVATE Microsoft.* dependency in the tests — pure managed, in no shared
+         framework and in no Revit 2025-2027 install, so the Default ALC cannot serve it. (Not a
+         Microsoft.Extensions.* package: Revit's TPA list includes the ASP.NET Core shared framework.)
+         The headless suite copies it (never references it); PrivateDepFixtureModule references it. -->
+    <PackageVersion Include="Microsoft.IO.RecyclableMemoryStream" Version="3.0.1" />
+    <!-- TASK-221: a private NATIVE dependency for PrivateDepFixtureModule (runtimes/win-x64/native/e_sqlite3.dll). -->
+    <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+</Project>

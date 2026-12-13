@@ -1,0 +1,22 @@
+%HUML v0.2.0
+guid: "6F1D3A2B-9C4E-4B7A-8E21-5D0C7B9A3F14"
+id: "consumer-module"
+name: "Consumer Module"
+description: "TASK-131 AC#6: built against the packed SDK in CI"
+version: "1.0.0"
+author: "RAD·kit Samples"
+min-core-version: "0.9.0"
+assembly: "ConsumerModule.dll"
+entry-type: "ConsumerModule.ConsumerModuleEntry"
+ribbon::
+  - ::
+    tab: "Consumer"
+    panels::
+      - ::
+        name: "Consumer"
+        buttons::
+          - ::
+            type: "push"
+            name: "Hello"
+            text: "Hello"
+            command: "ConsumerModule.HelloCommand"

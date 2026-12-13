@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="00000000-0000-0000-0000-000000000002" name="fixture" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult testId="00000000-0000-0000-0000-00000000000a" testName="Fixture.Passes" outcome="Passed" />
+    <UnitTestResult testId="00000000-0000-0000-0000-00000000000b" testName="Fixture.Skipped" outcome="NotExecuted" />
+  </Results>
+  <ResultSummary outcome="Completed">
+    <Counters total="2" executed="1" passed="1" failed="0" notExecuted="1" />
+  </ResultSummary>
+</TestRun>

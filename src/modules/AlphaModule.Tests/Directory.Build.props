@@ -1,0 +1,6 @@
+<Project>
+  <!-- A test project is not a module: stop MSBuild's upward search here, so src/modules/Directory.Build.props (which
+       turns a project into a module and deploys it) never applies. Import only the repo-root props: version,
+       RevitYear from the configuration, per-year lockfile and obj. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../../'))" />
+</Project>

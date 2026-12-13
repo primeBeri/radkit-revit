@@ -1,0 +1,169 @@
+# Command authoring — functional core, imperative shell
+
+This guide is for **module authors** writing RAD·kit commands. It explains how to structure a
+command so its logic can be unit-tested headless (no running Revit), using the thin
+`IRevitCommandContext` the framework injects.
+
+> Maintainer-facing design rationale lives in [`.claude/rules/commands.md`](../../.claude/rules/commands.md).
+> Module identity/naming lives in [`module-naming.md`](module-naming.md). UI/threading rules live in
+> [`.claude/rules/wpf.md`](../../.claude/rules/wpf.md).
+
+## The two layers
+
+A Revit command mixes two very different kinds of code:
+
+- **Imperative shell** — talks to Revit: reads the active document and selection, pulls values off
+  `Element`s, runs transactions, writes output. It can only run inside Revit. Don't unit-test it.
+- **Functional core** — the actual decisions/calculations. If you keep it as pure `static` functions
+  that take **plain data** (ids as `long`, doubles, strings, your own records) and return plain data,
+  it runs in a headless xUnit process with zero Revit types. **This is what you test.**
+
+`Document`, `Element`, `ElementId` and friends are native-backed — they cannot be constructed or
+faked outside a running Revit process. So the way to get tests is **not** to fake Revit; it is to
+push the decisions into a core that never touches Revit in the first place.
+
+## What `RadKitCommandBase` gives you
+
+Derive from `RadKitCommandBase` and override `Run`. Five members are ready when `Run` is called. All
+are null-object-defaulted, so you never null-check them; outside the RAD·kit proxy they do nothing
+(`Ui` answers every prompt as cancelled):
+
+| Member | Type | Use it for |
+|--------|------|-----------|
+| `Output` | `IOutputChannel` | User-facing results, headers, element links |
+| `Log` | `IRadKitLogger` | Structured logging (`Log.Info("…{Id}", id)`) |
+| `Ui` | `IRadKitUiService` | Dialogs and forms: `Ui.Confirm(…)`, `Ui.SelectFromList(…)`, progress |
+| `Services` | `IRadKitServiceProvider` | Other framework services (`Services.GetService<T>()`), the manifest, the data directory |
+| `Context` | `IRevitCommandContext` | Document/selection handles + transaction runner |
+
+`Context` **abstracts orchestration, not the model.** You still use concrete `Document` / `Element`
+directly — the context just tells you *which* document, *what* is selected, and runs a *named*
+transaction for you.
+
+### `IRevitCommandContext` members
+
+| Member | Use it for |
+|--------|-----------|
+| `HasActiveDocument` | Guard before touching the document; return `Result.Cancelled` if false |
+| `ActiveDocument` / `ActiveUiDocument` | The concrete `Document` / `UIDocument` (null when nothing is open) |
+| `SelectedIds` | An **immutable snapshot** of selected `ElementId`s — feed this to your pure core |
+| `Selection` | The live `Selection` handle — only when you need to **change** the selection or pick |
+| `RunTransaction(name, doc => …)` | Run model edits in one named undo-able transaction |
+| `UiApplication` | Escape hatch for anything not covered — re-couples you to Revit; avoid in testable code |
+
+### `IRadKitUiService` members (`Ui`)
+
+Use these instead of `TaskDialog` or WPF of your own. RAD·kit shows every dialog modal to Revit's window, and builds
+all but the two pickers itself, themed to Revit's light or dark UI; the pickers are the standard Windows dialogs.
+Every one runs on Revit's UI thread, inside `Run`. **A cancelled dialog returns `null`** (`false` for `Confirm`):
+Cancel, Escape and the close box all cancel, so handle that path first.
+
+| Member | Shows | Returns |
+|--------|-------|---------|
+| `Alert(message, title)` | A message with OK | Nothing |
+| `Confirm(message, title, okText, cancelText)` | A message with two buttons | `true` for OK |
+| `Choose(prompt, choices, title)` | One command link per choice, one click to choose | The chosen index |
+| `AskForString` / `AskForNumber` / `AskForOneItem` | A text box / a slider / a one-pick list | The value |
+| `SelectFromList(options)` and `SelectViews`/`SelectSheets`/`SelectLevels`/`SelectViewTemplates` | A filterable checklist | The chosen items |
+| `PickFile(filter, title, initialDirectory)` | The Windows Open dialog, one existing file | Its full path |
+| `PickFolder(title, initialDirectory)` | The Windows folder dialog | Its full path |
+| `BeginProgress(title, max, …)` | A progress bar, optionally cancellable | A scope: `Step()`, `Cancelled` |
+
+A choice is text, or a `UiChoice` with a dimmed detail line beneath it; plain strings convert, and a `string[]`
+converts when spread: `[.. names]`. `PickFile`'s filter comes first and is the Windows file-dialog filter,
+`"Excel workbooks (*.xlsx)|*.xlsx|All files (*.*)|*.*"`; to give only a title, name it: `PickFile(title: "Open
+rooms")`. A start folder that is gone (an offline share, say) is ignored, so passing back a remembered folder is safe.
+Asking in a Revit-free core keeps the whole exchange testable with `FakeRadKitUiService`, which rejects what RAD·kit
+rejects:
+
+```csharp
+public static (int What, string Folder)? AskForExport(IRadKitUiService ui)
+{
+    var what = ui.Choose("Export what?", ["Sheets", new UiChoice("Views", "every view placed on a sheet")]);
+    if (what is null)
+        return null; // cancelled
+    var folder = ui.PickFolder("Export to");
+    return folder is null ? null : (what.Value, folder);
+}
+```
+
+## The shape to follow
+
+```csharp
+public class CountSelectionCommand : RadKitCommandBase
+{
+    protected override Result Run(ExternalCommandData data)
+    {
+        // ── Shell: guard + extract primitives ───────────────────────────────
+        if (!Context.HasActiveDocument)
+        {
+            Output.WriteLine("Open a document first.");
+            return Result.Cancelled;
+        }
+
+        // Snapshot selection → plain longs. Nothing Revit-typed crosses into the core.
+        var ids = Context.SelectedIds.Select(id => id.Value).ToList();
+
+        // ── Core: pure decision, unit-tested headless ───────────────────────
+        var summary = SelectionMath.Summarise(ids);   // static, POCO in/out
+
+        // ── Shell: present + (optionally) write back ────────────────────────
+        Output.WriteHeader("Selection");
+        Output.WriteLine($"{summary.Total} selected, {summary.Distinct} distinct.");
+
+        // Model edits go through one named transaction; the name shows in undo history.
+        // Context.RunTransaction("Tag selection", doc => { /* … */ });
+
+        return Result.Succeeded;
+    }
+}
+```
+
+The pure core and its headless test ship as a worked example in the test project:
+`src/RadKit.Revit.SDK.Tests/Examples/SelectionMath.cs` + `SelectionMathTests.cs` — plain xUnit, no
+`StaFact`, no Revit types.
+
+## Rules of thumb
+
+- **Guard with `HasActiveDocument`.** Reading `ActiveDocument` when nothing is open returns `null`;
+  `RunTransaction` / `UiApplication` on the null-object context throw.
+- **Read selection via `SelectedIds`, not `Selection`.** The snapshot is immutable and is exactly what
+  your pure core wants. Use `Selection` only to *set* the selection or run an interactive pick.
+- **All model edits go through `Context.RunTransaction(name, …)`.** It starts a named transaction,
+  commits on success, and on an exception rolls back and re-throws so the framework can route the
+  traceback to the Output window. Never swallow that exception, and never leave edits outside a
+  transaction.
+- **Never transact from inside a dialog callback.** Gather the user's choice, close the dialog, *then*
+  run the transaction (see the `IRadKitUiService` notes in `.claude/rules/ui-service.md`).
+- **Keep `Document`/`Element` out of your core.** Project to `long`/`double`/`string`/records in the
+  shell; let the core decide; apply the result back in the shell. That boundary is what makes the
+  logic testable.
+- **`UiApplication` is a last resort.** Anything you reach for there is, by definition, not
+  headless-testable.
+
+A command that remembers a choice between runs, such as the last folder, keeps it in the module's settings:
+`docs/conventions/module-settings.md`.
+
+## Testing with the fakes library
+
+`RadKit.Revit.SDK.Testing` ships fakes for the SDK abstractions so you can drive your core in xUnit:
+`FakeRadKitUiService` (scriptable answers — `Confirm`, `AskForString`/`AskForNumber`/`Choose`/`PickFile`/
+`PickFolder` queues with a default each, `SelectFromList` strategy), `FakeRadKitLogger`, `FakeProgressScope`, and `FakeRadKitServiceProvider`.
+These are **headless-safe**: pass them to a Revit-free core that takes `IRadKitUiService` /
+`IRadKitLogger` plus primitives (e.g. `bool hasActiveDocument`), and assert on the recorded calls and
+the return value. Worked example: `src/RadKit.Revit.SDK.Tests/Examples/`.
+
+`FakeOutputChannel` is headless-safe too (TASK-186): a core may take `IOutputChannel`, write text and
+`WriteElementLink(long)`, and the test asserts on the fake's `Entries`. `FakeRevitCommandContext` is
+**integration-tier only**: it constructs headless, but every member that names a Revit type (`ActiveDocument`,
+`SelectedIds`, `RunTransaction`, the `Set*` helpers) runs only inside Revit. Keep `IRevitCommandContext` out of
+your headless-tested core; pass primitives instead. The full headless-testing constraints are in
+[`.claude/rules/testing.md`](../../.claude/rules/testing.md).
+
+To test the imperative shell itself, run the command inside Revit with `RevitCommandRunner.Run`: it
+initialises the command with these fakes, as the proxy would, and returns its result, message, output and
+log. See [`integration-testing.md`](integration-testing.md) › *In-Revit tests in a module repository*. Worked
+examples: the module template's `HelloCommandTests` (`dotnet new radkit-family`), and RAD·kit's own
+[`CommandRunnerIntegrationTests`](../../src/RadKit.Revit.SDK.IntegrationTests/CommandRunnerIntegrationTests.cs),
+which link an element through `Output` and drive a command through the context's `SetSelectedIds` and
+`SetTransactionResult`.

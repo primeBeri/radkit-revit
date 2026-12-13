@@ -1,0 +1,2 @@
+#nullable enable
+*REMOVED*Foo.Old(char c = '\'') -> void

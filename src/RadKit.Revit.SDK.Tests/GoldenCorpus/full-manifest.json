@@ -1,0 +1,192 @@
+{
+  "Manifest": {
+    "Guid": "2b6e1f0a-7c4d-4e8b-9a35-d1f06c2e8b47",
+    "Id": "example.corpus.full",
+    "Name": "Full Manifest",
+    "Description": "Every key the 1.x manifest schema freezes",
+    "Version": "2.3.4-beta.1",
+    "Status": "Beta",
+    "Author": "RAD·kit Samples",
+    "Discipline": "Structure",
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": 2027,
+    "Assembly": "Example.Corpus.Full.dll",
+    "EntryType": "Example.Corpus.Full.FullModule",
+    "Ribbon": [
+      {
+        "Tab": "Corpus",
+        "Panels": [
+          {
+            "Name": "Everything",
+            "Order": 7,
+            "Buttons": [
+              {
+                "Type": "Push",
+                "Name": "Push",
+                "Text": "Push\nButton",
+                "Command": "Example.Corpus.Full.PushCommand",
+                "Tooltip": "Short tooltip",
+                "TooltipLong": "Long tooltip",
+                "Icon": "star",
+                "Url": null,
+                "HelpUrl": "https://example.com/help/push",
+                "Availability": "active-view",
+                "Highlight": "New",
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "ResourceLink",
+                "Name": "Link",
+                "Text": "Link",
+                "Command": null,
+                "Tooltip": "Opens a page",
+                "TooltipLong": "Opens a page in the browser",
+                "Icon": "link",
+                "Url": "https://example.com/page",
+                "HelpUrl": "https://example.com/help/link",
+                "Availability": null,
+                "Highlight": "None",
+                "Items": [],
+                "Stacked": []
+              },
+              {
+                "Type": "Pulldown",
+                "Name": "Pulldown",
+                "Text": "Pulldown",
+                "Command": null,
+                "Tooltip": "A pulldown",
+                "TooltipLong": "A pulldown of two items",
+                "Icon": "cloud",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": "Updated",
+                "Items": [
+                  {
+                    "Type": "Push",
+                    "Name": "PulldownPush",
+                    "Text": "Item",
+                    "Url": null,
+                    "Icon": "sync",
+                    "Command": "Example.Corpus.Full.ItemCommand",
+                    "Tooltip": "Item tooltip",
+                    "HelpUrl": "https://example.com/help/item",
+                    "Availability": "always",
+                    "Highlight": "New"
+                  },
+                  {
+                    "Type": "ResourceLink",
+                    "Name": "PulldownLink",
+                    "Text": "Item link",
+                    "Url": "https://example.com/item",
+                    "Icon": "link",
+                    "Command": null,
+                    "Tooltip": "Item link tooltip",
+                    "HelpUrl": "https://example.com/help/item-link",
+                    "Availability": null,
+                    "Highlight": null
+                  }
+                ],
+                "Stacked": []
+              },
+              {
+                "Type": "SplitButton",
+                "Name": "Split",
+                "Text": "Split",
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": "sync",
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [
+                  {
+                    "Type": "Push",
+                    "Name": "SplitPush",
+                    "Text": "Split item",
+                    "Url": null,
+                    "Icon": null,
+                    "Command": "Example.Corpus.Full.SplitCommand",
+                    "Tooltip": null,
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null
+                  }
+                ],
+                "Stacked": []
+              },
+              {
+                "Type": "Stack",
+                "Name": "Stack",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": [
+                  {
+                    "Type": "Push",
+                    "Name": "StackPush",
+                    "Text": "Stacked",
+                    "Command": "Example.Corpus.Full.StackCommand",
+                    "Tooltip": "Stacked tooltip",
+                    "TooltipLong": "Stacked long tooltip",
+                    "Icon": "star",
+                    "Url": null,
+                    "HelpUrl": "https://example.com/help/stacked",
+                    "Availability": "document-open",
+                    "Highlight": "Updated",
+                    "Items": [],
+                    "Stacked": []
+                  },
+                  {
+                    "Type": "ResourceLink",
+                    "Name": "StackLink",
+                    "Text": "Stacked link",
+                    "Command": null,
+                    "Tooltip": "Stacked link tooltip",
+                    "TooltipLong": null,
+                    "Icon": "link",
+                    "Url": "https://example.com/stacked",
+                    "HelpUrl": null,
+                    "Availability": null,
+                    "Highlight": null,
+                    "Items": [],
+                    "Stacked": []
+                  }
+                ]
+              },
+              {
+                "Type": "Slideout",
+                "Name": "",
+                "Text": null,
+                "Command": null,
+                "Tooltip": null,
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "LogLevel": "Warning",
+    "Highlight": "Updated"
+  },
+  "Problems": []
+}

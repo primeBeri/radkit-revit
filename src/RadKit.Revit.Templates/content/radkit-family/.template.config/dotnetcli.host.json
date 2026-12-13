@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json.schemastore.org/dotnetcli.host",
+  "symbolInfo": {
+    "author": {
+      "longName": "org",
+      "shortName": "au"
+    },
+    "submodule": {
+      "longName": "submodule"
+    },
+    "moduleIdOverride": {
+      "longName": "module-id"
+    },
+    "tab": {
+      "longName": "tab"
+    },
+    "years": {
+      "longName": "years"
+    },
+    "wpf": {
+      "longName": "wpf"
+    },
+    "revitTests": {
+      "longName": "revit-tests"
+    },
+    "licence": {
+      "longName": "licence"
+    },
+    "standalone": {
+      "longName": "standalone"
+    }
+  },
+  "usageExamples": [
+    "-n Survey --org Acme -o radkit-module-survey"
+  ]
+}

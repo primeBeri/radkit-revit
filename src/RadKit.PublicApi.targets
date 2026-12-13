@@ -1,0 +1,60 @@
+<Project>
+  <!-- TASK-131: the 1.x public-API freeze for RadKit.Revit.SDK and RadKit.Revit.SDK.Testing.
+       PublicAPI.Shipped.txt is the API of the release named by RadKitApiBaselineVersion (Directory.Build.props);
+       PublicAPI.Unshipped.txt records every change since. An unrecorded addition fails the build (RS0016), as does
+       an unrecorded removal (RS0017: add the old line to Unshipped with a *REMOVED* prefix).
+       Policy and release steps: docs/conventions/compatibility.md, Public API. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)\PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)\PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <RadKitPublicApiUnshipped Condition="'$(RadKitPublicApiUnshipped)'==''">$(MSBuildProjectDirectory)\PublicAPI.Unshipped.txt</RadKitPublicApiUnshipped>
+  </PropertyGroup>
+
+  <!-- The version policy: what Unshipped records must fit the version being built. An addition needs a new minor
+       over the baseline (a module built against a patch would bind on an older Core of the same minor, since the
+       SDK's AssemblyVersion is {major}.{minor}.0.0); a removal or change needs a new major. A Version equal to the
+       baseline is a release not yet bumped, so it passes; prerelease tags are ignored. A baseline older than the
+       last release (the step after a release was skipped) fails, or every check above would pass silently.
+       Self-tested by tools/ci/Test-CiGuards.ps1. -->
+  <Target Name="RadKitCheckApiVersionPolicy" BeforeTargets="CoreCompile" Condition="'$(DesignTimeBuild)'!='true'">
+    <PropertyGroup>
+      <_RadKitApiPolicy>See docs/conventions/compatibility.md, Public API.</_RadKitApiPolicy>
+      <_RadKitApiV>$([System.Text.RegularExpressions.Regex]::Match('$(Version)', '^\d+\.\d+\.\d+').Value)</_RadKitApiV>
+      <_RadKitApiB>$([System.Text.RegularExpressions.Regex]::Match('$(RadKitApiBaselineVersion)', '^\d+\.\d+\.\d+$').Value)</_RadKitApiB>
+    </PropertyGroup>
+    <Error Condition="'$(_RadKitApiB)'==''"
+           Text="RAD·kit API policy: RadKitApiBaselineVersion ('$(RadKitApiBaselineVersion)') must be a stable release version, major.minor.patch with no prerelease tag. $(_RadKitApiPolicy)" />
+    <Error Condition="!Exists('$(RadKitPublicApiUnshipped)')"
+           Text="RAD·kit API policy: $(RadKitPublicApiUnshipped) is missing. Every API-tracked project keeps one, holding at least #nullable enable. $(_RadKitApiPolicy)" />
+    <Error Condition="'$(_RadKitApiV)'==''"
+           Text="RAD·kit API policy: Version ('$(Version)') must start major.minor.patch. $(_RadKitApiPolicy)" />
+    <!-- After the checks above, _RadKitApiV and _RadKitApiB are both exactly N.N.N. -->
+    <PropertyGroup>
+      <_RadKitApiText>$([System.IO.File]::ReadAllText('$(RadKitPublicApiUnshipped)'))</_RadKitApiText>
+      <_RadKitApiRemoves>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RadKitApiText)', '(?m)^\*REMOVED\*'))</_RadKitApiRemoves>
+      <_RadKitApiAdds>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RadKitApiText)', '(?m)^(?!\*REMOVED\*|#)\S'))</_RadKitApiAdds>
+      <_RadKitApiReleased>$([MSBuild]::VersionGreaterThan('$(_RadKitApiV)', '$(_RadKitApiB)'))</_RadKitApiReleased>
+      <_RadKitApiVMajor>$(_RadKitApiV.Split('.')[0])</_RadKitApiVMajor>
+      <_RadKitApiVMinor>$(_RadKitApiV.Split('.')[1])</_RadKitApiVMinor>
+      <_RadKitApiVPatch>$(_RadKitApiV.Split('.')[2])</_RadKitApiVPatch>
+      <_RadKitApiBMajor>$(_RadKitApiB.Split('.')[0])</_RadKitApiBMajor>
+      <_RadKitApiBMinor>$(_RadKitApiB.Split('.')[1])</_RadKitApiBMinor>
+      <_RadKitApiSameMajor>$([System.String]::Equals('$(_RadKitApiVMajor)', '$(_RadKitApiBMajor)'))</_RadKitApiSameMajor>
+      <_RadKitApiSameMinor>$([System.String]::Equals('$(_RadKitApiVMajor).$(_RadKitApiVMinor)', '$(_RadKitApiBMajor).$(_RadKitApiBMinor)'))</_RadKitApiSameMinor>
+    </PropertyGroup>
+    <Error Condition="$([MSBuild]::VersionLessThan('$(_RadKitApiV)', '$(_RadKitApiB)'))"
+           Text="RAD·kit API policy: Version $(Version) is below RadKitApiBaselineVersion $(RadKitApiBaselineVersion). The baseline names the release PublicAPI.Shipped.txt records, so it cannot be newer than the version being built. $(_RadKitApiPolicy)" />
+    <!-- X.Y.Z with Z > 0 means X.Y.0 has shipped, so the baseline must be in X.Y; X.Y.0 with Y > 0 means X.(Y-1)
+         has shipped, so the baseline must be in X. After the error above, so a Version below the baseline gets that one. -->
+    <Error Condition="('$(_RadKitApiVPatch)'!='0' and '$(_RadKitApiSameMinor)'!='True') or ('$(_RadKitApiVPatch)'=='0' and '$(_RadKitApiVMinor)'!='0' and '$(_RadKitApiSameMajor)'!='True')"
+           Text="RAD·kit API policy: RadKitApiBaselineVersion $(RadKitApiBaselineVersion) is older than the last release before $(Version), so the step after that release was skipped and the policy can't check this build. Move PublicAPI.Unshipped.txt into PublicAPI.Shipped.txt (SDK and SDK.Testing) and set RadKitApiBaselineVersion to the last release. $(_RadKitApiPolicy)" />
+    <Error Condition="'$(_RadKitApiReleased)'=='true' and '$(_RadKitApiRemoves)'=='True' and '$(_RadKitApiSameMajor)'=='True'"
+           Text="RAD·kit API policy: $(MSBuildProjectName) $(Version) stays in the major version of $(RadKitApiBaselineVersion), but PublicAPI.Unshipped.txt removes or changes public API (its *REMOVED* lines). A module built against $(RadKitApiBaselineVersion) would fail on it with MissingMethodException or TypeLoadException. Restore the member, or release a new major. $(_RadKitApiPolicy)" />
+    <Error Condition="'$(_RadKitApiReleased)'=='true' and '$(_RadKitApiAdds)'=='True' and '$(_RadKitApiSameMinor)'=='True'"
+           Text="RAD·kit API policy: $(MSBuildProjectName) $(Version) is a patch release over $(RadKitApiBaselineVersion), but PublicAPI.Unshipped.txt adds public API. A module built against it would bind on an older Core of the same minor and fail with MissingMethodException. Release a new minor, or hold the addition back. If these lines shipped in $(RadKitApiBaselineVersion), the step after that release was skipped: move them into PublicAPI.Shipped.txt. $(_RadKitApiPolicy)" />
+  </Target>
+</Project>

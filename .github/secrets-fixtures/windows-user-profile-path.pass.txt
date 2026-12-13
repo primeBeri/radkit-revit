@@ -1,0 +1,11 @@
+%USERPROFILE%\source\repos\RadKit
+%APPDATA%\RadKit\Revit\2026\Modules
+C:\Users\%USERNAME%\AppData\Local\Temp
+C:\Users\<user>\AppData\Roaming
+C:\Users\{user}\Documents
+C:\Users\$env:USERNAME\Desktop
+C:\Users\Public\Documents
+C:\Users\Default\AppData
+C:\Users\you\source
+C:\Users\runneradmin\AppData
+C:\Users\…\AppData

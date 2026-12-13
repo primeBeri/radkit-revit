@@ -1,0 +1,3 @@
+#nullable enable
+Foo.Bar(char c = ',', string s = "a;b") -> void
+Foo.Baz.get -> int

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- In-Revit tests: ricaun.RevitTest launches the Revit year of the Revit API reference below, in Viewer mode, and
+       runs these NUnit tests inside it. ricaun is a VSTest adapter, so global.json beside this file selects VSTest:
+       run them from this folder (dotnet test -c "Release R26"), not from the repository root. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- RadKit.Revit.SDK.Testing's in-Revit harness: Viewer-mode run settings, the sample models, the package checks. -->
+    <RadKitInRevitTests>true</RadKitInRevitTests>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="RadKit.Revit.SDK" />
+    <PackageReference Include="RadKit.Revit.SDK.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="ricaun.RevitTest.TestAdapter" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A project-wide using, so no file's using list depends on where the author's name sorts (dotnet format). -->
+    <Using Include="TemplateAuthor.Modules.TemplateModule.Commands" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TemplateAuthor.Modules.TemplateModule\TemplateAuthor.Modules.TemplateModule.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,21 @@
+{
+  "Manifest": {
+    "Guid": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+    "Id": "test.loglevel",
+    "Name": "LogLevel Test Module",
+    "Description": "Minimal module for testing log-level deserialization",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "Test",
+    "Discipline": null,
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2026,
+    "MaxRevitVersion": null,
+    "Assembly": "TestModule.dll",
+    "EntryType": "TestModule.TestModule",
+    "Ribbon": [],
+    "LogLevel": "Debug",
+    "Highlight": "None"
+  },
+  "Problems": []
+}

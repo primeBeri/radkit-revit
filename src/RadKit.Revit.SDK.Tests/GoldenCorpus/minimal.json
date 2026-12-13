@@ -1,0 +1,21 @@
+{
+  "Manifest": {
+    "Guid": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "Id": "rad.test.alpha",
+    "Name": "Test Alpha",
+    "Description": "Minimal test module for Phase 2 loader tests",
+    "Version": "1.0.0",
+    "Status": "Development",
+    "Author": "Test",
+    "Discipline": null,
+    "MinCoreVersion": "1.0.0",
+    "MinRevitVersion": 2025,
+    "MaxRevitVersion": null,
+    "Assembly": "RadKit.Test.Alpha.dll",
+    "EntryType": "RadKit.Test.Alpha.AlphaModule",
+    "Ribbon": [],
+    "LogLevel": null,
+    "Highlight": "None"
+  },
+  "Problems": []
+}

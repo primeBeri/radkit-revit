@@ -1,0 +1,477 @@
+<Project>
+  <!--
+    RAD·kit module build plumbing — targets half (TASK-084, PY-02). Opt in from a module csproj:
+
+      <RadKitModule>true</RadKitModule>
+
+    and reference RadKit.Revit.SDK + Nice3point.Revit.Api.RevitAPI/RevitAPIUI (both with
+    ExcludeAssets="runtime" PrivateAssets="all"). The Revit references are deliberately NOT supplied
+    by this file or by the SDK package: they stay non-transitive so headless test projects never
+    gain Revit compile surface (.claude/rules/testing.md). RadKitValidateModule fails the build
+    instead of letting a module compile against the wrong (or no) Revit API.
+
+    Knobs (all optional):
+      RadKitModuleRevitYear      deploy year; defaults to $(RevitYear), else the SDK package's year
+      RadKitModulesDir           deploy root; defaults to %APPDATA%\RadKit\Revit\{year}\Modules
+      RadKitDeployModule=false   build only, skip the deploy copy
+      RadKitSkipRevitApiCheck=true  skip RADKIT001/RADKIT002 (e.g. legacy HintPath references)
+      RadKitPackModule=true      also pack this year's {id}-{version}-revit{year}.zip after the build (TASK-182)
+      RadKitPackageOutputPath    where zips go; defaults to $(MSBuildProjectDirectory)\bin\RadKitPackages\
+      RadKitPackYears            the years RadKitPack builds; defaults to the supported years within module.huml's range
+      RadKitPackConfiguration    the configuration RadKitPack builds each year with; defaults to Release
+
+    One command packs every year: dotnet build MyModule.csproj -t:RadKitPack
+
+    What a module folder (and its zip) holds is ONE item set, @(RadKitModulePayload), from the
+    RadKitResolveModulePayload target: the module assembly (+ pdb), module.huml, icons, and the
+    module's private dependencies (TASK-126). Deploy mirrors it (TASK-112); packaging zips it.
+  -->
+
+  <PropertyGroup Condition="'$(RadKitModule)'=='true'">
+    <!-- Benign assembly-version conflicts from the Revit API reference assemblies. -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+    <RadKitModuleRevitYear Condition="'$(RadKitModuleRevitYear)'==''">$(RevitYear)</RadKitModuleRevitYear>
+    <RadKitModuleRevitYear Condition="'$(RadKitModuleRevitYear)'==''">$(RadKitSdkRevitYear)</RadKitModuleRevitYear>
+    <!-- A class library does not copy its NuGet dependencies to the output by default; a module must,
+         so its private dependencies reach the payload (TASK-126). -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- The NuGet packages whose assemblies Core itself loads into the Default ALC (regex on the package
+         id). Their copy-local files are dropped from a module's payload: the module gets Core's copy.
+         Keep in step with RadKit.Revit.Core's shared PackageReferences (DefaultContextPolicyTests
+         fails when Core gains one that is neither covered here nor listed as Core-only). -->
+    <_RadKitCorePackagePattern>(?i)^(RadKit\.Revit\.SDK|Nice3point\.Revit\..+|WPF-UI|WPF-UI\.Abstractions)$</_RadKitCorePackagePattern>
+    <!-- Assemblies the Default ALC always serves to modules (prefix match, case-insensitive). The
+         loader never loads a module's copy, so RADKIT005 refuses a payload file with such a name (a
+         module or helper assembly called RevitAPIHelpers, a Wpf.Ui.* package Core does not ship).
+         Mirrors DefaultContextPolicy.ContractPrefixes in Core: edit both together
+         (DefaultContextPolicyTests fails on drift). System.*/Microsoft.* names are not listed: the
+         loader takes Revit's .NET platform from Default when the runtime's copy is at least as new
+         as the module's (a newer copy the module ships loads privately), and any other package the
+         module ships loads privately (decision-024). -->
+    <_RadKitSharedAssemblyPrefixes>RadKit.Revit.SDK;RevitAPI;RevitAPIUI;AdWindows;AdskRcManaged;Nice3point.Revit;Wpf.Ui;PresentationCore;PresentationFramework;WindowsBase;System.Xaml;netstandard;mscorlib</_RadKitSharedAssemblyPrefixes>
+    <_RadKitSharedAssemblyPattern>(?i)^($(_RadKitSharedAssemblyPrefixes.Replace('.', '\.').Replace(';', '|')))</_RadKitSharedAssemblyPattern>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RadKitModule)'=='true'">
+    <RadKitPackageOutputPath Condition="'$(RadKitPackageOutputPath)'==''">$(MSBuildProjectDirectory)\bin\RadKitPackages\</RadKitPackageOutputPath>
+    <!-- A separate property: a caller may pass RadKitPackageOutputPath as a global property (-p:), which a project
+         cannot reassign, so normalising it in place would be silently ignored. -->
+    <_RadKitPackageOutputDir>$([MSBuild]::EnsureTrailingSlash('$(RadKitPackageOutputPath)'))</_RadKitPackageOutputDir>
+    <!-- The supported years; RadKitPack keeps those within module.huml's min-/max-revit-version. -->
+    <RadKitPackYears Condition="'$(RadKitPackYears)'==''">2025;2026;2027</RadKitPackYears>
+    <RadKitPackConfiguration Condition="'$(RadKitPackConfiguration)'==''">Release</RadKitPackConfiguration>
+  </PropertyGroup>
+
+  <!-- module.huml's top-level id, version, min- and max-revit-version, for the zip name and the years to pack
+       (TASK-182). Only those flat scalar lines are read, so no HUML parser ships in the build. Problem is set when the
+       file is missing, or when {id}-{version}-revit{year}.zip would not parse back to the same id and version under
+       UpdateAssetName's rule (mirrored below: the right-most hyphen whose suffix is a lenient SemVer). -->
+  <!-- A pack's DLLs and PDBs must not carry this machine's paths (TASK-280): the PDB path in each DLL's debug directory,
+       the SourceLink map's keys. Deterministic source paths map the git root to /_/; outside git no source root covers
+       the project folder, so it gets its own mapping, and so does the obj folder, which a build may put elsewhere
+       (BaseIntermediateOutputPath, already set here). The first matching mapping wins; , and = are doubled, as the
+       compiler's /pathmap requires. Any project that imports these targets, a helper too, when RadKitPackModule is
+       true: set in a project file, that includes its Debug and deploy builds; otherwise packs only. RadKitPackModule
+       may come from the project file, so this is in the targets, which evaluate after it. -->
+  <PropertyGroup Condition="'$(RadKitPackModule)'=='true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <_RadKitPackName>$(MSBuildProjectName.Replace(',', ',,').Replace('=', '=='))</_RadKitPackName>
+    <_RadKitPackObjDir>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)'))</_RadKitPackObjDir>
+    <_RadKitPackPathMap>$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)').Replace(',', ',,').Replace('=', '=='))=/_/$(_RadKitPackName)/,$(_RadKitPackObjDir.Replace(',', ',,').Replace('=', '=='))=/_/$(_RadKitPackName)/obj/</_RadKitPackPathMap>
+    <PathMap Condition="'$(PathMap)'==''">$(_RadKitPackPathMap)</PathMap>
+    <PathMap Condition="'$(PathMap)'!='$(_RadKitPackPathMap)'">$(PathMap),$(_RadKitPackPathMap)</PathMap>
+  </PropertyGroup>
+
+  <UsingTask TaskName="RadKitReadModuleManifest" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ManifestPath ParameterType="System.String" Required="true" />
+      <Id ParameterType="System.String" Output="true" />
+      <Version ParameterType="System.String" Output="true" />
+      <MinRevitVersion ParameterType="System.String" Output="true" />
+      <MaxRevitVersion ParameterType="System.String" Output="true" />
+      <Problem ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Id = Version = MinRevitVersion = MaxRevitVersion = Problem = "";
+        if (!System.IO.File.Exists(ManifestPath))
+        {
+            Problem = "there is no module.huml at " + ManifestPath;
+            return true;
+        }
+        var lines = System.IO.File.ReadAllLines(ManifestPath);
+        string Read(string key)
+        {
+            var pattern = "^" + System.Text.RegularExpressions.Regex.Escape(key) + @":[ \t]*(?:""(?<v>[^""]*)""|(?<v>[^\s#]+))";
+            foreach (var line in lines)
+            {
+                var match = System.Text.RegularExpressions.Regex.Match(line, pattern);
+                if (match.Success) return match.Groups["v"].Value.Trim();
+            }
+            return "";
+        }
+        Id = Read("id");
+        Version = Read("version");
+        MinRevitVersion = Read("min-revit-version");
+        MaxRevitVersion = Read("max-revit-version");
+
+        // SemVersion.TryParse's rule (Core): 1-3 numeric parts, an optional non-empty dotted prerelease, build metadata ignored.
+        bool IsSemVer(string text)
+        {
+            var plus = text.IndexOf('+');
+            if (plus == 0) return false;
+            if (plus > 0) text = text.Substring(0, plus);
+            var dash = text.IndexOf('-');
+            if (dash == 0) return false;
+            var core = dash > 0 ? text.Substring(0, dash) : text;
+            var prerelease = dash > 0 ? text.Substring(dash + 1) : "";
+            if (dash > 0 && prerelease.Length == 0) return false;
+            var parts = core.Split('.');
+            if (parts.Length > 3) return false;
+            foreach (var part in parts)
+            {
+                if (part.Length == 0 || part.Length > 9) return false; // int.TryParse's range, near enough
+                foreach (var c in part) if (c < '0' || c > '9') return false;
+            }
+            if (prerelease.Length > 0) foreach (var identifier in prerelease.Split('.')) if (identifier.Length == 0) return false;
+            return true;
+        }
+        if (Id.Length == 0 || Version.Length == 0)
+            Problem = "it has no top-level id or version (id: '" + Id + "', version: '" + Version + "')";
+        else if (Id == "." || Id == ".." || Id.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0)
+            Problem = "its id '" + Id + "' cannot name a file";
+        else
+        {
+            // UpdateAssetName: the right-most hyphen whose suffix starts with a digit and parses as a SemVer splits id and version.
+            var head = Id + "-" + Version;
+            string parsedId = null, parsedVersion = null;
+            for (var i = head.LastIndexOf('-'); i > 0; i = head.LastIndexOf('-', i - 1))
+            {
+                var candidate = head.Substring(i + 1);
+                if (candidate.Length == 0 || candidate[0] < '0' || candidate[0] > '9' || !IsSemVer(candidate)) continue;
+                parsedId = head.Substring(0, i);
+                parsedVersion = candidate;
+                break;
+            }
+            if (parsedId != Id || parsedVersion != Version)
+                Problem = "'" + head + "-revit{year}.zip' would not parse back to id '" + Id + "' and version '" + Version +
+                          "' (sources read " + (parsedVersion == null ? "no version" : "id '" + parsedId + "', version '" + parsedVersion + "'") +
+                          "). Use a semantic version such as 1.2.0 or 1.2.0-beta.1";
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- One item per reference a file makes to one of ReferenceNames, with ReferenceName and ReferenceMajor metadata.
+       System.Reflection.Metadata is always loaded in MSBuild's own process, but it is not in the netstandard surface
+       an inline task compiles against, so it is reached through reflection. -->
+  <UsingTask TaskName="RadKitReadReferenceMajor" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <ReferenceNames ParameterType="System.String[]" Required="true" />
+      <Referencing ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var srm = System.Reflection.Assembly.Load("System.Reflection.Metadata");
+        var peReaderType = srm.GetType("System.Reflection.PortableExecutable.PEReader", true);
+        var getReader = srm.GetType("System.Reflection.Metadata.PEReaderExtensions", true)
+            .GetMethod("GetMetadataReader", new[] { peReaderType });
+        var hasMetadata = peReaderType.GetProperty("HasMetadata");
+        var readerType = srm.GetType("System.Reflection.Metadata.MetadataReader", true);
+        var referenceType = srm.GetType("System.Reflection.Metadata.AssemblyReference", true);
+        var assemblyReferences = readerType.GetProperty("AssemblyReferences");
+        var getAssemblyReference = readerType.GetMethod("GetAssemblyReference");
+        var getString = readerType.GetMethod("GetString", new[] { srm.GetType("System.Reflection.Metadata.StringHandle", true) });
+        var referenceName = referenceType.GetProperty("Name");
+        var referenceVersion = referenceType.GetProperty("Version");
+        var referencing = new System.Collections.Generic.List<Microsoft.Build.Framework.ITaskItem>();
+        foreach (var file in Files)
+        {
+            using (var stream = System.IO.File.OpenRead(file.ItemSpec))
+            using (var pe = (System.IDisposable)System.Activator.CreateInstance(peReaderType, stream))
+            {
+                if (!(bool)hasMetadata.GetValue(pe)) continue; // a native DLL
+                var md = getReader.Invoke(null, new object[] { pe });
+                foreach (var handle in (System.Collections.IEnumerable)assemblyReferences.GetValue(md))
+                {
+                    var reference = getAssemblyReference.Invoke(md, new[] { handle });
+                    var name = (string)getString.Invoke(md, new[] { referenceName.GetValue(reference) });
+                    if (System.Array.IndexOf(ReferenceNames, name) < 0) continue;
+                    var item = new Microsoft.Build.Utilities.TaskItem(file.ItemSpec);
+                    item.SetMetadata("ReferenceName", name);
+                    item.SetMetadata("ReferenceMajor", ((System.Version)referenceVersion.GetValue(reference)).Major.ToString());
+                    referencing.Add(item);
+                }
+            }
+        }
+        Referencing = referencing.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- One item per file that holds one of Roots, the build machine's own absolute paths (TASK-280), with Root metadata.
+       A root is looked for followed by a separator (a leak is a path under it, and C:\Users\user must not match
+       C:\Users\username): as written, with forward slashes, JSON-escaped (\\) and as UTF-16, ignoring ASCII case.
+       Mirrored by Find-MachinePath in tools/pack-bundle.ps1 (the bundle): edit both together. -->
+  <UsingTask TaskName="RadKitFindMachinePaths" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Roots ParameterType="System.String[]" Required="true" />
+      <Found ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.Collections.Generic" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // ASCII-only case folding, the same on both sides: a non-ASCII letter must compare as written.
+        byte[] Fold(byte[] bytes)
+        {
+            for (var i = 0; i < bytes.Length; i++)
+                if (bytes[i] >= (byte)'A' && bytes[i] <= (byte)'Z') bytes[i] = (byte)(bytes[i] + 32);
+            return bytes;
+        }
+        bool Contains(byte[] data, byte[] needle)
+        {
+            for (var i = 0; i + needle.Length <= data.Length; i++)
+            {
+                var j = 0;
+                while (j < needle.Length && data[i + j] == needle[j]) j++;
+                if (j == needle.Length) return true;
+            }
+            return false;
+        }
+        var needles = new List<(string Root, byte[] Bytes)>();
+        foreach (var raw in Roots)
+        {
+            var root = (raw ?? string.Empty).Trim().TrimEnd('\\', '/');
+            if (root.Length < 4) continue; // never a drive root
+            foreach (var form in new[] { root + "\\", root.Replace('\\', '/') + "/", root.Replace("\\", "\\\\") + "\\\\" })
+            {
+                needles.Add((root, Fold(Encoding.UTF8.GetBytes(form))));
+                needles.Add((root, Fold(Encoding.Unicode.GetBytes(form))));
+            }
+        }
+        var found = new List<Microsoft.Build.Framework.ITaskItem>();
+        foreach (var file in Files)
+        {
+            var path = file.GetMetadata("FullPath");
+            if (!File.Exists(path)) continue;
+            var data = Fold(File.ReadAllBytes(path));
+            foreach (var needle in needles)
+            {
+                if (!Contains(data, needle.Bytes)) continue;
+                var item = new Microsoft.Build.Utilities.TaskItem(file.ItemSpec);
+                item.SetMetadata("Root", needle.Root);
+                found.Add(item);
+                break;
+            }
+        }
+        Found = found.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="RadKitValidateModule" BeforeTargets="BeforeBuild" Condition="'$(RadKitModule)'=='true'">
+    <Error Code="RADKIT000"
+           Condition="'$(RadKitModuleRevitYear)'==''"
+           Text="RAD·kit: cannot determine the Revit year for module '$(AssemblyName)'. Set RevitYear (or RadKitModuleRevitYear), or reference the RadKit.Revit.SDK package for your Revit year." />
+
+    <ItemGroup Condition="'$(RadKitSkipRevitApiCheck)'!='true'">
+      <_RadKitRevitApiRef Include="@(PackageReference->WithMetadataValue('Identity','Nice3point.Revit.Api.RevitAPI'))" />
+    </ItemGroup>
+    <Error Code="RADKIT001"
+           Condition="'$(RadKitSkipRevitApiCheck)'!='true' and '@(_RadKitRevitApiRef)'==''"
+           Text="RAD·kit: module '$(AssemblyName)' has no Nice3point.Revit.Api.RevitAPI reference. Add &lt;PackageReference Include=&quot;Nice3point.Revit.Api.RevitAPI&quot; Version=&quot;$(RadKitModuleRevitYear).*&quot; ExcludeAssets=&quot;runtime&quot; PrivateAssets=&quot;all&quot; /&gt; (and RevitAPIUI) — the SDK deliberately does not flow them. See docs/conventions/module-csproj.md." />
+
+    <!-- Year cross-checks: the Revit API pin (inline Version/VersionOverride, or a central
+         PackageVersion) and the SDK package year must both match the deploy year. -->
+    <PropertyGroup Condition="'$(RadKitSkipRevitApiCheck)'!='true' and '@(_RadKitRevitApiRef)'!=''">
+      <_RadKitRevitApiVersion>@(_RadKitRevitApiRef->'%(VersionOverride)')</_RadKitRevitApiVersion>
+      <_RadKitRevitApiVersion Condition="'$(_RadKitRevitApiVersion)'==''">@(_RadKitRevitApiRef->'%(Version)')</_RadKitRevitApiVersion>
+      <_RadKitRevitApiVersion Condition="'$(_RadKitRevitApiVersion)'==''">@(PackageVersion->WithMetadataValue('Identity','Nice3point.Revit.Api.RevitAPI')->'%(Version)')</_RadKitRevitApiVersion>
+      <_RadKitRevitApiVersion>$(_RadKitRevitApiVersion.TrimStart('['))</_RadKitRevitApiVersion>
+    </PropertyGroup>
+    <Error Code="RADKIT002"
+           Condition="'$(_RadKitRevitApiVersion)'!='' and !$(_RadKitRevitApiVersion.StartsWith('$(RadKitModuleRevitYear).'))"
+           Text="RAD·kit: module '$(AssemblyName)' targets Revit $(RadKitModuleRevitYear) but references Nice3point.Revit.Api.RevitAPI $(_RadKitRevitApiVersion). Use the $(RadKitModuleRevitYear).x reference package." />
+    <Error Code="RADKIT003"
+           Condition="'$(RadKitSdkRevitYear)'!='' and '$(RadKitSdkRevitYear)'!='$(RadKitModuleRevitYear)'"
+           Text="RAD·kit: module '$(AssemblyName)' targets Revit $(RadKitModuleRevitYear) but references the RadKit.Revit.SDK package for Revit $(RadKitSdkRevitYear). Use the $(RadKitModuleRevitYear).x SDK package." />
+
+    <!-- RADKIT004 (TASK-188): built against SDK X.Y, the module may use X.Y's API, so module.huml's min-core-version
+         must be at least X.Y or an older Core can be offered it. _RadKitSdkPackageVersion is the package's Version
+         (its year-first PackageVersion without the year), baked at pack time under a name no consumer sets (generated
+         repositories own RadKitSdkVersion). Compared by major.minor; a prerelease or build suffix is ignored, and a
+         value that is not a version is left to the load gate (VersionLessThan would fail on it). Read with property
+         functions, not RadKitReadModuleManifest: an inline task compiles on every build (~0.4 s), and this runs on
+         every module build, hot-reload included. Same key rule as the reader: a top-level line, quoted or not. -->
+    <PropertyGroup Condition="'$(_RadKitSdkPackageVersion)'!='' and Exists('$(ProjectDir)module.huml')">
+      <_RadKitMinCoreVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ProjectDir)module.huml')), '(?m)(?&lt;=^min-core-version:[ \t]*"?)[^"\s#]+').Value)</_RadKitMinCoreVersion>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_RadKitMinCoreVersion)'!='' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(_RadKitMinCoreVersion)', '^[0-9]{1,9}(\.[0-9]{1,9}){0,2}([-+].*)?$')) and $([System.Text.RegularExpressions.Regex]::IsMatch('$(_RadKitSdkPackageVersion)', '^[0-9]{1,9}\.[0-9]{1,9}'))">
+      <_RadKitSdkMajorMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_RadKitSdkPackageVersion)', '^[0-9]+\.[0-9]+').Value)</_RadKitSdkMajorMinor>
+      <_RadKitSdkVersionCore>$([System.Text.RegularExpressions.Regex]::Match('$(_RadKitSdkPackageVersion)', '^[0-9]+\.[0-9]+\.[0-9]+').Value)</_RadKitSdkVersionCore>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_RadKitSdkMajorMinor)'!=''">
+      <_RadKitMinCoreBelowSdk>$([MSBuild]::VersionLessThan('$(_RadKitMinCoreVersion)', '$(_RadKitSdkMajorMinor)'))</_RadKitMinCoreBelowSdk>
+      <!-- The template's rule (RadKit.Revit.Templates.csproj): a prerelease of an X.Y.0 is its own minimum, since Core
+           1.0.0-rc.1 is below 1.0.0 and would refuse a module asking for 1.0.0; otherwise X.Y.0. -->
+      <_RadKitMinCoreSuggestion>$(_RadKitSdkMajorMinor).0</_RadKitMinCoreSuggestion>
+      <_RadKitMinCoreSuggestion Condition="'$(_RadKitSdkPackageVersion)'!='$(_RadKitSdkVersionCore)' and $(_RadKitSdkVersionCore.EndsWith('.0'))">$(_RadKitSdkPackageVersion)</_RadKitMinCoreSuggestion>
+    </PropertyGroup>
+    <Warning Code="RADKIT004" Condition="'$(_RadKitMinCoreBelowSdk)'=='true'" File="$(ProjectDir)module.huml"
+             Text="RAD·kit: module '$(AssemblyName)' is built against RadKit.Revit.SDK $(_RadKitSdkPackageVersion) but its module.huml says min-core-version: &quot;$(_RadKitMinCoreVersion)&quot;, so a Core older than $(_RadKitSdkMajorMinor) can be offered it and fail to load it. Raise min-core-version to at least &quot;$(_RadKitMinCoreSuggestion)&quot;." />
+  </Target>
+
+  <!-- The module folder's contents as one item set; RadKitPayloadPath is each file's folder inside the
+       module folder ('' = the root). Deploy (below) and packaging (TASK-182) consume it, so the two can
+       never disagree. Private dependencies are the copy-local runtime assets (package and project
+       references with Private=true), with the .deps.json when there are any. Files from a package Core
+       ships (_RadKitCorePackagePattern: the SDK package itself, Nice3point.Revit.*, WPF-UI) are dropped:
+       the module gets Core's copy. Any other contract-named file stays, so RADKIT005 reports it. -->
+  <Target Name="RadKitResolveModulePayload" Condition="'$(RadKitModule)'=='true'"
+          DependsOnTargets="ResolveReferences" Returns="@(RadKitModulePayload)">
+    <ItemGroup>
+      <_RadKitPrivateDependency Include="@(ReferenceCopyLocalPaths)"
+                                Condition="('%(ReferenceCopyLocalPaths.Extension)'=='.dll' or '%(ReferenceCopyLocalPaths.Extension)'=='.pdb') and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(ReferenceCopyLocalPaths.NuGetPackageId)', '$(_RadKitCorePackagePattern)'))" />
+      <RadKitModulePayload Include="$(TargetPath)" RadKitPayloadPath="" />
+      <RadKitModulePayload Include="$(TargetDir)$(TargetName).pdb" RadKitPayloadPath="" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+      <RadKitModulePayload Include="$(ProjectDir)module.huml" RadKitPayloadPath="" />
+      <RadKitModulePayload Include="$(ProjectDir)icons\**\*" RadKitPayloadPath="icons\%(RecursiveDir)" />
+      <RadKitModulePayload Include="@(_RadKitPrivateDependency)" RadKitPayloadPath="%(_RadKitPrivateDependency.DestinationSubDirectory)" />
+      <RadKitModulePayload Include="$(ProjectDepsFilePath)" RadKitPayloadPath=""
+                           Condition="'@(_RadKitPrivateDependency)'!='' and Exists('$(ProjectDepsFilePath)')" />
+    </ItemGroup>
+    <ItemGroup>
+      <_RadKitSharedInPayload Include="@(RadKitModulePayload)"
+                              Condition="'%(Extension)'=='.dll' and $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(_RadKitSharedAssemblyPattern)'))" />
+    </ItemGroup>
+    <Error Code="RADKIT005" Condition="'@(_RadKitSharedInPayload)'!=''"
+           Text="RAD·kit: module '$(AssemblyName)' would ship %(_RadKitSharedInPayload.Filename)%(_RadKitSharedInPayload.Extension), whose name matches an assembly Core's Default ALC always serves (_RadKitSharedAssemblyPrefixes). The loader resolves references to such a name from Core's Default ALC, never from the module folder, so they would fail or bind to the wrong assembly. Rename the assembly, or take it out of the module payload. See docs/conventions/module-csproj.md." />
+  </Target>
+
+  <!-- Runs the payload resolution (and so RADKIT005) on every module build, deploy or not: the check
+       must not depend on RadKitDeployModule. MSBuild runs a target once per build, so deploy reuses it. -->
+  <Target Name="RadKitCheckModulePayload" AfterTargets="Build" DependsOnTargets="RadKitResolveModulePayload"
+          Condition="'$(RadKitModule)'=='true'" />
+
+  <!-- Mirrors the payload into the year-scoped modules directory Core scans: files are added or
+       overwritten, and any other file in the module's folder is deleted (TASK-112), so a dependency
+       the module dropped cannot keep resolving and hide a bug a fresh machine would hit. The folder
+       belongs to the module and is unlocked while Revit runs (modules load from shadow copies); a
+       module keeps its data in its data directory, never beside its DLL. -->
+  <Target Name="RadKitDeployModule" AfterTargets="Build" DependsOnTargets="RadKitResolveModulePayload"
+          Condition="'$(RadKitModule)'=='true' and '$(RadKitDeployModule)'!='false'">
+    <PropertyGroup>
+      <RadKitModulesDir Condition="'$(RadKitModulesDir)'==''">$(APPDATA)\RadKit\Revit\$(RadKitModuleRevitYear)\Modules</RadKitModulesDir>
+      <ModuleDeployDir>$(RadKitModulesDir)\$(AssemblyName)</ModuleDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(ModuleDeployDir)" />
+    <Copy SourceFiles="@(RadKitModulePayload)" DestinationFolder="$(ModuleDeployDir)\%(RadKitModulePayload.RadKitPayloadPath)" />
+    <!-- An empty AssemblyName would make the module's folder the whole modules directory. -->
+    <ItemGroup Condition="'$(AssemblyName)'!=''">
+      <_RadKitDeployedFile Include="@(RadKitModulePayload->'$(ModuleDeployDir)\%(RadKitPayloadPath)%(Filename)%(Extension)')" />
+      <_RadKitStaleDeployFile Include="$(ModuleDeployDir)\**\*" Exclude="@(_RadKitDeployedFile)" />
+    </ItemGroup>
+    <Delete Files="@(_RadKitStaleDeployFile)" ContinueOnError="WarnAndContinue" />
+    <Message Text="[RadKit] Removed %(_RadKitStaleDeployFile.Identity): no longer part of $(AssemblyName)'s payload"
+             Importance="high" Condition="'@(_RadKitStaleDeployFile)'!='' and !Exists('%(_RadKitStaleDeployFile.Identity)')" />
+    <Message Text="[RadKit] Deployed $(AssemblyName) → $(ModuleDeployDir)" Importance="high" />
+  </Target>
+
+  <!-- RadKitPack is named by hand, so it says why it does nothing on a project that is not a module. -->
+  <Target Name="_RadKitPackRequireModule">
+    <Error Code="RADKIT010" Condition="'$(RadKitModule)'!='true'"
+           Text="RAD·kit: RadKitPack packs modules only: '$(MSBuildProjectFile)' does not set &lt;RadKitModule&gt;true&lt;/RadKitModule&gt;." />
+  </Target>
+
+  <!-- module.huml read once for both pack targets, with the one RADKIT009 for a manifest that cannot name the zip. -->
+  <Target Name="_RadKitReadPackManifest">
+    <RadKitReadModuleManifest ManifestPath="$(ProjectDir)module.huml">
+      <Output TaskParameter="Id" PropertyName="_RadKitPackId" />
+      <Output TaskParameter="Version" PropertyName="_RadKitPackVersion" />
+      <Output TaskParameter="MinRevitVersion" PropertyName="_RadKitPackMinYear" />
+      <Output TaskParameter="MaxRevitVersion" PropertyName="_RadKitPackMaxYear" />
+      <Output TaskParameter="Problem" PropertyName="_RadKitPackProblem" />
+    </RadKitReadModuleManifest>
+    <Error Code="RADKIT009" Condition="'$(_RadKitPackProblem)'!=''"
+           Text="RAD·kit: cannot pack module '$(AssemblyName)': $(_RadKitPackProblem). The zip is named {id}-{version}-revit{year}.zip from module.huml." />
+  </Target>
+
+  <!-- Packs this year's zip, {id}-{version}-revit{year}.zip with id and version from module.huml, from the same
+       @(RadKitModulePayload) the deploy mirrors, so the zip and the deployed folder cannot differ (TASK-182). Runs after
+       the build when RadKitPackModule=true; RadKitPack sets it for each year. -->
+  <Target Name="RadKitPackModuleZip" AfterTargets="Build" DependsOnTargets="RadKitResolveModulePayload;_RadKitReadPackManifest"
+          Condition="'$(RadKitModule)'=='true' and '$(RadKitPackModule)'=='true'">
+    <!-- The pack-bundle.ps1 check for modules: every DLL in the zip that references RevitAPI or RevitAPIUI must reference
+         this year's major, or Revit would load it against an API it was not built for. -->
+    <PropertyGroup>
+      <_RadKitPackRevitMajor>$([MSBuild]::Subtract($(RadKitModuleRevitYear), 2000))</_RadKitPackRevitMajor>
+    </PropertyGroup>
+    <RadKitReadReferenceMajor Files="@(RadKitModulePayload->WithMetadataValue('Extension','.dll'))" ReferenceNames="RevitAPI;RevitAPIUI">
+      <Output TaskParameter="Referencing" ItemName="_RadKitRevitApiUser" />
+    </RadKitReadReferenceMajor>
+    <ItemGroup>
+      <_RadKitWrongYearDll Include="@(_RadKitRevitApiUser)" Condition="'%(ReferenceMajor)'!='$(_RadKitPackRevitMajor)'" />
+    </ItemGroup>
+    <Error Code="RADKIT008" Condition="'@(_RadKitWrongYearDll)'!=''"
+           Text="RAD·kit: cannot pack module '$(AssemblyName)' for Revit $(RadKitModuleRevitYear): %(_RadKitWrongYearDll.Filename)%(_RadKitWrongYearDll.Extension) references %(_RadKitWrongYearDll.ReferenceName) %(_RadKitWrongYearDll.ReferenceMajor).x, not $(_RadKitPackRevitMajor).x. Build that dependency against the $(RadKitModuleRevitYear) Revit API." />
+
+    <!-- TASK-280: a published zip never carries this machine's paths (the project folder, the user profile). A DLL
+         compiled before the pack's deterministic paths applied (an incremental build) is caught here too. -->
+    <RadKitFindMachinePaths Files="@(RadKitModulePayload)"
+                            Roots="$(MSBuildProjectDirectory);$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'));$(USERPROFILE);$(HOME)">
+      <Output TaskParameter="Found" ItemName="_RadKitMachinePathFile" />
+    </RadKitFindMachinePaths>
+    <Error Code="RADKIT011" Condition="'@(_RadKitMachinePathFile)'!=''"
+           Text="RAD·kit: cannot pack module '$(AssemblyName)' for Revit $(RadKitModuleRevitYear): files hold this machine's paths: @(_RadKitMachinePathFile->'%(Filename)%(Extension) (%(Root))', ', '). Rebuild them (RadKitPack, from a git repository); build a dependency built elsewhere with deterministic source paths (-p:ContinuousIntegrationBuild=true in a git repository, or a -p:PathMap covering its folders)." />
+
+    <PropertyGroup>
+      <!-- IntermediateOutputPath may be absolute (a CI obj folder): NormalizeDirectory combines either. -->
+      <_RadKitPackStage>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'radkit-pack'))</_RadKitPackStage>
+      <_RadKitPackZip>$(_RadKitPackageOutputDir)$(_RadKitPackId)-$(_RadKitPackVersion)-revit$(RadKitModuleRevitYear).zip</_RadKitPackZip>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_RadKitPackStage)" />
+    <Copy SourceFiles="@(RadKitModulePayload)" DestinationFolder="$(_RadKitPackStage)%(RadKitModulePayload.RadKitPayloadPath)" />
+    <MakeDir Directories="$(_RadKitPackageOutputDir)" />
+    <ZipDirectory SourceDirectory="$(_RadKitPackStage)" DestinationFile="$(_RadKitPackZip)" Overwrite="true" />
+    <Message Text="[RadKit] Packed $(AssemblyName) → $(_RadKitPackZip)" Importance="high" />
+  </Target>
+
+  <!-- The one command (TASK-182): dotnet build MyModule.csproj -t:RadKitPack. Each year is a separate build process
+       (its own restore and evaluation; an in-process restore can leave a stale import) that receives only
+       -c $(RadKitPackConfiguration) -p:RevitYear={year} -p:RadKitPackModule=true -p:RadKitDeployModule=false, plus a
+       locked restore when the caller asked for one. The project path and the output folder go through the environment,
+       not the command line: -p: splits values on , and ; and Exec's cmd splits on & ^ and expands %NAME%, all plausible
+       in a folder name (TASK-182, TASK-319). cmd expands the quoted %RadKitPackProject% once and never rescans its value;
+       the child reads RadKitPackageOutputPath as a property, which the props only default when it is empty. Years outside module.huml's
+       min-/max-revit-version are skipped. -->
+  <Target Name="RadKitPack" DependsOnTargets="_RadKitPackRequireModule;_RadKitReadPackManifest">
+    <ItemGroup>
+      <_RadKitPackYear Include="$(RadKitPackYears)" />
+      <_RadKitPackYear Remove="@(_RadKitPackYear)" Condition="'$(_RadKitPackMinYear)'!='' and %(Identity) &lt; $(_RadKitPackMinYear)" />
+      <_RadKitPackYear Remove="@(_RadKitPackYear)" Condition="'$(_RadKitPackMaxYear)'!='' and %(Identity) &gt; $(_RadKitPackMaxYear)" />
+    </ItemGroup>
+    <Error Code="RADKIT010" Condition="'@(_RadKitPackYear)'==''"
+           Text="RAD·kit: RadKitPack has no year to pack for module '$(AssemblyName)': RadKitPackYears is '$(RadKitPackYears)', and module.huml allows '$(_RadKitPackMinYear)' to '$(_RadKitPackMaxYear)'." />
+    <PropertyGroup>
+      <_RadKitDotnet>$(DOTNET_HOST_PATH)</_RadKitDotnet>
+      <_RadKitDotnet Condition="'$(_RadKitDotnet)'==''">dotnet</_RadKitDotnet>
+      <!-- A locked restore (CI: -p:RestoreLockedMode=true) stays locked in each year's build. -->
+      <_RadKitPackRestoreArgs Condition="'$(RestoreLockedMode)'=='true'">-p:RestoreLockedMode=true</_RadKitPackRestoreArgs>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_RadKitDotnet)&quot; build &quot;%25RadKitPackProject%25&quot; -nologo --no-incremental -c &quot;$(RadKitPackConfiguration)&quot; -p:RevitYear=%(_RadKitPackYear.Identity) -p:ContinuousIntegrationBuild=true -p:RadKitPackModule=true -p:RadKitDeployModule=false $(_RadKitPackRestoreArgs)"
+          EnvironmentVariables="RadKitPackProject=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'));RadKitPackageOutputPath=$([MSBuild]::Escape('$(_RadKitPackageOutputDir)'))" />
+    <Message Text="[RadKit] RadKitPack: $(AssemblyName) packed for @(_RadKitPackYear->'%(Identity)', ', ') in $(_RadKitPackageOutputDir)" Importance="high" />
+  </Target>
+</Project>

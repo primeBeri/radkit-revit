@@ -1,0 +1,216 @@
+# Installing RAD·kit
+
+RAD·kit ships as an Autodesk **ApplicationPlugins bundle** — one artefact that serves Revit 2025.5+,
+2026.5+ and 2027 (each Revit loads only its own component, gated by `PackageContents.xml`). The install
+is **per-user and needs no admin rights**, which is what lets the future updater apply updates
+without elevation.
+
+## Install (per-user — recommended)
+
+1. Download `RADkit.bundle-{version}.zip` from the release (or build it: `pwsh tools/pack-bundle.ps1`).
+2. Extract it so that this folder exists:
+
+   ```
+   %APPDATA%\Autodesk\ApplicationPlugins\RADkit.bundle\
+     PackageContents.xml
+     Contents\2025\...
+     Contents\2026\...
+     Contents\2027\...
+   ```
+
+3. Start Revit 2025, 2026 or 2027 — the RAD·kit ribbon tab appears. Each Revit year loads only the
+   matching `Contents\{year}` component.
+
+> **Unsigned builds:** until RAD·kit releases are Authenticode-signed, Revit shows a *"publisher
+> could not be verified"* dialog on first load — click **Always Load**.
+
+> **Before you install modules or add update sources,** read the [trust model](trust-model.md). RAD·kit
+> and its modules run with your full rights inside Revit, and any configured source is trusted.
+
+## Uninstall
+
+Delete `%APPDATA%\Autodesk\ApplicationPlugins\RADkit.bundle`. That removes the add-in manifest
+and all binaries in one step — there is no separately-registered `.addin` left behind, so no
+orphaned load can occur. User data (module settings under `%APPDATA%\RadKit\Revit\Data`, config,
+logs) is deliberately left in place; delete `%APPDATA%\RadKit` too for a full clean.
+
+## Upgrade in place
+
+Replace the `RADkit.bundle` folder contents with the new version's (delete the old folder,
+extract the new zip) **while Revit is closed** — Revit locks the loaded DLLs. The bundle's
+`ProductCode`/`UpgradeCode` GUIDs are stable across versions; `AppVersion` in
+`PackageContents.xml` reflects the installed version.
+
+## Core self-update: one Revit year at a time
+
+Each supported Revit year has its own RAD·kit Core. **RAD·kit > Update Modules** in Revit 2026 updates the
+2026 Core only, and likewise for 2025 and 2027. If you use several years, run Update Modules in each of them;
+they all read the same update sources. A staged Core update is installed the next time that year's Revit
+starts with no other Revit of the same year open; until then, each start says so in the Output window and names
+the Revit to close. **About** shows the version running in that year, and says
+when an update is waiting. If an updated Core fails to start, the previous one is put back at the next start
+and the Output window says so (decision-026). A Core version that failed to install or start is offered once more,
+with a note saying it failed before; after a second failure that year's Revit no longer offers it, and a later
+version is offered once one is published. To offer it again, delete `core.failed-versions` in
+`%APPDATA%\RadKit\Revit\{year}\Staging\`. A Core release that does not support a year is not offered in that
+year's Revit, and the update list says why: a `path` source reads which years each bundle carries, and a bundle from
+GitHub is refused when Update Modules finds no payload for the year, and is not offered again
+(`core.unsupported-versions` in the same folder).
+
+## Developer loop vs installed bundle — don't run both
+
+Building the solution deploys a **second** copy of the add-in to
+`%APPDATA%\Autodesk\Revit\Addins\{year}\` (the fast developer loop). Revit loads add-ins from
+*both* locations, and both manifests carry the same `ClientId` — with a bundle installed **and**
+a dev deploy present, Revit will refuse or double-load the add-in. On a dev machine, use one or
+the other: remove `Addins\{year}\RadKit.addin` while testing the bundle (moving just the
+`.addin` file is enough — the DLLs are inert without it), or delete the bundle while developing.
+
+`Addins\{year}\` is shared with other add-ins, so the dev deploy cannot simply mirror it. Instead it
+keeps `Addins\{year}\RadKit.deployed-files.txt`, the names of the files it placed there, and on each
+deploy deletes the listed files Core no longer produces (TASK-112). It never touches a file it did not
+list. A file Revit holds open is reported as a build warning and retried on the next deploy, so build
+once more after closing Revit. The first deploy with this list only starts it: remove anything older
+by hand, once.
+
+## Enterprise / all-user deployment (guidance only)
+
+For IT-managed machines the **same bundle** can be deployed all-user to
+`%PROGRAMDATA%\Autodesk\ApplicationPlugins\RADkit.bundle` (admin-writable location; Revit reads
+both). For proxies and GitHub's rate limit, see [GitHub sources behind a proxy or a shared address](#github-sources-behind-a-proxy-or-a-shared-address). Two caveats:
+
+- **Set sources and the update policy for every user** in the machine config,
+  `%PROGRAMDATA%\RadKit\Revit\config.huml` ([its keys, precedence and failure rules](conventions/core-config.md#machine-config)).
+  For an all-user install, set `updates: "off"`: the updater cannot and should not write to ProgramData. Set
+  `updates: "notify"` to have users told about updates you then install centrally. Under either, **Install from
+  file…** is turned off too; set `install-from-file: "allow"` to keep it. This is policy, not enforcement: a user can
+  still unzip a module into their own modules folder, so use AppLocker or WDAC to stop that. The
+  [trust model](trust-model.md#guidance-for-administrators) has the rest of the admin guidance.
+- From **Revit 2027** the all-user location moves to `Program Files` and the platform gains a
+  native add-in isolation model — the all-user path will be revisited then (PV-12).
+
+This path is documented but not productised for V1: no installer is provided, and updates in
+all-user installs are the IT department's responsibility (replace the bundle centrally).
+
+**Deploying the machine config.** RAD·kit honours the file only when Administrators or SYSTEM own it and nobody else
+may change it, so deploy it from an elevated context: an Intune platform script or Win32 app (both run as SYSTEM), a
+GPO computer start-up script, or a GPO *Files* preference. This PowerShell copies a prepared file and leaves the
+folders writable only by administrators and SYSTEM, even where a user created `%PROGRAMDATA%\RadKit` first:
+
+```powershell
+# Run elevated, or as SYSTEM (Intune, a GPO computer start-up script). It stops at the first failure.
+$ErrorActionPreference = 'Stop'
+$root = Join-Path $env:ProgramData 'RadKit'
+$dir = Join-Path $root 'Revit'
+$file = Join-Path $dir 'config.huml'
+function Invoke-Checked { & $args[0] @($args | Select-Object -Skip 1); if ($LASTEXITCODE) { throw "$($args[0]) failed: $LASTEXITCODE" } }
+foreach ($p in $root, $dir) {   # a link a user planted would send the copy into their own folder
+    $item = Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+    if ($item -and $item.LinkType) { $item.Delete() }
+}
+New-Item -ItemType Directory -Force $dir | Out-Null
+Invoke-Checked takeown /F $root /A /R /D Y                    # take over anything a user created first
+Invoke-Checked icacls $root /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX'
+Invoke-Checked icacls "$root\*" /reset /T                      # children inherit only those rights
+if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+Copy-Item '\\server\it\radkit\config.huml' $file          # copy, never move
+Invoke-Checked icacls $file /setowner '*S-1-5-32-544'
+icacls $file                                                  # shows the result: Administrators, SYSTEM, Users (RX)
+```
+
+`S-1-5-32-544` is Administrators, `S-1-5-18` SYSTEM and `S-1-5-32-545` Users, who may only read. The script removes
+the inherited right by which any user can create files under `%PROGRAMDATA%`, takes ownership of any folder or file a
+user made there first, and replaces the file rather than writing into it, so it never keeps a user's owner or rights.
+Run as SYSTEM, `Copy-Item` reads the share as the computer account: grant *Domain Computers* read on it, or write the
+file's contents from the script itself. Each user's next Revit start reads the file; its warnings, if any, are in the
+RAD·kit log, naming the account that made the file untrusted. Deployments the check refuses, by design:
+- **A move instead of a copy** (`Move-Item`, an Explorer drag on the same drive) keeps the source's owner and rights.
+- **Copy tools that keep rights:** `robocopy /SEC` or `/COPYALL` and `xcopy /O` bring the share's permissions, often
+  *Domain Users* with Modify. Copy without them, or run the script after.
+- **A hardening baseline that grants another group write on `%PROGRAMDATA%`:** run the script, which removes inherited
+  rights.
+
+## GitHub sources behind a proxy or a shared address
+
+A `github-repo` source lists releases from `api.github.com`. A download goes to `github.com`, which redirects
+it to `release-assets.githubusercontent.com`. Allow all three hosts for HTTPS.
+
+- **Proxy.** RAD·kit uses the .NET default proxy. If `HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY` is set in the
+  environment Revit starts with, that proxy is used, and `NO_PROXY` lists the hosts that bypass it. With none of
+  them set, the user's Windows proxy settings apply (*Settings › Network & internet › Proxy*, including a setup
+  script).
+- **A proxy that asks for credentials is not supported in 1.0.** RAD·kit sends none, so such a proxy refuses
+  its requests: the check names the source as not checked, or as listed from its last answer. Use a `path`
+  source on a share instead.
+- **Rate limit.** GitHub allows 60 unauthenticated API requests an hour per public IP address, and everyone
+  behind one office address or proxy shares them. Each check costs one request per GitHub source, and two once
+  a repository has more than 100 releases. Each user's start-up check runs at most once every 6 hours per Revit
+  year, and **Update Modules** checks each time it is used. When GitHub refuses, RAD·kit lists the releases
+  from its last answer and logs one warning naming the time the limit resets. For a large office, mirror the
+  release zips to a UNC share (`\\server\radkit`) and give users a `path` source on it instead: one copy, no
+  limit, and nothing leaves the network.
+
+## Modules
+
+Modules are not part of the bundle. They install per-user, per-year to
+`%APPDATA%\RadKit\Revit\{year}\Modules\{module}\` (see `docs/conventions/module-naming.md`).
+
+**Install a module:** in that year's Revit, open **RAD·kit > Module Management**, choose **Install from file…**
+and pick the module's zip for that year, from a local folder, a network share or your Downloads. A module zip holds
+`module.huml` at its root or inside one folder. A new module is installed when Revit next starts; the Output window
+says so. Before anything is staged, the zip is checked:
+
+- its `module.huml` must be valid, and the module must suit this Revit year and this Core, including the Revit
+  year its assembly was built for;
+- a module keeps its GUID and id for life: a zip whose GUID is installed under another id, or whose id is installed
+  with another GUID, is refused, naming both modules;
+- a new module's folder, `Modules\{id}`, must not exist already.
+
+A zip of a module you already have (the same GUID and id) installs as an update, there and then, as
+**Update Modules** does. That is also how you repair a module whose `module.huml` no longer reads: reinstall it from
+its zip. Once a source offers a newer version, the module's row says **Update available** with an **Update** button.
+
+**Remove a module:** in that year's Revit, open **RAD·kit > Module Management** and choose **Remove** on its row,
+whatever its state (Active, Disabled or Error). After you confirm, the module is unloaded, its buttons are hidden
+(restart Revit to free their place on the ribbon), and its folder leaves `Modules` for
+`%APPDATA%\RadKit\Revit\{year}\Staging\removed\`, which the next start deletes. A staged update of it is discarded,
+so it is not reinstalled. Other Revit years keep their own copy: remove it in each year you use.
+
+- If a file in its folder is open (an Explorer preview, an editor), the removal finishes when Revit next starts; the
+  module stays unloaded until then.
+- A folder reported as a **Duplicate module** (a copy of another module's folder) is removed on its own: the other
+  module keeps running, and no settings are offered for deletion, as they are the other module's. Such a folder, or
+  one whose `module.huml` never read, cannot wait for the next start: if a file in it is open, close it and remove
+  it again.
+- Its settings, in `%APPDATA%\RadKit\Revit\Data\{id}`, are shared by every Revit year, so they are kept unless you tick
+  **Also delete its settings** in the confirmation.
+- Without Revit, delete `%APPDATA%\RadKit\Revit\{year}\Modules\{module}` while that year's Revit is closed.
+
+## Troubleshooting
+
+**RAD·kit's own log** is `%APPDATA%\RadKit\Revit\Logs\radkit-{year}-{yyyyMMdd}.log`, one per Revit year and day; a
+second Revit of the same year writes `…_001.log`. **Open Log File** in the Output window opens the one this Revit writes.
+Start there: each session's first line names its Revit version and build, the RAD·kit Core version and the process id,
+and each start logs the modules folder it scans, each module's outcome and `Core startup complete`.
+
+**A module that fails at every load** shows *Error* in **RAD·kit > Modules**, with the reason beside it. Fix the cause
+and press **Retry**, or press **Disable** to keep it out: it stays disabled across restarts until you **Enable** it.
+
+**To ask for help, send a diagnostics report.** **RAD·kit > About > Copy Diagnostics** copies a report to the clipboard
+and saves it as `radkit-diagnostics-{year}-{yyyyMMdd-HHmmss}.txt` in the logs folder. It names the Core, Bootstrap, Revit
+and .NET versions, RAD·kit's folders and config files, the update policy, this Revit's log file, each update source's name
+and type, each module's id, GUID, version, state and error, the proxy-slot pools' use, recent unloads, the last 20
+warnings and errors, and the last lines of `bootstrap.log`. It holds your local folder paths. Sources are listed without
+their repository or share path, and a quoted warning shows one as `[path source 'name']`; the log keeps the full text.
+Read the report before you send it.
+
+**Revit's journal says `API_ERROR { : Assembly version conflict in some references in RadKit.Revit.Bootstrap.dll`.**
+This is expected and harmless, and Revit writes the same entry for its own add-ins. Revit lists every reference whose
+version differs from the one it has already loaded, and RAD·kit's always differ:
+
+- `RevitAPI` and `RevitAPIUI`: RAD·kit is built against an early release of the year (for example 26.0.4), and your
+  Revit has its updates (26.5). Revit API references are compatible within a year.
+- On 2025 and 2026, `System.*` 8.0 against the loaded 10.0: the entry assembly targets .NET 8, so that a Revit
+  without .NET 10 can still load it and say what is missing.
+
+The entry can appear more than once in one journal. A real start-up failure looks different: Revit shows an add-in error dialog, or RAD·kit's log has no `Core startup complete`.

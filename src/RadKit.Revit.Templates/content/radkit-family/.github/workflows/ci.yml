@@ -1,0 +1,98 @@
+# Builds, tests and packs every Revit year the modules support, and checks the format.
+# The restore is locked: commit each year's packages.{year}.lock.json (README.md, "First build").
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build, test and pack (Revit ${{ matrix.year }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [RADKIT_YEAR_LIST]
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up the .NET SDK (pinned by global.json)
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Select the configuration
+        shell: pwsh
+        run: '"CONFIG=Release R$(${{ matrix.year }} - 2000)" >> $env:GITHUB_ENV'
+
+      - name: Restore (locked)
+        run: dotnet restore TemplateAuthor.Modules.TemplateFamily.slnx -p:RevitYear=${{ matrix.year }} --locked-mode
+
+      # No deploy: the runner has no Revit, and the build only has to compile cleanly (warnings are errors).
+      - name: Build
+        run: dotnet build TemplateAuthor.Modules.TemplateFamily.slnx -c "${{ env.CONFIG }}" --no-restore -p:RadKitDeployModule=false
+
+      # The headless tests. The .RevitTests projects need a Revit install, so they run on a developer's machine.
+      - name: Headless tests
+        shell: pwsh
+        run: |
+          $failed = 0
+          foreach ($project in Get-ChildItem -Recurse -Filter *.Tests.csproj) {
+            dotnet test --project $project.FullName -c "$env:CONFIG" --no-build --hangdump --hangdump-timeout 2m --results-directory TestResults
+            if ($LASTEXITCODE -ne 0) { $failed++ }
+          }
+          exit $failed
+
+      # One zip per module for this year: {id}-{version}-revit{year}.zip, ready to attach to a GitHub release. A module
+      # whose min-revit-version/max-revit-version leaves this year out is skipped. The lockfiles decide every package.
+      - name: Pack the modules
+        shell: pwsh
+        run: |
+          $year = ${{ matrix.year }}
+          foreach ($manifest in Get-ChildItem -Recurse -Filter module.huml | Where-Object FullName -NotMatch '\\(bin|obj)\\') {
+            $huml = Get-Content $manifest.FullName -Raw
+            $min = if ($huml -match '(?m)^min-revit-version:\s*"?(\d{4})') { [int]$Matches[1] } else { 0 }
+            $max = if ($huml -match '(?m)^max-revit-version:\s*"?(\d{4})') { [int]$Matches[1] } else { 9999 }
+            if ($year -lt $min -or $year -gt $max) { Write-Host "::notice::$($manifest.Directory.Name) does not support Revit $year; not packed."; continue }
+            $project = Get-ChildItem $manifest.DirectoryName -Filter *.csproj | Select-Object -First 1
+            dotnet build $project.FullName -t:RadKitPack -p:RadKitPackYears=$year -p:RestoreLockedMode=true -p:RadKitDeployModule=false -p:RadKitPackageOutputPath="$PWD\artifacts\modules"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Upload the module zips
+        uses: actions/upload-artifact@v7
+        with:
+          name: modules-${{ matrix.year }}
+          path: artifacts/modules/*.zip
+          if-no-files-found: warn
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.year }}
+          path: TestResults
+          if-no-files-found: ignore
+
+  format:
+    name: Format check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # dotnet format reads the projects in the default year (Directory.Build.props), so that year is restored.
+      - name: Restore (locked, the default year)
+        run: dotnet restore TemplateAuthor.Modules.TemplateFamily.slnx --locked-mode
+      - name: dotnet format (verify only)
+        run: dotnet format TemplateAuthor.Modules.TemplateFamily.slnx --verify-no-changes --no-restore

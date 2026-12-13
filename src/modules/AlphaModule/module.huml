@@ -1,0 +1,179 @@
+%HUML v0.2.0
+guid: "11111111-1111-1111-1111-111111111111"
+id: "alpha-module"
+name: "Alpha Module"
+description: "Phase 3/4 test module Alpha"
+version: "1.0.0"
+author: "Test"
+min-core-version: "0.9.0"
+min-revit-version: 2025
+assembly: "AlphaModule.dll"
+entry-type: "AlphaModule.AlphaModuleEntry"
+
+ribbon::
+  - ::
+    tab: "RAD·kit Test"
+    panels::
+      - ::
+        name: "Alpha Panel"
+        order: 10
+        buttons::
+          - ::
+            type: "push"
+            name: "HelloBtn"
+            text: "Hello\nAlpha"
+            command: "AlphaModule.HelloCommand"
+            tooltip: "Shows a dialogue from Alpha module"
+            icon: "link"
+            highlight: "updated"
+            help-url: "https://github.com/primeBeri/radkit-revit"
+          - ::
+            type: "push"
+            name: "ThrowTest"
+            text: "Throw\nTest"
+            command: "AlphaModule.ThrowTestCommand"
+            tooltip: "Writes output lines then throws — tests TASK-2.2 traceback routing"
+            icon: "warning"
+          - ::
+            type: "push"
+            name: "CreateDemo"
+            text: "Create\nDemo"
+            command: "AlphaModule.CreateDemoElementsCommand"
+            tooltip: "Creates a few model lines and writes clickable element links to the Output window"
+            icon: "sync"
+            availability: "document-open"
+          - ::
+            type: "resource-link"
+            name: "RAD.kit Repo"
+            text: "Repo"
+            tooltip: "Opens RAD·kit GitHub repo"
+            url: "https://github.com/primeBeri/radkit-revit"
+            icon: "link"
+            highlight: "updated"
+          - ::
+            type: "resource-link"
+            name: "Logs Directory"
+            text: "Logs"
+            tooltip: "Opens RAD.kit Logs Directory"
+            url: "file:%APPDATA%\\RadKit\\Revit\\Logs\\"
+            icon: "sync"
+          - ::
+            type: "resource-link"
+            name: "Modules Directory"
+            text: "Modules"
+            tooltip: "Opens the RAD·kit folder: each Revit year's Modules folder is inside it"
+            url: "file:%APPDATA%\\RadKit\\Revit\\"
+            icon: "link"
+          - ::
+            type: "pulldown"
+            name: "MoreTools2"
+            text: "More\nTools2"
+            icon: "sync"
+            items::
+              - ::
+                name: "ToolOne"
+                text: "Tool One"
+                command: "AlphaModule.HelloCommand"
+                icon: "link"
+              - ::
+                type: "separator"
+              - ::
+                name: "ToolTwo2"
+                text: "Tool Two2"
+                command: "AlphaModule.HelloCommand"
+                icon: "link"
+          - ::
+            type: "split-button"
+            name: "AlphaSplit"
+            text: "Split\nDemo"
+            tooltip: "Split button — primary action plus a dropdown (TASK-5)"
+            icon: "sync"
+            items::
+              - ::
+                type: "push"
+                name: "SplitHello"
+                text: "Hello"
+                command: "AlphaModule.HelloCommand"
+                icon: "link"
+              - ::
+                type: "push"
+                name: "SplitDemo"
+                text: "Create Demo"
+                command: "AlphaModule.CreateDemoElementsCommand"
+                availability: "document-open"
+                icon: "sync"
+          - ::
+            type: "stack"
+            name: "AlphaStack"
+            stacked::
+              - ::
+                type: "push"
+                name: "StackHello"
+                text: "Hello"
+                command: "AlphaModule.HelloCommand"
+                icon: "sync"
+              - ::
+                type: "push"
+                name: "StackThrow"
+                text: "Throw"
+                command: "AlphaModule.ThrowTestCommand"
+                icon: "warning"
+          - ::
+            type: "stack"
+            name: "TestStack"
+            stacked::
+              - ::
+                type: "push"
+                name: "TestHello9"
+                text: "Hello"
+                command: "AlphaModule.HelloCommand"
+                icon: "link"
+              - ::
+                type: "push"
+                name: "TestHello2"
+                text: "Hello"
+                command: "AlphaModule.HelloCommand"
+                icon: "sync"
+              - ::
+                type: "push"
+                name: "TestHello3"
+                text: "Hello"
+                command: "AlphaModule.HelloCommand"
+                icon: "warning"
+                highlight: "updated"
+          - ::
+            type: "push"
+            name: "PushHello4"
+            text: "Hello4"
+            command: "AlphaModule.HelloCommand"
+            icon: "sync"
+          - ::
+            type: "push"
+            name: "PushHello5"
+            text: "Hello5"
+            command: "AlphaModule.HelloCommand"
+            icon: "link"
+          - ::
+            type: "push"
+            name: "PushHello6"
+            text: "Hello6"
+            command: "AlphaModule.HelloCommand"
+            icon: "warning"
+          - ::
+            type: "slideout"
+          - ::
+            type: "push"
+            name: "SlideoutDemo"
+            text: "Create\nDemo"
+            command: "AlphaModule.CreateDemoElementsCommand"
+            tooltip: "Low-priority tool tucked into the panel slideout (behind the expand arrow) — TASK-5"
+            icon: "sync"
+            availability: "document-open"
+          - ::
+            type: "resource-link"
+            name: "Slideout Wiki"
+            text: "Wiki"
+            tooltip: "Resource link living in the panel slideout — TASK-5"
+            url: "https://github.com/primeBeri/radkit-revit/tree/master/docs"
+            icon: "link"
+            availability: "always"

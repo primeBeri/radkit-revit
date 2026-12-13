@@ -1,0 +1,6 @@
+Co-Authored-By: Claude <noreply@anthropic.com>
+Signed-off-by: jdoe <12345+jdoe@users.noreply.github.com>
+author: someone@example.com
+support@mail.example.org
+git clone git@github.com:primeBeri/radkit-revit.git
+"Serilog": "4.2.0", "@types/node": "22", @"C:\verbatim"

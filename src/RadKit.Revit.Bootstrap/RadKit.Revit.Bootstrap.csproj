@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- decision-023: net8 on 2025/2026, so a host below the .NET 10 floor still loads the entry assembly
+         and can say so (TASK-165); 2027's API packages are net10 only. Everything else is net10. -->
+    <TargetFramework Condition="'$(RevitYear)'!='2027'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(RevitYear)'=='2027'">net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RadKit.Revit.Bootstrap</AssemblyName>
+    <RootNamespace>RadKit.Revit.Bootstrap</RootNamespace>
+    <!-- Same benign Revit transitive assembly-version conflicts as Core (see Core csproj). -->
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <!-- KEEP THIS PROJECT DEPENDENCY-FREE beyond the Revit reference assemblies (UP-06, TASK-095):
+       the bootstrap is the .addin entry and runs BEFORE the staged-core apply — any package it
+       loads at that point is locked and can never be updated by the apply. It also cannot update
+       ITSELF (RadKit.Revit.Bootstrap.dll is loaded); keep it tiny and stable. -->
+  <ItemGroup>
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- TASK-165: code the Bootstrap and Core both need is linked source, compiled into each, so Core never
+       binds a Bootstrap type (the Bootstrap is never updated). RADKIT_BOOTSTRAP picks the namespace. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);RADKIT_BOOTSTRAP</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\CoreStagingLayout.cs" Link="Shared\CoreStagingLayout.cs" />
+    <Compile Include="..\Shared\RadKitPaths.cs" Link="Shared\RadKitPaths.cs" />
+    <Compile Include="..\Shared\StagingLock.cs" Link="Shared\StagingLock.cs" />
+    <Compile Include="..\Shared\SemVersion.cs" Link="Shared\SemVersion.cs" />
+    <Compile Include="..\Shared\AssemblyMetadataText.cs" Link="Shared\AssemblyMetadataText.cs" />
+    <Compile Include="..\Shared\BootstrapFloor.cs" Link="Shared\BootstrapFloor.cs" />
+    <Compile Include="..\Shared\BootstrapStatus.cs" Link="Shared\BootstrapStatus.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- CoreStagedUpdate is Revit-free and headless-tested from the unit suite. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>RadKit.Revit.SDK.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <!-- Authenticode signing (MV-07 pattern, same seam as Core): the bootstrap is the .addin ENTRY
+       assembly, so it is the one Revit's publisher check inspects — an unsigned bootstrap
+       resurrects the trust prompt even with a signed Core. -->
+  <PropertyGroup>
+    <RadKitSigningConfigured>false</RadKitSigningConfigured>
+    <RadKitSigningConfigured Condition="'$(RadKitSigningThumbprint)'!='' or '$(RadKitSigningCertPath)'!=''">true</RadKitSigningConfigured>
+  </PropertyGroup>
+  <Target Name="SignRadKitBootstrap" AfterTargets="Build" Condition="'$(RadKitSigningConfigured)'=='true'">
+    <PropertyGroup>
+      <_SignArgs Condition="'$(RadKitSigningThumbprint)'!=''">-Thumbprint $(RadKitSigningThumbprint)</_SignArgs>
+      <_SignArgs Condition="'$(RadKitSigningThumbprint)'==''">-PfxPath "$(RadKitSigningCertPath)"</_SignArgs>
+      <_SignArgs Condition="'$(RadKitTimestampUrl)'=='none'">$(_SignArgs) -NoTimestamp</_SignArgs>
+      <_SignArgs Condition="'$(RadKitTimestampUrl)'!='' and '$(RadKitTimestampUrl)'!='none'">$(_SignArgs) -TimestampUrl "$(RadKitTimestampUrl)"</_SignArgs>
+      <_SignArgs Condition="'$(RadKitSignAllowUntrusted)'=='true'">$(_SignArgs) -AllowUntrusted</_SignArgs>
+    </PropertyGroup>
+    <Exec Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\sign-radkit.ps1&quot; -Path &quot;$(TargetPath)&quot; $(_SignArgs)" />
+  </Target>
+</Project>

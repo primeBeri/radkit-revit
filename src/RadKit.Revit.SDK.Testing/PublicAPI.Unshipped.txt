@@ -1,0 +1,56 @@
+#nullable enable
+*REMOVED*RadKit.Revit.SDK.Testing.FakeOutputChannel.WriteElementLink(Autodesk.Revit.DB.ElementId! id, string? label = null) -> void
+RadKit.Revit.SDK.Testing.CommandRun
+RadKit.Revit.SDK.Testing.CommandRun.Context.get -> RadKit.Revit.SDK.Testing.FakeRevitCommandContext!
+RadKit.Revit.SDK.Testing.CommandRun.Elements.get -> Autodesk.Revit.DB.ElementSet!
+RadKit.Revit.SDK.Testing.CommandRun.Log.get -> RadKit.Revit.SDK.Testing.FakeRadKitLogger!
+RadKit.Revit.SDK.Testing.CommandRun.Message.get -> string!
+RadKit.Revit.SDK.Testing.CommandRun.Output.get -> RadKit.Revit.SDK.Testing.FakeOutputChannel!
+RadKit.Revit.SDK.Testing.CommandRun.Result.get -> Autodesk.Revit.UI.Result
+RadKit.Revit.SDK.Testing.CommandRunOptions
+RadKit.Revit.SDK.Testing.CommandRunOptions.CommandRunOptions() -> void
+RadKit.Revit.SDK.Testing.CommandRunOptions.Context.get -> RadKit.Revit.SDK.Testing.FakeRevitCommandContext?
+RadKit.Revit.SDK.Testing.CommandRunOptions.Context.init -> void
+RadKit.Revit.SDK.Testing.CommandRunOptions.Document.get -> Autodesk.Revit.DB.Document?
+RadKit.Revit.SDK.Testing.CommandRunOptions.Document.init -> void
+RadKit.Revit.SDK.Testing.CommandRunOptions.Services.get -> RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider?
+RadKit.Revit.SDK.Testing.CommandRunOptions.Services.init -> void
+RadKit.Revit.SDK.Testing.CommandRunOptions.WithCommandData.get -> bool
+RadKit.Revit.SDK.Testing.CommandRunOptions.WithCommandData.init -> void
+RadKit.Revit.SDK.Testing.FakeOutputChannel.WriteElementLink(long id, string? label = null) -> void
+RadKit.Revit.SDK.Testing.FakeOutputEntry.ElementIdValue.get -> long?
+RadKit.Revit.SDK.Testing.FakeOutputEntry.ElementIdValue.init -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.IsEnabled(RadKit.Revit.SDK.RadKitLogLevel level) -> bool
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.MinimumLevel.get -> RadKit.Revit.SDK.RadKitLogLevel
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.MinimumLevel.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitLogger.Warning(System.Exception! ex, string! message, params object![]! args) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetSettings<T>() -> T!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.SaveSettings<T>(T! settings) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.WithSettings<T>(T! settings) -> RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider!
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.UseRevitTransactions.get -> bool
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.UseRevitTransactions.set -> void
+RadKit.Revit.SDK.Testing.RevitCommandRunner
+RadKit.Revit.SDK.Testing.SampleModels
+static RadKit.Revit.SDK.Testing.RevitCommandRunner.Run(Autodesk.Revit.UI.IExternalCommand! command, Autodesk.Revit.UI.UIApplication! uiApplication, RadKit.Revit.SDK.Testing.CommandRunOptions? options = null) -> RadKit.Revit.SDK.Testing.CommandRun!
+static RadKit.Revit.SDK.Testing.SampleModels.Basic.get -> string!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.Choose(string! prompt, System.Collections.Generic.IReadOnlyList<RadKit.Revit.SDK.Ui.UiChoice!>! choices, string! title = "RAD·kit") -> int?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.ChooseDefault.get -> int?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.ChooseDefault.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.ChooseResults.get -> System.Collections.Generic.Queue<int?>!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFile(string? filter = null, string! title = "Open", string? initialDirectory = null) -> string?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFileDefault.get -> string?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFileDefault.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFileResults.get -> System.Collections.Generic.Queue<string?>!
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFolder(string! title = "Select a folder", string? initialDirectory = null) -> string?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFolderDefault.get -> string?
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFolderDefault.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitUiService.PickFolderResults.get -> System.Collections.Generic.Queue<string?>!
+*REMOVED*RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetSelectedIds(System.Collections.Generic.IReadOnlyCollection<Autodesk.Revit.DB.ElementId!>! ids) -> void
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.SetSelectedIds(System.Collections.Generic.IEnumerable<Autodesk.Revit.DB.ElementId!>! ids) -> void
+RadKit.Revit.SDK.Testing.CommandRun.RefusedSaves.get -> System.Collections.Generic.IReadOnlyList<string!>!
+RadKit.Revit.SDK.Testing.CommandRunOptions.AllowSaves.get -> bool
+RadKit.Revit.SDK.Testing.CommandRunOptions.AllowSaves.init -> void
+RadKit.Revit.SDK.Testing.RevitSaveGuard
+RadKit.Revit.SDK.Testing.RevitSaveGuard.Dispose() -> void
+RadKit.Revit.SDK.Testing.RevitSaveGuard.RefusedSaves.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static RadKit.Revit.SDK.Testing.RevitSaveGuard.Install(Autodesk.Revit.UI.UIApplication! uiApplication) -> RadKit.Revit.SDK.Testing.RevitSaveGuard!

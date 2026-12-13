@@ -1,0 +1,199 @@
+// TASK-037 — covers the resolved-icon cache added to IconResolver.
+// IconResolver is internal; reached here via InternalsVisibleTo("RadKit.Revit.SDK.Tests")
+// declared in RadKit.Revit.Core.csproj. BitmapImage requires an STA thread, hence [StaFact].
+using System;
+using System.IO;
+using RadKit.Revit.Core.Icons;
+using Xunit;
+
+namespace RadKit.Revit.SDK.Tests;
+
+/// <summary>
+/// Verifies the IconResolver bitmap cache: reuse across calls, frozen instances, no disk
+/// access on a cache hit, unchanged placeholder fallback behaviour, and eviction via
+/// IconResolver.ClearModuleCache (wired from ThemeManager.ClearModule on hot-reload).
+/// The process-wide static caches are reset after every test (QC-22 — order independence).
+/// </summary>
+public sealed class IconResolverTests : IDisposable
+{
+    /// <inheritdoc />
+    public void Dispose() => IconResolver.ResetCachesForTests();
+
+    // Minimal valid 1x1 transparent PNG.
+    private static readonly byte[] OnePixelPng = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+
+    private static string CreateModuleIconDir()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "RadKitIconResolverTests_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private static void WriteIcon(string moduleIconDir, string iconName, int size, bool isDark)
+    {
+        var variant = isDark ? "D" : "L";
+        var fileName = $"{iconName.ToLowerInvariant()}_{size}_{variant}.png";
+        File.WriteAllBytes(Path.Combine(moduleIconDir, fileName), OnePixelPng);
+    }
+
+    // AC #1 — resolved icons are reused on subsequent calls.
+    [StaFact]
+    public void Resolve_CalledTwice_ReturnsSameCachedInstance()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            WriteIcon(dir, "foo", 32, true);
+
+            var first = IconResolver.Resolve("foo", 32, true, dir);
+            var second = IconResolver.Resolve("foo", 32, true, dir);
+
+            Assert.NotNull(first);
+            Assert.Same(first, second);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // AC #2 — cached images are frozen for cross-thread ribbon use.
+    [StaFact]
+    public void Resolve_ReturnsFrozenBitmapImage()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            WriteIcon(dir, "foo", 32, true);
+
+            var image = IconResolver.Resolve("foo", 32, true, dir);
+
+            Assert.NotNull(image);
+            Assert.True(image!.IsFrozen);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // AC #3 — a cache hit performs no disk read: deleting the file after the first resolve
+    // must not affect the second resolve (it would fall to the placeholder if disk were touched).
+    [StaFact]
+    public void Resolve_AfterFileDeleted_StillReturnsCachedInstance()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            WriteIcon(dir, "foo", 32, true);
+
+            var first = IconResolver.Resolve("foo", 32, true, dir);
+            Assert.NotNull(first);
+
+            File.Delete(Path.Combine(dir, "foo_32_D.png"));
+
+            var second = IconResolver.Resolve("foo", 32, true, dir);
+
+            Assert.Same(first, second);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // AC #4a — missing icon still falls back to the (non-null, frozen) placeholder.
+    [StaFact]
+    public void Resolve_MissingFile_ReturnsFrozenPlaceholder()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            var image = IconResolver.Resolve("does-not-exist", 32, true, dir);
+
+            Assert.NotNull(image);
+            Assert.True(image!.IsFrozen);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // AC #4b — a placeholder fallback is never cached: once the real file appears, it is picked up.
+    [StaFact]
+    public void Resolve_MissingThenFileAppears_ReturnsRealIconNotStalePlaceholder()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            var placeholder = IconResolver.Resolve("foo", 32, true, dir);
+
+            WriteIcon(dir, "foo", 32, true);
+
+            var resolved = IconResolver.Resolve("foo", 32, true, dir);
+
+            Assert.NotSame(placeholder, resolved);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // AC #4c — traversal/path-separator guard is unchanged: still returns the placeholder.
+    [StaFact]
+    public void Resolve_NameWithPathSeparator_ReturnsPlaceholder()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            var image = IconResolver.Resolve("../foo", 32, true, dir);
+
+            Assert.NotNull(image);
+            Assert.True(image!.IsFrozen);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // Eviction — ClearModuleCache forces a fresh disk read on the next resolve, so a
+    // hot-reloaded icon edit is observed rather than serving the stale cached bitmap.
+    [StaFact]
+    public void ClearModuleCache_ForcesFreshResolveOnNextCall()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            WriteIcon(dir, "foo", 32, true);
+            var first = IconResolver.Resolve("foo", 32, true, dir);
+
+            IconResolver.ClearModuleCache(dir);
+
+            // Re-write the icon (simulates a hot-reloaded edit) and resolve again.
+            WriteIcon(dir, "foo", 32, true);
+            var second = IconResolver.Resolve("foo", 32, true, dir);
+
+            Assert.NotSame(first, second);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // ResolveCore — embedded Core resources are cached and reused the same way.
+    [StaFact]
+    public void ResolveCore_CalledTwice_ReturnsSameCachedInstance()
+    {
+        var first = IconResolver.ResolveCore("console", 32, true);
+        var second = IconResolver.ResolveCore("console", 32, true);
+
+        Assert.NotNull(first);
+        Assert.Same(first, second);
+        Assert.True(first!.IsFrozen);
+    }
+}
