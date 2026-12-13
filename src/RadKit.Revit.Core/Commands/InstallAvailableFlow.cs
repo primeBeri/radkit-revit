@@ -104,12 +104,14 @@ internal static class InstallAvailableFlow
                 ? $"Your update sources offer no module for {where} that is not installed."
                 : $"Modules your update sources offer for {where} that are not installed. One you install is loaded " +
                   $"when {where} next starts.";
-        var installedIds = installed.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var needCore = check.ModulesAwaitingCore.Where(e => !installedIds.Contains(e.Id)).Select(e => $"'{e.Id}'")
-            .Distinct().ToList();
+        // Ids neither installed nor listed above: a higher version of a listed id waiting for a Core is not news here.
+        var shown = installed.Select(m => m.Id).Concat(available.Select(m => m.Id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var needCore = check.ModulesAwaitingCore.Where(e => !shown.Contains(e.Id)).Select(e => $"'{e.Id}'")
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        // Says when, not how: the Core may already be staged (a restart), or the policy may leave updating to an admin.
         if (needCore.Count > 0)
-            text += $"\n\n{string.Join(", ", needCore)} {(needCore.Count == 1 ? "needs" : "need")} a newer RAD·kit Core: " +
-                    "update RAD·kit with Update Modules first.";
+            text += $"\n\n{string.Join(", ", needCore)} {(needCore.Count == 1 ? "needs" : "need")} a newer RAD·kit Core " +
+                    "and will be listed here once that Core is installed.";
         return UpdateCheckText.SourceProblems(check) is { } problems ? $"{text}\n\n{problems}" : text;
     }
 
