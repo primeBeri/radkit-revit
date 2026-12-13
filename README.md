@@ -78,9 +78,20 @@ Full instructions, the unit-vs-integration decision guide, and the Viewer-mode b
   runs at full trust, sources are trusted by configuration, releases are unsigned, and logs record your user name.
 - [Testing runbook](docs/conventions/testing.md) — how to run the suites, tiering, Viewer-mode boundary.
 - [Integration testing](docs/conventions/integration-testing.md) — the in-Revit tier in depth.
-- [Command authoring](docs/conventions/command-authoring.md) — writing testable module commands.
-- [Module naming](docs/conventions/module-naming.md) — module identity and repository layout.
 - [Design spec](docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md) — the full system design.
+
+Writing modules:
+
+- [Module authoring](docs/conventions/module-authoring.md) — **start here:** from the template to a button in Revit,
+  the lifecycle, reloading and testing.
+- [Module manifest](docs/conventions/module-manifest.md) — every `module.huml` field and what happens when it is wrong.
+- [Command authoring](docs/conventions/command-authoring.md) — writing testable module commands.
+- [Module project files](docs/conventions/module-csproj.md) — the csproj, dependencies and build plumbing.
+- [Packaging and publishing](docs/conventions/module-publishing.md) — the per-year zips, sources, and the first install.
+- [Module settings](docs/conventions/module-settings.md) — saving a module's settings.
+- [Module naming](docs/conventions/module-naming.md) — module identity and repository layout.
+- [Versioning](docs/conventions/versioning.md) and [compatibility](docs/conventions/compatibility.md) — version rules
+  and what RAD·kit 1.x keeps stable for modules.
 
 ## Contributing
 
