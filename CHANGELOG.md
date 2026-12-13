@@ -25,7 +25,8 @@ The first stable release.
 - **Ribbon from configuration.** Tabs, panels, push buttons, pulldowns, split buttons, stacks, slide-outs and
   resource links, with icons for the light and dark themes and per-button availability.
 - **Module Management.** Every module's state with Reload, Retry, Disable, Enable, Update and Remove, and **Install
-  from file…** for a module's zip.
+  from file…** for a module's zip. **Available modules…** lists the modules your update sources offer that are not
+  installed, with version, source and release notes, and installs the one you choose.
 - **Updates.** Update sources on a folder, a network share or a GitHub repository. **Update Modules** lists each
   module and RAD·kit's Core with versions, source and release notes, and applies those chosen. Each Revit year
   updates its own Core, and a Core that fails to start is rolled back.
