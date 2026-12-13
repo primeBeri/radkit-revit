@@ -86,7 +86,9 @@ public class InterfaceGrowthTests
         var gone = Pinned.Except(actual).ToList();
         Assert.True(gone.Count == 0,
             $"Pinned abstract members no longer abstract or gone: {string.Join(", ", gone)}. A removal needs a major " +
-            "(the API baseline also catches it); a member given a default body is fine. Remove them from Pinned.");
+            "(the API baseline also catches it). A member given a default body keeps old modules loading, but needs a " +
+            "minor version, like an addition: a module built on the new SDK may omit it, and then fails with " +
+            "TypeLoadException on an older Core of the same minor. Remove them from Pinned.");
     }
 
     private static string TypeOf(string member) => member[..member.LastIndexOf('.')];

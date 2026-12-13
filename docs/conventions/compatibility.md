@@ -61,6 +61,9 @@ implementation compiling and loading. In 1.x, add a member to one only as a **de
 **extension method**, never as a plain abstract member. The same holds for abstract members of
 `RadKitCommandBase` (add `virtual` ones instead). The API baseline can't tell the two apart, so
 `InterfaceGrowthTests` pins every abstract member of a public SDK type (read from metadata) and fails on a new one.
+Giving an existing abstract member a default body is growth too, and needs a minor version like an addition: old
+modules keep loading, but a module built on the new SDK may omit the member and then fails with `TypeLoadException` on
+an older Core of the same minor. Neither the API baseline nor the version policy sees it; the test's message says so.
 A new member of `RadKitCommandBase` keeps old binaries loading, but a command that already declares a member of
 that name gets CS0108 on its next build (an error under warnings-as-errors): name the clash in the release notes.
 1.0 adds `Ui` (TASK-185): rename or delete a command's own `Ui` helper.
