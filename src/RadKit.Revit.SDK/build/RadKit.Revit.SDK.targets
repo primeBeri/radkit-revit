@@ -270,7 +270,8 @@
             foreach (var needle in needles)
             {
                 if (!Contains(data, needle.Bytes)) continue;
-                var item = new Microsoft.Build.Utilities.TaskItem(file.ItemSpec);
+                // Keeps the file's metadata: NuGetPackageId decides RADKIT011's severity (TASK-318).
+                var item = new Microsoft.Build.Utilities.TaskItem(file);
                 item.SetMetadata("Root", needle.Root);
                 found.Add(item);
                 break;
@@ -408,10 +409,30 @@
            Text="RAD·kit: cannot pack module '$(AssemblyName)': $(_RadKitPackProblem). The zip is named {id}-{version}-revit{year}.zip from module.huml." />
   </Target>
 
+  <!-- RADKIT011 (TASK-280): a published zip never carries this machine's paths (the project folder, the user profile). A
+       DLL compiled before the pack's deterministic paths applied (an incremental build) is caught here too. A file that
+       came from a NuGet package (NuGetPackageId) is a warning naming the package, since its author cannot rebuild it;
+       the module's own files and its project references' are the error (TASK-318, owner decision B). Internal: the
+       pack depends on it, and Test-ModulePack.ps1 runs it on crafted items. -->
+  <Target Name="_RadKitCheckMachinePaths">
+    <RadKitFindMachinePaths Files="@(RadKitModulePayload)"
+                            Roots="$(MSBuildProjectDirectory);$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'));$(USERPROFILE);$(HOME)">
+      <Output TaskParameter="Found" ItemName="_RadKitMachinePathFile" />
+    </RadKitFindMachinePaths>
+    <ItemGroup>
+      <_RadKitMachinePathPackageFile Include="@(_RadKitMachinePathFile)" Condition="'%(_RadKitMachinePathFile.NuGetPackageId)'!=''" />
+      <_RadKitMachinePathOwnFile Include="@(_RadKitMachinePathFile)" Condition="'%(_RadKitMachinePathFile.NuGetPackageId)'==''" />
+    </ItemGroup>
+    <Warning Code="RADKIT011" Condition="'@(_RadKitMachinePathPackageFile)'!=''"
+             Text="RAD·kit: module '$(AssemblyName)' for Revit $(RadKitModuleRevitYear) ships package files that hold a path also found on this machine: @(_RadKitMachinePathPackageFile->'%(Filename)%(Extension) from %(NuGetPackageId) %(NuGetPackageVersion) (%(Root))', ', '). The package was built with that path, so only its publisher can remove it; check the zip does not expose anything of yours, and ask the publisher for a deterministic build." />
+    <Error Code="RADKIT011" Condition="'@(_RadKitMachinePathOwnFile)'!=''"
+           Text="RAD·kit: cannot pack module '$(AssemblyName)' for Revit $(RadKitModuleRevitYear): files hold this machine's paths: @(_RadKitMachinePathOwnFile->'%(Filename)%(Extension) (%(Root))', ', '). Rebuild them (RadKitPack, from a git repository); build a dependency built elsewhere with deterministic source paths (-p:ContinuousIntegrationBuild=true in a git repository, or a -p:PathMap covering its folders)." />
+  </Target>
+
   <!-- Packs this year's zip, {id}-{version}-revit{year}.zip with id and version from module.huml, from the same
        @(RadKitModulePayload) the deploy mirrors, so the zip and the deployed folder cannot differ (TASK-182). Runs after
        the build when RadKitPackModule=true; RadKitPack sets it for each year. -->
-  <Target Name="RadKitPackModuleZip" AfterTargets="Build" DependsOnTargets="RadKitResolveModulePayload;_RadKitReadPackManifest"
+  <Target Name="RadKitPackModuleZip" AfterTargets="Build" DependsOnTargets="RadKitResolveModulePayload;_RadKitReadPackManifest;_RadKitCheckMachinePaths"
           Condition="'$(RadKitModule)'=='true' and '$(RadKitPackModule)'=='true'">
     <!-- The pack-bundle.ps1 check for modules: every DLL in the zip that references RevitAPI or RevitAPIUI must reference
          this year's major, or Revit would load it against an API it was not built for. -->
@@ -426,15 +447,6 @@
     </ItemGroup>
     <Error Code="RADKIT008" Condition="'@(_RadKitWrongYearDll)'!=''"
            Text="RAD·kit: cannot pack module '$(AssemblyName)' for Revit $(RadKitModuleRevitYear): %(_RadKitWrongYearDll.Filename)%(_RadKitWrongYearDll.Extension) references %(_RadKitWrongYearDll.ReferenceName) %(_RadKitWrongYearDll.ReferenceMajor).x, not $(_RadKitPackRevitMajor).x. Build that dependency against the $(RadKitModuleRevitYear) Revit API." />
-
-    <!-- TASK-280: a published zip never carries this machine's paths (the project folder, the user profile). A DLL
-         compiled before the pack's deterministic paths applied (an incremental build) is caught here too. -->
-    <RadKitFindMachinePaths Files="@(RadKitModulePayload)"
-                            Roots="$(MSBuildProjectDirectory);$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)'));$(USERPROFILE);$(HOME)">
-      <Output TaskParameter="Found" ItemName="_RadKitMachinePathFile" />
-    </RadKitFindMachinePaths>
-    <Error Code="RADKIT011" Condition="'@(_RadKitMachinePathFile)'!=''"
-           Text="RAD·kit: cannot pack module '$(AssemblyName)' for Revit $(RadKitModuleRevitYear): files hold this machine's paths: @(_RadKitMachinePathFile->'%(Filename)%(Extension) (%(Root))', ', '). Rebuild them (RadKitPack, from a git repository); build a dependency built elsewhere with deterministic source paths (-p:ContinuousIntegrationBuild=true in a git repository, or a -p:PathMap covering its folders)." />
 
     <PropertyGroup>
       <!-- IntermediateOutputPath may be absolute (a CI obj folder): NormalizeDirectory combines either. -->

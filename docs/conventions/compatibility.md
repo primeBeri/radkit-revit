@@ -136,7 +136,7 @@ knobs and codes.
 | Code | `RADKIT008` | A DLL being packed references another year's `RevitAPI` or `RevitAPIUI` |
 | Code | `RADKIT009` | `module.huml` is missing, or its top-level `id` and `version` don't make a zip name that sources parse back to them |
 | Code | `RADKIT010` | `RadKitPack` has nothing to pack: the project is not a module, or no year is left |
-| Code | `RADKIT011` | A file being packed holds the build machine's path: the project folder or the user profile |
+| Code | `RADKIT011` | A file being packed holds the build machine's path: the project folder or the user profile. A warning for a file from a NuGet package (it names the package), an error for any other file |
 
 `RadKitModule` also sets `CopyLocalLockFileAssemblies=true`; a module may rely on it. **A name not in this table is
 internal** and may change in 1.x: `_`-prefixed names always, and also `RadKitSdkRevitYear` (the package sets it)
@@ -149,7 +149,7 @@ exactly RADKIT000, RADKIT001, RADKIT002 or RADKIT003. It then packs the year's z
 deploy payload, a private dependency with its `.deps.json`) and fails one case each with RADKIT008 and four with
 RADKIT009. Run it locally after `tools/pack-sdk.ps1 -RevitYears {year}`. `tools/ci/Test-ModulePack.ps1` (bundle job)
 runs `RadKitPack` on AlphaModule for every year, into a folder with a comma and a space, and checks RADKIT010 and
-RADKIT011. It and `Test-ModuleTemplate.ps1` (outside git) also read each zip's DLL PDB paths and PDB documents, which
+RADKIT011 (an error for the module's own DLL, a warning for a package's file). It and `Test-ModuleTemplate.ps1` (outside git) also read each zip's DLL PDB paths and PDB documents, which
 must all be mapped to `/_/` (`tools/ci/MachinePaths.ps1`, TASK-280).
 
 ## Bootstrap to Core
