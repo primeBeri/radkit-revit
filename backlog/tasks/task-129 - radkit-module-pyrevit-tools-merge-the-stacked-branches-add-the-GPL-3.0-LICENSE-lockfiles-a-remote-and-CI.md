@@ -3,10 +3,11 @@ id: TASK-129
 title: >-
   radkit-module-pyrevit-tools: merge the stacked branches, add the GPL-3.0
   LICENSE, lockfiles, a remote and CI
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-08T20:35:00Z'
-updated_date: '2026-12-07T09:14:34Z'
+updated_date: '2026-12-13T02:49:48Z'
 labels:
   - dx
   - module-family
@@ -14,6 +15,7 @@ labels:
 milestone: m-20
 dependencies:
   - TASK-035
+  - TASK-148
 references:
   - ../radkit-module-pyrevit-tools
 priority: low
@@ -31,12 +33,12 @@ Should-v1 as the module template's first dogfood (06 CR-06). Its release joins t
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 fix/task-130-140-wipe-constraints, which contains chore/task-121-radkit-module-plumbing and feat/module-ux-m2.5-m2.6, is merged to master and the merged branches are deleted.
-- [ ] #2 LICENSE (full GPL-3.0 text) is present and linked from README.md.
+- [x] #1 fix/task-130-140-wipe-constraints, which contains chore/task-121-radkit-module-plumbing and feat/module-ux-m2.5-m2.6, is merged to master and the merged branches are deleted.
+- [x] #2 LICENSE (full GPL-3.0 text) is present and linked from README.md.
 - [ ] #3 Per-year lockfiles are committed, and a locked restore works for every supported Revit year.
 - [ ] #4 A remote exists; CI builds the Release configuration of every supported Revit year and runs dotnet format --verify-no-changes on RadKit.Module.PyRevitTools.sln.
 - [ ] #5 The sibling repository moves onto the module template (TASK-035) as its first dogfood (05 A-14).
-- [ ] #6 README.md:14 and :25 are corrected (05 A-14).
+- [x] #6 README.md:14 and :25 are corrected (05 A-14).
 <!-- AC:END -->
 
 ## Definition of Done
@@ -48,6 +50,13 @@ Should-v1 as the module template's first dogfood (06 CR-06). Its release joins t
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-13 (sibling repo, local only, no remote): AC#1 master fast-forwarded 0329261 -> f6ed32f (the three stacked branches were linear) and the merged branches deleted with -d. AC#2 + AC#6: 06f11d2 adds LICENSE (the full GPL v3 text, from the template's LICENSE.GPL-3.0) and fixes README.md:25 (.NET 8 -> .NET 10 SDK, as global.json pins); README.md:14's LICENSE link now resolves. 06f11d2 is authored with the noreply address; the nine earlier commits carry the owner's real address, so a public remote needs a reseed as radkit-revit had (owner decision, MANUAL-CHECKS).
+Dependency found: AC#3 (lockfiles), AC#4 (CI) and AC#5 (onto the template, whose CI restores RadKit.Revit.SDK from nuget.org) need the SDK published: a lockfile made against a locally packed SDK pins a hash nuget.org's package will not have. Added TASK-148 (rc.1 publish) as a dependency. AC#4 also needs the owner's remote decision (private: Actions minutes are billed; public: GPL code plus the history reseed), and the family's 'PyRevit' author segment (namespace PyRevit.Modules.Tools.*, ids pyrevit.tools.*) is a third party's project name: raised with the owner.
+<!-- SECTION:NOTES:END -->
+
 ## Comments
 
 <!-- COMMENTS:BEGIN -->
@@ -56,6 +65,14 @@ created: 2026-12-07T09:12:54Z
 ---
 
 P0b backlog rewrite (2026-12 audit): update (merge, LICENSE, lockfiles, remote, CI; template dogfood; 06 AC#5-6), m-7 -> m-20. Sources: docs/audit/2026-12/02-backlog-triage.md and 06-roadmap.md §4; changed by decision-004.
+
+---
+
+created: 2026-12-13T02:49:40Z
+
+---
+
+Paused for TASK-148's SDK publication at rc.1 and the owner's remote decision (MANUAL-CHECKS); resume at AC#5 (template move), then AC#3 lockfiles against the published SDK, then AC#4.
 
 ---
 <!-- COMMENTS:END -->
