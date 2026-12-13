@@ -1,11 +1,11 @@
 ---
 id: TASK-174
 title: List and install modules that configured sources offer but are not installed
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:11:06Z'
-updated_date: '2026-12-13T03:41:13Z'
+updated_date: '2026-12-13T03:43:44Z'
 labels:
   - should-v1
 milestone: m-4
@@ -39,11 +39,11 @@ V1-48: a module that exists only on a configured source cannot be discovered fro
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (CLAUDE.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (CLAUDE.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -57,3 +57,23 @@ Self-approved (owner delegation). 1. SourceCheck.AllModules: every module entry 
 <!-- SECTION:NOTES:BEGIN -->
 Review (Radberi-ProductionReadiness Pass 1): ready with fixes. Fixed: updates off now also turns Available modules off (minor call: under notify with install-from-file allow the list stays usable — an explicit allow is the admin's say for installs); staged modules listed but not re-offered (StagedIds); one-source GUID conflict worded separately; duplicated 'nothing was installed' removed; header covers every source failing and modules awaiting a newer Core; download buffer freed after the copy. Residual GitHub-vs-GitHub no-GUID gap noted in updater-sources.md. Out of scope: TASK-342 (Bug Fixes, should-v1, low) — the listed version is not checked after download. Smoke 2026 (Light): the check listed smoke.available (Install) and smoke.clash (refused: GUID of installed beta-module); download -> Install from file with refuse -> 'Staged for restart'; the window painted Install #0277BD/white, refusal #666666 on #F5F5F5. Staging, store zips and temp removed afterwards.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Module Management gains **Available modules…**: it lists the modules the configured update sources offer for the running Revit year that are not installed, with version, source and release notes, and installs the one chosen.
+
+**How it works**
+- `SourceCheck.AllModules` keeps every listed entry before the reduction to one per id. `AvailableModules.List` returns the uninstalled ids, refusing up front when two sources declare different GUIDs for an id (worded separately when one source contradicts itself) or when a GUID belongs to an installed module under another id. A module staged by an earlier install is listed but not offered again.
+- Install downloads the entry under ModalProgress to a temporary zip named by the asset rule, and installs it through Install from file. A new optional `refuse` hook in `UpdateStaging.StageFromZipForInstall` runs on the validated manifest under the staging lock, before anything is staged: it refuses a zip that is not the listed id, and the GUID rules again. That second pass matters for GitHub entries, which carry no GUID until download. The temporary folder is always removed.
+- Policy: `updates: "off"` turns it off. `install-from-file` must also allow it, since installing a new module is that decision (decision-032).
+- The release-notes toggle is now a shared `ReleaseNotesView`, used by the Updates window and this one.
+
+**Docs:** installation, distribution, module-publishing, CHANGELOG, and updater-sources.md (the identity rule and the residual GitHub-vs-GitHub gap).
+
+**Tests:** headless 1938/0 (17 new). Format clean. Core builds R25/R26/R27 with 0 warnings.
+
+**Smoke, 2026 (Light):** a path source offering an uninstalled module and one with an installed module's GUID. The check listed the first with Install and refused the second, naming beta-module. Download → Install with `refuse` → "Staged for restart". Window colours: Install #0277BD on white text, refusal #666666 on #F5F5F5. Staging, the store's zips and temp files were removed afterwards.
+
+**Review:** Radberi-ProductionReadiness Pass 1 and a re-check. All findings are fixed. The one out-of-scope finding is now TASK-342 (Bug Fixes, should-v1, low): a downloaded zip's version is not checked against the listing.
+<!-- SECTION:FINAL_SUMMARY:END -->
