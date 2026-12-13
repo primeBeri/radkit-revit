@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-06T23:03:48Z'
-updated_date: '2026-12-13T01:15:16Z'
+updated_date: '2026-12-13T01:18:51Z'
 labels:
   - route-to-v1
   - must-v1
@@ -116,6 +116,8 @@ AC#9: branch protection is available on this private user repo (the API answers 
 AC#7 seed scan (2026-12-12, for TASK-148): a snapshot of master 4ccd46e's tracked files (1136 files, 16 MB) scanned with the pinned betterleaks 1.10.1 (SHA-256 verified against CI's pin) and the repository's .betterleaks.toml: 0 findings. Identity search (every name and email in the private history's authors and committers, their parts, the Windows user name, the machine name, the company domain; UTF-8 and UTF-16): one real hit, the old handle in 22 files (example module names and two old repository paths), put to the owner; one false positive inside ordinary words and hashes. The three sample models scanned clean. Citations of private commit IDs: 150 distinct, mostly in backlog/tasks, docs/audit and plans; no links to private PRs or issues. The final seed is scanned again before it is pushed.
 
 AC#7 final (2026-12-13): the seed is the private master ba3bc4e's tree, 1135 files, scanned after the owner's review answers (seed A, handle A, PRs #193 and #194): betterleaks with the repository's rules, 0 findings; identity search, only the public handle primeBeri and two three-letter strings inside the binary sample models' bytes; no old handle. The public seed commit b82508a has that exact tree, no parent, and the owner's GitHub noreply identity as author and committer. AC#9: on the public primeBeri/radkit-revit, master requires 'Secret and personal-data scan', and secret scanning with push protection is enabled.
+
+2026-12-13, after going public: the seed push's secrets run failed without scanning. A new ref's range was <sha>~1..<sha>, and the seed has no parent, so git refused it ('unknown revision'). Fixed in PR #1: a parentless commit is scanned as the whole history, and the signing-material step lists its files with git show. Tested on a throwaway repository (the root commit lists every file, a signing key included; a commit with a parent is unchanged). Only the seed is parentless, so the fix guards the edge rather than a recurring path. The seed's tree had its full scan locally before the push (AC#7).
 <!-- SECTION:NOTES:END -->
 
 ## Comments

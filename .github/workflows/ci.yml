@@ -254,7 +254,11 @@ jobs:
           if [ "$EVENT" = pull_request ]; then
             range="$PR_BASE..$PR_HEAD"
           elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
-            range="$AFTER~1..$AFTER"   # a new ref: the pushed commit alone
+            if git rev-parse -q --verify "$AFTER~1" > /dev/null; then
+              range="$AFTER~1..$AFTER"   # a new ref: the pushed commit alone
+            else
+              range="$AFTER"             # a parentless commit (the public seed, TASK-148): the whole history is that commit
+            fi
           else
             range="$BEFORE..$AFTER"
           fi
@@ -270,7 +274,12 @@ jobs:
         env:
           RANGE: ${{ steps.range.outputs.range }}
         run: |
-          added=$(git diff --name-only --diff-filter=ACR "$RANGE" | grep -Ei '\.(pfx|p12|snk)$|(^|/)radkit\.signing\.local\.props$' || true)
+          if [[ "$RANGE" == *..* ]]; then
+            files=$(git diff --name-only --diff-filter=ACR "$RANGE")
+          else
+            files=$(git show --name-only --diff-filter=ACR --format= "$RANGE")   # a parentless commit adds every file
+          fi
+          added=$(printf '%s\n' "$files" | grep -Ei '\.(pfx|p12|snk)$|(^|/)radkit\.signing\.local\.props$' || true)
           if [ -n "$added" ]; then
             echo "::error::Signing material must never be committed (TASK-143): $added"
             exit 1
