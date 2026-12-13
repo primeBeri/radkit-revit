@@ -118,6 +118,32 @@ public sealed class AvailableModulesTests
         Assert.Contains("next starts", listed.Refusal);
     }
 
+    [Theory]
+    [InlineData("1.0.0")]   // an older zip behind a newer listing
+    [InlineData("1.2.0-rc.1")]
+    [InlineData("not a version")]
+    public void ADownloadThatIsNotTheListedVersion_IsRefused_NamingTheSourceAndBothVersions(string declared)
+    {
+        var check = Check(E("survey", "1.2.0", "share", SurveyGuid));
+        var manifest = new ModuleManifest { Id = "survey", Guid = SurveyGuid, Version = declared };
+
+        var refusal = AvailableModules.Downloaded(check.Modules[0], manifest, check, Rooms);
+
+        Assert.NotNull(refusal);
+        Assert.Contains("share", refusal);
+        Assert.Contains("1.2.0", refusal);
+        Assert.Contains(declared, refusal);
+    }
+
+    [Fact]
+    public void ADownloadOfTheListedVersion_WrittenDifferently_IsAccepted()
+    {
+        var check = Check(E("survey", "1.2.0", "share", SurveyGuid));
+
+        Assert.Null(AvailableModules.Downloaded(check.Modules[0],
+            new ModuleManifest { Id = "survey", Guid = SurveyGuid, Version = "1.2" }, check, Rooms));
+    }
+
     [Fact]
     public void StagedIds_ReadsEachGuidFolderUnderTheStagingRoot_AndNothingElse()
     {

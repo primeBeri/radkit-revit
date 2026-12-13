@@ -56,6 +56,10 @@ internal static class AvailableModules
         if (!string.Equals(manifest.Id, entry.Id, StringComparison.OrdinalIgnoreCase))
             return $"{entry.SourceName} lists '{entry.Id}', but its zip holds '{manifest.Id}'. Ask whoever publishes to " +
                    $"{entry.SourceName} to correct it.";
+        // As Update Modules' staging does (offeredVersion, TASK-166): the zip must be the version it was listed as (TASK-342).
+        if (!Versioning.SemVersion.TryParse(manifest.Version, out var version) || version!.CompareTo(entry.Version) != 0)
+            return $"{entry.SourceName} lists '{entry.Id}' {entry.Version}, but its zip holds version \"{manifest.Version}\". " +
+                   $"Ask whoever publishes to {entry.SourceName} to correct it.";
         return GuidRefusal(entry, manifest.Guid, check, installed);
     }
 
