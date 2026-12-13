@@ -12,7 +12,7 @@ Revit startup:
 | Tier | Project | Runner | Speed | Needs Revit running? |
 |------|---------|--------|-------|----------------------|
 | **Unit (headless)** | `src/RadKit.Revit.SDK.Tests` (xUnit) | `pwsh tools/run-tests.ps1` | milliseconds | No |
-| **Integration (in-Revit)** | `src/RadKit.Revit.SDK.IntegrationTests` (NUnit + ricaun.RevitTest) | `pwsh tools/run-integration-tests.ps1` | tens of seconds (Revit launch) | Yes — launches a local Revit 2026 |
+| **Integration (in-Revit)** | `src/RadKit.Revit.SDK.IntegrationTests` (NUnit + ricaun.RevitTest) | `pwsh tools/run-integration-tests.ps1` | tens of seconds (Revit launch) | Yes — launches the local Revit of the build's year (2025, 2026 or 2027) |
 
 ## Which tier does my test belong in?
 
@@ -75,7 +75,8 @@ Push-Location src/RadKit.Revit.SDK.IntegrationTests; dotnet test RadKit.Revit.SD
   comes from run settings (`RadKit.InRevit.runsettings`), which MTP does not read. From the repo root `dotnet test`
   refuses the project, and `dotnet test RadKit.Revit.sln` too ("All projects must use that test
   runner"): always name the headless csproj with `--project`, or use the scripts.
-- **Prerequisite:** a local **Revit 2026** install. `dotnet test` launches Revit, runs the `[Test]`s
+- **Prerequisite:** a local install of the Revit year you build for (`-c "Debug R25"`, `"Debug R26"` or
+  `"Debug R27"`; plain `Debug` is the dev default, 2026). `dotnet test` launches that Revit, runs the `[Test]`s
   **inside** it, and returns the results.
 - RAD·kit ships **unsigned**, so on launch Revit shows a *"the publisher of this add-in could not be
   verified"* prompt — click **Load Once** on each run.

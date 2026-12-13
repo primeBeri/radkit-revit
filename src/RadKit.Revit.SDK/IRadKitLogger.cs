@@ -41,7 +41,7 @@ public interface IRadKitLogger
     /// <param name="message">A message template, as for the other members.</param>
     /// <param name="args">The template's property values.</param>
     /// <remarks>
-    /// A default interface member (TASK-186), so a logger built against an older SDK keeps loading. The default
+    /// A default interface member, so a logger built against an older SDK keeps loading. The default
     /// adds the exception's type and message to the template as two more properties and calls
     /// <see cref="Warning(string, object[])"/>; RAD·kit's loggers override it and keep the whole exception.
     /// </remarks>
@@ -53,6 +53,6 @@ public interface IRadKitLogger
     /// Returns whether an entry at <paramref name="level"/> would be written, so a caller can skip building an
     /// expensive argument: <c>if (log.IsEnabled(RadKitLogLevel.Debug)) log.Debug("{Dump}", Describe(model));</c>
     /// </summary>
-    /// <remarks>A default interface member (TASK-186); the default is <see langword="true"/>.</remarks>
+    /// <remarks>A default interface member; the default is <see langword="true"/>.</remarks>
     bool IsEnabled(RadKitLogLevel level) => true;
 }

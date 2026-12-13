@@ -13,19 +13,18 @@ public class PulldownItem
 {
     /// <summary>
     /// Item type discriminator.
-    /// <para><b>Failure mode: hard-fail (deliberate — TASK-061 audit, same rationale as
+    /// <para><b>Failure mode: hard-fail (deliberate, same rationale as
     /// <see cref="ButtonConfig.Type"/>).</b> Structural discriminator; no safe default. An
     /// unrecognised value throws and aborts the whole module's load — fixed via an actionable
-    /// error message, not a silent default. See <c>.claude/rules/huml.md</c>'s "decide the failure
-    /// mode" rule.</para>
+    /// error message, not a silent default.</para>
     /// </summary>
     public ButtonType Type { get; set; }
 
     /// <summary>
     /// Programmatic name (used as Revit ribbon button name). Must be unique within the <b>panel</b>, not only the
     /// pulldown: it shares one namespace with the panel's buttons, stacked children and other dropdown items.
-    /// <para><b>Failure mode: hard-fail at validation on a duplicate</b> (<see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>,
-    /// TASK-103): two leaves with one name would share a command slot. Blank names are not checked for uniqueness.</para>
+    /// <para><b>Failure mode: hard-fail at validation on a duplicate</b> (<see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>):
+    /// two leaves with one name would share a command slot. Blank names are not checked for uniqueness.</para>
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
@@ -70,7 +69,7 @@ public class PulldownItem
 
     /// <summary>
     /// Availability preset controlling when this item is enabled in the Revit UI.
-    /// Applies to <see cref="ButtonType.Push"/> and <see cref="ButtonType.ResourceLink"/> items (TASK-097).
+    /// Applies to <see cref="ButtonType.Push"/> and <see cref="ButtonType.ResourceLink"/> items.
     /// Supported values: <c>"always"</c>, <c>"document-open"</c> (default), <c>"active-view"</c>,
     /// <c>"selection"</c>, <c>"no-document"</c>. Omitting this field is equivalent to
     /// <c>"document-open"</c>.
@@ -85,7 +84,7 @@ public class PulldownItem
     /// module-level <see cref="RadKit.Revit.SDK.ModuleManifest.Highlight"/>"; an explicit value —
     /// including <see cref="ModuleHighlightMode.None"/> — overrides the module default for this
     /// dropdown item only. HUML key: <c>highlight</c>.
-    /// <para><b>Failure mode: soft-fail (TASK-060/061, same behaviour as
+    /// <para><b>Failure mode: soft-fail (same behaviour as
     /// <see cref="ButtonConfig.Highlight"/>).</b> An unrecognised value warns and falls back to
     /// <see cref="ModuleHighlightMode.None"/> — indistinguishable from an explicit <c>"none"</c>.</para>
     /// </summary>

@@ -17,7 +17,7 @@ public enum ModuleHighlightMode
     /// "Updated" badge — flags a recently changed module/tool. HUML value <c>"updated"</c>
     /// (renamed from <c>"update-available"</c> in RV1-B to match the badge's semantics and
     /// Autodesk's own <c>HighlightMode.Updated</c> member; the old value now soft-fails with
-    /// the TASK-060 warning).
+    /// a warning).
     /// </summary>
     Updated
 }

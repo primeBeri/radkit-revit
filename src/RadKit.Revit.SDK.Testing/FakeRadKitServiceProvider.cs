@@ -34,7 +34,7 @@ public sealed class FakeRadKitServiceProvider : IRadKitServiceProvider
     /// <summary>
     /// Factory backing <see cref="GetOutputChannel"/>. Defaults to the SDK's <see cref="NullOutputChannel"/>, which
     /// discards. To capture output, set it to <c>_ =&gt; output</c> with a <see cref="FakeOutputChannel"/>, which
-    /// is headless-safe (TASK-186).
+    /// is headless-safe.
     /// </summary>
     public Func<string, IOutputChannel> OutputChannelFactory { get; set; } = _ => NullOutputChannel.Instance;
 

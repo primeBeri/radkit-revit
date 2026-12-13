@@ -38,6 +38,11 @@ Year-scoped per-user state (each Revit year is fully independent):
   change:** disabling a module applies to that Revit year only (module sets differ per year).
   A year with no file of its own starts with every module enabled. The pre-MV-03 un-scoped
   `%APPDATA%\RadKit\Revit\disabled-modules.txt` is never read (TASK-111), and can be deleted.
+- **Staging** — `%APPDATA%\RadKit\Revit\{year}\Staging`: updates and installs waiting for the next start
+  (`{guid}` folders), the staged Core (`core`), the quarantine, and the Bootstrap's log. Each year stages and
+  applies only its own.
+- **Update cache** — `%APPDATA%\RadKit\Revit\{year}\UpdateCache`: each GitHub source's last release listing with
+  its ETag, re-requested conditionally and served when GitHub does not answer.
 - **Crash-on-load markers** — `%LOCALAPPDATA%\RadKit\Revit\{year}\Loading\{guid:N}-{pid}` (local, never
   roaming: a process id means nothing on another machine), one while a module's `OnLoad` or `OnRevitStartup`
   runs (TASK-178). One left by a Revit that stopped keeps that module version out (in Error, named in the Output

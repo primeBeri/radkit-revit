@@ -88,7 +88,8 @@
   </Target>
 
   <!-- ricaun.RevitTest reads NUnit.* assembly metadata. NUnit.Open and NUnit.Close (a fresh Revit per
-       run, so the /viewer switch applies, closed afterwards) come from the SDK.Testing targets below.
+       run, so the /viewer switch applies on 2025 and 2026 - 2027 has no Viewer mode - closed afterwards) come from
+       the SDK.Testing targets below.
        NUnit.Language = ENG launches Revit in UK English (the adapter's default is ENU). The Revit
        *version* comes from the RevitAPI reference above (the build's year). -->
   <ItemGroup>

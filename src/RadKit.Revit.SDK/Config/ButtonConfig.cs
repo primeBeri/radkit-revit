@@ -20,21 +20,20 @@ public class ButtonConfig
 {
     /// <summary>
     /// Button type discriminator.
-    /// <para><b>Failure mode: hard-fail (deliberate — TASK-061 audit).</b> Structural discriminator
+    /// <para><b>Failure mode: hard-fail (deliberate).</b> Structural discriminator
     /// that determines which other fields apply and how the button renders; there is no safe default
     /// to guess (a "push" button silently becoming a "pulldown" would be actively misleading). An
     /// unrecognised value throws <c>HumlDeserializeException</c> during manifest deserialization and
     /// aborts the whole module's load — the fix for this field is an actionable error message (see
-    /// <c>ModuleLoader.LoadModule</c>'s Step-1 catch), not a silent default. See
-    /// <c>.claude/rules/huml.md</c>'s "decide the failure mode" rule.</para>
+    /// <c>ModuleLoader.LoadModule</c>'s Step-1 catch), not a silent default.</para>
     /// </summary>
     public ButtonType Type { get; set; }
 
     /// <summary>
     /// Programmatic name (used as Revit ribbon button name). Must be unique within the panel.
     /// It shares one namespace with the panel's stacked children and dropdown items.
-    /// <para><b>Failure mode: hard-fail at validation on a duplicate</b> (<see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>,
-    /// TASK-103): two leaves with one name would share a command slot. Blank names are not checked for uniqueness.</para>
+    /// <para><b>Failure mode: hard-fail at validation on a duplicate</b> (<see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>):
+    /// two leaves with one name would share a command slot. Blank names are not checked for uniqueness.</para>
     /// </summary>
     public string Name { get; set; } = string.Empty;
 
@@ -108,18 +107,18 @@ public class ButtonConfig
     /// including <see cref="ModuleHighlightMode.None"/> — overrides the module default for this
     /// button only. HUML key: <c>highlight</c>. Applies to <see cref="ButtonType.Push"/>/
     /// <see cref="ButtonType.ResourceLink"/> buttons, top-level or nested in a <see cref="ButtonType.Stack"/>.
-    /// <para><b>Failure mode: soft-fail (TASK-060/061).</b> An unrecognised value logs a warning and
+    /// <para><b>Failure mode: soft-fail.</b> An unrecognised value logs a warning and
     /// falls back to <see cref="ModuleHighlightMode.None"/> via the shared
     /// <c>LenientEnumConverterFactory</c> (nullable auto-unwrap) — this is indistinguishable from an
     /// explicit <c>"none"</c>, so it suppresses this button's own badge rather than inheriting the
-    /// module default (see <c>.claude/rules/huml.md</c>'s "decide the failure mode" rule for why).</para>
+    /// module default.</para>
     /// </summary>
     public ModuleHighlightMode? Highlight { get; set; }
 
     /// <summary>
     /// Nested items for pulldown and split buttons. Applies to <see cref="ButtonType.Pulldown"/>
     /// and <see cref="ButtonType.SplitButton"/> only; either needs at least one, or
-    /// <see cref="RadKit.Revit.SDK.ModuleManifest.ValidateRibbon"/> warns (TASK-341).
+    /// <see cref="RadKit.Revit.SDK.ModuleManifest.ValidateRibbon"/> warns.
     /// </summary>
     public List<PulldownItem> Items { get; set; } = new();
 

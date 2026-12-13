@@ -5,7 +5,7 @@ namespace RadKit.Revit.SDK.Ui;
 
 /// <summary>
 /// No-op <see cref="IRadKitUiService"/>: what <see cref="RadKitCommandBase.Ui"/> returns when no UI service
-/// is available, as when a command runs outside the RAD·kit proxy (TASK-185). It shows nothing and answers
+/// is available, as when a command runs outside the RAD·kit proxy. It shows nothing and answers
 /// every prompt as if the user cancelled it, the path a command must handle anyway.
 /// </summary>
 /// <remarks>

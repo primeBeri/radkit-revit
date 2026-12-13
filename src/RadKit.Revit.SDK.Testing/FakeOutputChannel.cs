@@ -9,7 +9,7 @@ namespace RadKit.Revit.SDK.Testing;
 /// <summary>
 /// In-memory <see cref="IOutputChannel"/> that records every write for assertion in a headless test.
 /// Fully Revit-free: it implements the <see cref="long"/> <c>WriteElementLink</c>, and the <c>ElementId</c>
-/// overload is the interface's default, which forwards here (TASK-186). A default member is reached only through the
+/// overload is the interface's default, which forwards here. A default member is reached only through the
 /// interface: a test calling the <c>ElementId</c> overload writes <c>((IOutputChannel)fake).WriteElementLink(id)</c>.
 /// </summary>
 public sealed class FakeOutputChannel : IOutputChannel

@@ -21,12 +21,13 @@ namespace RadKit.Revit.Core.Commands;
 /// and invoke the real <see cref="IExternalCommand"/> from the module's isolated ALC.
 /// </summary>
 /// <remarks>
-/// MUST implement raw <see cref="IExternalCommand"/> — NOT Nice3point's ExternalCommand.
-/// Nice3point 2025.0.1 runs ExternalCommand subclasses in their own isolated ALC, which
-/// severs access to the shared <see cref="CommandRegistry"/> static state in Core.
+/// MUST implement raw <see cref="IExternalCommand"/>, not Nice3point's ExternalCommand: the proxy resolves and runs the
+/// module's command itself (<c>ResolveAndInitialize</c>), and a toolkit base class that hosts execution could run it
+/// apart from the <see cref="CommandRegistry"/> state it needs.
 ///
-/// CommandRegistry and the module ALC table are backed by AppDomain.CurrentDomain so they
-/// remain accessible even when Revit loads Core.dll in a fresh ALC for command execution.
+/// <see cref="CommandRegistry"/> and the module ALC table are backed by AppDomain.CurrentDomain data, so every copy of
+/// Core.dll in the process sees the same entries, whichever load context it is in. That is a defence: it does not
+/// depend on whether Revit loads Core.dll more than once.
 /// </remarks>
 [Transaction(TransactionMode.Manual)]
 [Regeneration(RegenerationOption.Manual)]

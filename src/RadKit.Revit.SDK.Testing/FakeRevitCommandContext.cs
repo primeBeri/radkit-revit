@@ -20,8 +20,7 @@ namespace RadKit.Revit.SDK.Testing;
 /// <see cref="SelectedIds"/>, <see cref="Selection"/>, <see cref="RunTransaction"/>) JIT-resolves a
 /// Revit type and therefore only works inside a real Revit process (in-Revit tests; see
 /// <see cref="RevitCommandRunner"/>). The
-/// <c>Set*</c> helpers exist to populate those handles in that integration context. See
-/// <c>.claude/rules/testing.md</c>.
+/// <c>Set*</c> helpers exist to populate those handles in that integration context.
 /// </para>
 /// </remarks>
 public sealed class FakeRevitCommandContext : IRevitCommandContext

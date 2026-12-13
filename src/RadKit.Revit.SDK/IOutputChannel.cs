@@ -13,7 +13,7 @@ namespace RadKit.Revit.SDK;
 /// When invoked outside the RAD·kit proxy (e.g. directly by Revit during testing),
 /// the property defaults to <see cref="NullOutputChannel.Instance"/> so no null-check
 /// is required in command code.
-/// <para><b>Where output goes (TASK-186).</b> While the channel's command runs, writes go to that command's
+/// <para><b>Where output goes.</b> While the channel's command runs, writes go to that command's
 /// block in the Output window. A channel from <see cref="IRadKitServiceProvider.GetOutputChannel"/> used with no
 /// command running, from an event handler or <see cref="IRadKitModule.OnRevitStartup"/>, gets a block of its own,
 /// named for the channel; later writes from it join that block until the next command starts or another
@@ -63,7 +63,7 @@ public interface IOutputChannel
     /// </param>
     /// <remarks>
     /// The member an implementer writes. It takes the id as a <see cref="long"/>, so an implementation names no
-    /// Revit type and constructs outside Revit, as a headless test double does (TASK-186).
+    /// Revit type and constructs outside Revit, as a headless test double does.
     /// </remarks>
     void WriteElementLink(long id, string? label = null);
 

@@ -3,7 +3,7 @@ namespace RadKit.Revit.SDK;
 /// <summary>
 /// No-op <see cref="IRadKitServiceProvider"/>: the default <see cref="RadKitCommandBase.Services"/> holds until
 /// the RAD·kit proxy initialises the command, so a command invoked outside the proxy (directly by Revit, or
-/// constructed in a test) never meets a <see langword="null"/> provider (TASK-185).
+/// constructed in a test) never meets a <see langword="null"/> provider.
 /// </summary>
 /// <remarks>
 /// It hands out <see cref="NullLogger.Instance"/>, <see cref="NullOutputChannel.Instance"/>, an empty manifest

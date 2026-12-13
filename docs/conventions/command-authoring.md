@@ -40,6 +40,10 @@ are null-object-defaulted, so you never null-check them; outside the RAD·kit pr
 directly — the context just tells you *which* document, *what* is selected, and runs a *named*
 transaction for you.
 
+**Every module command runs under `TransactionMode.Manual`** (and `RegenerationOption.Manual`). Revit runs
+RAD·kit's proxy command, which runs yours, so a `[Transaction]` or `[Regeneration]` attribute on your command has no
+effect: don't add one. Open and commit transactions yourself, usually with `Context.RunTransaction`.
+
 ### `IRevitCommandContext` members
 
 | Member | Use it for |

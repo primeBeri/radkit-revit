@@ -47,7 +47,7 @@ public sealed class CommandRunOptions
     /// <remarks>
     /// To run a command that changes the model, pass a context with
     /// <see cref="FakeRevitCommandContext.UseRevitTransactions"/> set, and a <see cref="Document"/> you opened
-    /// and close without saving: its <c>RunTransaction</c> then commits a real Revit transaction (TASK-239).
+    /// and close without saving: its <c>RunTransaction</c> then commits a real Revit transaction.
     /// </remarks>
     public FakeRevitCommandContext? Context { get; init; }
 

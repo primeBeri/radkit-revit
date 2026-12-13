@@ -12,7 +12,7 @@ namespace RadKit.Revit.Core.Commands;
 /// <summary>
 /// Handles resource-link ribbon buttons. Opens the configured URL in the default browser
 /// or the appropriate system handler. Registered in the Default ALC. Revit calls Execute()
-/// on a Reflection.Emit-generated unique subclass; this class uses
+/// on one of the pre-compiled link slot subclasses (<c>RadKitProxySlots.cs</c>); this class uses
 /// <c>this.GetType().FullName</c> as the CommandRegistry URL lookup key.
 /// No module C# code is required for resource-link buttons — Core handles the click entirely.
 /// </summary>

@@ -9,7 +9,7 @@ RAD·kit has **two test tiers**. Know which one you are touching:
 | Tier | Project | Runner | Speed | Needs Revit running? |
 |------|---------|--------|-------|----------------------|
 | **Unit (headless)** | `src/RadKit.Revit.SDK.Tests` (xUnit) | `pwsh tools/run-tests.ps1` | milliseconds | No — Revit assemblies cannot even load (see `.claude/rules/testing.md`) |
-| **Integration (in-Revit)** | `src/RadKit.Revit.SDK.IntegrationTests` (NUnit) | `pwsh tools/run-integration-tests.ps1` | tens of seconds (Revit startup) | Yes — launches a local Revit 2026 |
+| **Integration (in-Revit)** | `src/RadKit.Revit.SDK.IntegrationTests` (NUnit) | `pwsh tools/run-integration-tests.ps1` | tens of seconds (Revit startup) | Yes — launches the local Revit of the build's year (2025, 2026 or 2027) |
 
 The two are **separate projects** on purpose: the millisecond TDD loop (`run-tests.ps1`) must never
 pay for Revit startup. `run-tests.ps1` targets only the unit csproj, so it never picks up the
@@ -39,8 +39,9 @@ dotnet test RadKit.Revit.SDK.IntegrationTests.csproj
 
 Requirements:
 
-- **Revit 2026 installed locally** (the same install the rest of the repo targets via
-  `Directory.Build.props` → `RevitDir` / `RevitYear`).
+- **The Revit year you build for, installed locally**: the build configuration picks it (`-c "Debug R25"`,
+  `"Debug R26"`, `"Debug R27"`; plain `Debug` is the dev default in `Directory.Build.props` → `RevitYear`), and the
+  adapter launches that year's Revit.
 - Close any modal dialogs in Revit; the adapter drives the running instance.
 - Each run starts a fresh Revit and closes it afterwards (`NUnit.Open` and `NUnit.Close`), so every run
   pays Revit's cold start.
@@ -172,6 +173,7 @@ helper and a new `RibbonFixtureModule` (a ribbon manifest + a `PingCommand`). Ha
 ## Writing a test
 
 ```csharp
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using NUnit.Framework;
 
@@ -184,9 +186,11 @@ public class MyRevitTests
     public void Setup(UIApplication uiapp) => _uiapp = uiapp;
 
     [Test]
-    public void Something()
+    public void RunsInTheRevitItWasBuiltFor()
     {
-        Assert.That(_uiapp.Application.VersionNumber, Is.EqualTo("2026"));
+        // RevitAPI's assembly major is the two-digit year (26 → 2026), so this holds for every year's build.
+        var builtFor = 2000 + typeof(Document).Assembly.GetName().Version!.Major;
+        Assert.That(_uiapp.Application.VersionNumber, Is.EqualTo(builtFor.ToString()));
     }
 }
 ```
@@ -210,7 +214,8 @@ supplies the rest. The evidence is in `docs/decisions/2026-12-09-in-revit-test-h
 
 **The test project** (one per Revit year, like the module). Pin exact versions. The SDK packages must be
 no newer than the RAD·kit your tests run against (see the binding note below), and NUnit must be exactly
-3.13.3, the version ricaun.RevitTest accepts. The versions below are the ones RAD·kit tests with on 2026:
+3.13.3, the version ricaun.RevitTest accepts. The versions below are for a Revit 2026 build; a 2025 or 2027 build
+uses that year's `Nice3point.Revit.Api.*` and RAD·kit SDK versions:
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">

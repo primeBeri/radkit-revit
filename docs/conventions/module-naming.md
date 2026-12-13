@@ -150,7 +150,10 @@ reference checks — don't hand-copy a deploy target. See [module-csproj.md](mod
 
 ## Runtime note
 
-The convention is an **authoring standard only** — the framework imposes no naming constraint at load time. `ModuleLoader.LoadModule` (in `src/RadKit.Revit.Core/Loader/ModuleLoader.cs`) resolves a module from three manifest fields:
+The convention is an **authoring standard only**: the loader does not check that names follow it. It does check the
+`id` itself, which names the module's folders: it must be a name Windows can use as a folder, and must not start
+with `.radkit-` (the [manifest reference](module-manifest.md) has the exact rule). `ModuleLoader.LoadModule` (in
+`src/RadKit.Revit.Core/Loader/ModuleLoader.cs`) resolves a module from three manifest fields:
 
 - `Manifest.Assembly` — DLL filename, combined with the shadow-copy path.
 - `Manifest.EntryType` — passed to `Assembly.GetType(...)` and instantiated via `Activator.CreateInstance`.
@@ -167,6 +170,6 @@ it at each update check). The rule is frozen for 1.x: [`compatibility.md`](compa
 
 ## Related references
 
-- HUML manifest schema: [`.claude/rules/huml.md`](../../.claude/rules/huml.md)
+- Manifest reference (every field and how it fails): [module-manifest.md](module-manifest.md)
 - Design spec (Module Identity section): [`docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md`](../superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md)
 - First family implementation: TASK-4 — PyRevit Tools repo setup

@@ -15,7 +15,7 @@ public interface IRadKitServiceProvider
     /// Gets the strongly-typed manifest deserialized from this module's <c>module.huml</c>.
     /// </summary>
     /// <remarks>
-    /// Each call returns a new copy (TASK-186): changing it, ribbon lists included, changes nothing in RAD·kit. Read
+    /// Each call returns a new copy: changing it, ribbon lists included, changes nothing in RAD·kit. Read
     /// what you need once in <see cref="IRadKitModule.OnLoad"/> rather than calling this per command.
     /// </remarks>
     ModuleManifest GetManifest();
@@ -34,7 +34,7 @@ public interface IRadKitServiceProvider
     string GetDataDirectory();
 
     /// <summary>
-    /// Reads the module's settings from <c>settings.huml</c> in its data directory (TASK-086). One call, no path and
+    /// Reads the module's settings from <c>settings.huml</c> in its data directory. One call, no path and
     /// no serialiser: declare a class with public get/set properties and their defaults, and read it.
     /// </summary>
     /// <typeparam name="T">
@@ -63,7 +63,7 @@ public interface IRadKitServiceProvider
     T GetSettings<T>() where T : class, new() => new T();
 
     /// <summary>
-    /// Saves <paramref name="settings"/> to <c>settings.huml</c> in the module's data directory (TASK-086). The file's
+    /// Saves <paramref name="settings"/> to <c>settings.huml</c> in the module's data directory. The file's
     /// top-level keys that <typeparamref name="T"/> does not have are kept: they belong to the module's other settings
     /// classes, or to its newer version in another Revit year. A nested class's keys are written whole. The write is
     /// atomic: a reader sees the old file or the new one, never a partial one.

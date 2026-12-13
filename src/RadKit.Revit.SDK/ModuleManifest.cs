@@ -19,7 +19,7 @@ public class ModuleManifest
     /// <para><b>Failure mode: hard-fail.</b> Identity field — a malformed value cannot be safely
     /// defaulted (which module would it become?). A bad GUID string throws via
     /// <c>RadKit.Revit.Core.Loader.GuidConverter</c> and aborts the whole module's load
-    /// (TASK-061 audit — see <c>.claude/rules/huml.md</c>'s "decide the failure mode" rule).</para>
+    /// (no safe default exists).</para>
     /// </summary>
     public System.Guid Guid { get; set; }
 
@@ -44,14 +44,14 @@ public class ModuleManifest
 
     /// <summary>
     /// Semantic version string (e.g., <c>1.2.0</c>): displayed as-is, and the key update checks compare.
-    /// <para><b>Failure mode: soft-fail (TASK-189).</b> A value that is not a semantic version still loads, with a
+    /// <para><b>Failure mode: soft-fail.</b> A value that is not a semantic version still loads, with a
     /// warning naming the module: update checks cannot compare it and skip the module.</para>
     /// </summary>
     public string Version { get; set; } = string.Empty;
 
     /// <summary>
     /// Release maturity level (Development / Beta / Production).
-    /// <para><b>Failure mode: soft-fail (TASK-061).</b> Advisory label used for display/store
+    /// <para><b>Failure mode: soft-fail.</b> Advisory label used for display/store
     /// filtering only — an unrecognised value logs a warning and falls back to
     /// <see cref="ModuleStatus.Development"/> via the shared
     /// <c>LenientEnumConverterFactory</c>/<c>LenientEnumConverter&lt;TEnum&gt;</c>
@@ -75,7 +75,7 @@ public class ModuleManifest
     /// Minimum RAD·kit Core version required (semantic version string, e.g., <c>0.9.0</c>;
     /// short forms like <c>1.0</c> and prerelease tags are accepted).
     /// <para><b>Failure mode: hard-fail.</b> Enforced at load by Core's
-    /// <c>ModuleCompatibilityGate</c> (TASK-062, called from <c>ModuleLoader.LoadModule</c> after
+    /// <c>ModuleCompatibilityGate</c> (called from <c>ModuleLoader.LoadModule</c> after
     /// <see cref="Validate"/>): an unsatisfied or malformed value lands the module in Error with a
     /// message naming both versions. Deliberately not part of <see cref="Validate"/> — that method
     /// checks manifest <em>shape</em> only; environment comparisons (installed Core version,
@@ -87,14 +87,14 @@ public class ModuleManifest
     /// Minimum supported Revit year (e.g., <c>2025</c>). Omit (0) for "no lower bound".
     /// <para><b>Failure mode: hard-fail.</b> Compatibility gate — silently defaulting a wrong
     /// version could load a module against an unsupported Revit API surface. Enforced at load by
-    /// Core's <c>ModuleCompatibilityGate</c> (TASK-079) against the running Revit year.</para>
+    /// Core's <c>ModuleCompatibilityGate</c> against the running Revit year.</para>
     /// </summary>
     public int MinRevitVersion { get; set; }
 
     /// <summary>
     /// Maximum supported Revit year (e.g., <c>2026</c>). Omit for "this version and newer".
     /// <para><b>Failure mode: hard-fail (same rationale and mechanism as
-    /// <see cref="MinRevitVersion"/> — TASK-079).</b></para>
+    /// <see cref="MinRevitVersion"/>).</b></para>
     /// </summary>
     public int? MaxRevitVersion { get; set; }
 
@@ -122,7 +122,7 @@ public class ModuleManifest
     /// Optional minimum log level for this module. When set, logs below this level are suppressed.
     /// HUML field: <c>log-level: debug</c> (kebab-case, maps via <c>HumlNamingPolicy.KebabCase</c>).
     /// Null when absent — Core falls back to the global level derived from <c>CoreConfig.DeveloperMode</c>.
-    /// <para><b>Failure mode: soft-fail (TASK-061).</b> Advisory verbosity control — an unrecognised
+    /// <para><b>Failure mode: soft-fail.</b> Advisory verbosity control — an unrecognised
     /// value logs a warning and falls back to <see langword="null"/> (the field's own "absent"
     /// semantic — global level) via <c>LenientNullableEnumConverter&lt;RadKitLogLevel&gt;</c>
     /// (<c>RadKit.Revit.Core.Loader</c>), rather than aborting the module's load.</para>
@@ -134,7 +134,7 @@ public class ModuleManifest
     /// added module), inherited by every one of the module's ribbon buttons — top-level, stacked and dropdown items —
     /// that sets no <c>highlight</c> of its own; a pulldown or split-button face always shows this one.
     /// HUML field: <c>highlight: new</c>. Defaults to <see cref="Config.ModuleHighlightMode.None"/>.
-    /// <para><b>Failure mode: soft-fail (TASK-060/061).</b> Cosmetic badge — an unrecognised value
+    /// <para><b>Failure mode: soft-fail.</b> Cosmetic badge — an unrecognised value
     /// logs a warning and falls back to <see cref="Config.ModuleHighlightMode.None"/> via the shared
     /// <c>LenientEnumConverterFactory</c> (<c>RadKit.Revit.Core.Loader</c>), rather than aborting the
     /// module's load.</para>
@@ -196,8 +196,7 @@ public class ModuleManifest
     };
 
     /// <summary>
-    /// Whether <paramref name="id"/> can name the module's shadow-copy and data directories (TASK-067, TASK-086,
-    /// TASK-275): a plain name, with none of the characters Windows forbids in file names, not a reserved device name,
+    /// Whether <paramref name="id"/> can name the module's shadow-copy and data directories: a plain name, with none of the characters Windows forbids in file names, not a reserved device name,
     /// and not ending in a dot or space (Windows trims those, so "rooms." would share "rooms").
     /// </summary>
     private static bool IsUsableFolderName(string id)
@@ -209,7 +208,7 @@ public class ModuleManifest
            && !ReservedDeviceNames.Contains(id.Split('.')[0]);
 
     /// <summary>
-    /// Fatal check (TASK-215): no ribbon list or entry may be null. A literal <c>null</c> (<c>panels: null</c>) used to
+    /// Fatal check: no ribbon list or entry may be null. A literal <c>null</c> (<c>panels: null</c>) used to
     /// throw a <see cref="NullReferenceException"/> out of <see cref="Validate"/>, which the module scan reported as
     /// "Unexpected failure" and the start-up reconcile did not catch at all. Returns true when it added an error.
     /// </summary>
@@ -293,7 +292,7 @@ public class ModuleManifest
     }
 
     /// <summary>
-    /// Fatal check (TASK-145): every <c>tab:</c> and panel <c>name:</c> must be non-blank. Revit
+    /// Fatal check: every <c>tab:</c> and panel <c>name:</c> must be non-blank. Revit
     /// cannot create a tab or panel with an empty name, and before this check a blank one aborted
     /// the whole ribbon build at startup, taking every later module's panels and Core's remaining
     /// startup steps with it.
@@ -320,7 +319,7 @@ public class ModuleManifest
     /// name across tabs — the proxy-slot key is (module, panel-name, item-name)). A duplicate
     /// silently DEDUPES to one proxy slot, cross-wiring two buttons to whichever command was
     /// registered last, and crashes stack builds with Revit's "The name already exists" — a
-    /// dispatch-correctness hazard, so the module must not load (TASK-103, RV1-B smoke finding).
+    /// dispatch-correctness hazard, so the module must not load.
     /// Markers (separator/slideout) carry no identity and are exempt, as are blank names (the
     /// per-element soft checks already cover those).
     /// </summary>

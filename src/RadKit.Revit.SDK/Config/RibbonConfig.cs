@@ -13,7 +13,7 @@ public class RibbonConfig
     /// Multiple modules can declare the same tab name — Core merges their panels into one shared tab.
     /// <para><b>Failure mode: hard-fail at validation.</b> Cannot fail deserialization, but a blank
     /// value fails <see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/> and the module lands in
-    /// Error: Revit cannot create a tab with a blank name (TASK-145).</para>
+    /// Error: Revit cannot create a tab with a blank name.</para>
     /// </summary>
     public string Tab { get; set; } = string.Empty;
 
@@ -34,7 +34,7 @@ public class PanelConfig
     /// <summary>
     /// Panel display name. Must be unique within the tab.
     /// <para><b>Failure mode: hard-fail at validation when blank</b> (see
-    /// <see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>, TASK-145). Uniqueness is a Revit
+    /// <see cref="RadKit.Revit.SDK.ModuleManifest.Validate"/>). Uniqueness is a Revit
     /// ribbon-registration concern, not validated here.</para>
     /// </summary>
     public string Name { get; set; } = string.Empty;

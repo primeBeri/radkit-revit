@@ -82,7 +82,7 @@ public sealed class RevitSaveGuard : IDisposable
 
     /// <summary>
     /// Saves Revit raised as not cancellable, which went through: the runner fails the run on one. None was seen on
-    /// Revit 2027 for Save, Save As, a family's Save As or a close that saves (TASK-322).
+    /// Revit 2027 for Save, Save As, a family's Save As or a close that saves.
     /// </summary>
     internal IReadOnlyList<string> NotRefused { get; }
 

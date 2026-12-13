@@ -1183,7 +1183,7 @@ internal sealed class ModuleLoader
         }
 
         // Panels stay hidden (Visible = false from HideModulePanels) but remain in Revit's model.
-        // RemoveOrphanedPanels / AdWindowsBridge.RemovePanel is NOT called here: a panel's item names stay registered
+        // Nothing removes a panel: a panel's item names stay registered
         // for the session, so adding the same proxy name to that panel again throws "The name already exists"
         // (the registry is per panel: a panel moved to another tab is built there under the same names, TASK-192).
         // Re-enable syncs the ribbon (SyncModuleButtons), which shows panels and items again rather than re-adding them, so reuse is safe.
