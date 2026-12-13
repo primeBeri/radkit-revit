@@ -78,6 +78,8 @@ Full instructions, the unit-vs-integration decision guide, and the Viewer-mode b
 - [Distributing RAD·kit in an office](docs/distribution.md): for BIM managers — an office share for RAD·kit and
   modules, update sources, publishing safely, and turning updates off.
 - [Configuration](docs/conventions/core-config.md): every key of the user's and the machine's `config.huml`.
+- [Changelog](CHANGELOG.md): what changes in each release.
+- [Security policy](SECURITY.md): how to report a security problem, and what is by design.
 - [Trust model](docs/trust-model.md): **read before installing modules or configuring update sources.** Everything
   runs at full trust, sources are trusted by configuration, releases are unsigned, and logs record your user name.
 - [Testing runbook](docs/conventions/testing.md) — how to run the suites, tiering, Viewer-mode boundary.

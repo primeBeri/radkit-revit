@@ -61,7 +61,9 @@ try {
     $releaseInfo = Join-Path $PSScriptRoot 'Get-ReleaseInfo.ps1'
     $notesDir = New-Item -ItemType Directory -Path (Join-Path $work 'notes')
     $supported = '**Supported Revit versions:** Revit 2025.5 and later.'
-    Set-Content -LiteralPath (Join-Path $notesDir '1.0.0.md') -Value "Notes.`n`n$supported" -Encoding utf8
+    $links = 'See [CHANGELOG.md](https://example.test/CHANGELOG.md) and [SECURITY.md](https://example.test/SECURITY.md).'
+    Set-Content -LiteralPath (Join-Path $notesDir '1.0.0.md') -Value "Notes.`n`n$supported`n`n$links" -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $notesDir '1.0.3.md') -Value "Notes.`n`n$supported" -Encoding utf8
     Set-Content -LiteralPath (Join-Path $notesDir '1.0.1.md') -Value "Notes without the paragraph." -Encoding utf8
     Set-Content -LiteralPath (Join-Path $notesDir '1.0.2.md') -Value "  `n`t " -Encoding utf8
     function Write-Props([string]$Version) {
@@ -85,6 +87,7 @@ try {
     Assert-Release 'a dry run without notes warns and goes on' 0 '::warning::No release notes' $master 1.0.0-rc.1
     Assert-Release 'publishing notes without the supported-versions paragraph fails' 1 'lack the \*\*Supported Revit versions' $master 1.0.1 -Publish
     Assert-Release 'publishing whitespace-only notes fails' 1 'No release notes for 1\.0\.2' $master 1.0.2 -Publish
+    Assert-Release 'publishing notes that link neither CHANGELOG.md nor SECURITY.md fails (TASK-196)' 1 'link CHANGELOG\.md and SECURITY\.md' $master 1.0.3 -Publish
     Assert-Release 'a leading zero in a numeric prerelease identifier is not SemVer' 1 'not a release version' $master '1.0.0-rc.01'
     # The default notes folder, so the case holds wherever the runner keeps its temp folder (a hosted runner's is on
     # another drive than the workspace, where no relative path exists).

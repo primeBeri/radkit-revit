@@ -45,6 +45,8 @@ $text = if (Test-Path -LiteralPath $notes) { Get-Content -LiteralPath $notes -Ra
 $problem = if ($text -notmatch '\S') { "No release notes for $version : write $notes" }
            elseif ($text -notmatch [regex]::Escape('**Supported Revit versions:**')) {
                "The release notes $notes lack the **Supported Revit versions:** paragraph" }
+           elseif ($text -notmatch 'CHANGELOG\.md' -or $text -notmatch 'SECURITY\.md') {
+               "The release notes $notes must link CHANGELOG.md and SECURITY.md (TASK-196)" }
 if ($problem) {
     $message = "$problem (docs/release/notes/README.md)."
     if ($Publish) { Stop-Release $message }
