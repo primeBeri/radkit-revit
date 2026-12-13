@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:13Z'
-updated_date: '2026-12-12T20:04:15Z'
+updated_date: '2026-12-13T13:15:43Z'
 labels:
   - must-v1
 milestone: m-18
@@ -153,6 +153,8 @@ Smoke record 2026-12-12 (TASK-325, worktree on 84fa3f4, Release): leg 312-1 with
 TASK-039 leg 039-1 (About and Copy Diagnostics), 2026-12-12, branch feat/task-039-copy-diagnostics: PASS on 2025, 2026 and 2027 (9 checks each; year row PASS). Revit 2026.5 build 26.5.0.55.
 
 2026-12-12 (TASK-293, Release, all on this machine): task-162 legs 162-1 to 162-4 PASS on 2025, 2026 and 2027; 162-5 FAIL on all three when run after 162-4 (a stale crash marker from 162-4, TASK-330), PASS on all three alone with the marker removed. In-Revit integration suite 56/56 on 2026.
+
+RC-81 (TASK-133, Output window recovery) 2026-12-13, Claude, leg 133-1 on master 6e9deec, Release: 2025 PASS, 2026 (2026.5) PASS, 2027 PASS.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
