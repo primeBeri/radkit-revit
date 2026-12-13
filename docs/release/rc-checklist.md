@@ -427,7 +427,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 2. Toggle the Revit theme. **Expect:** TextBox and ComboBox templates are readable in dark and light.
 
 #### RC-81 · Output window recovery
-*Runs:* Claude, each year · *Code:* TASK-133 · *Tasks:* TASK-133 AC#4-5
+*Runs:* Claude, each year: `Invoke-RadKitSmoke.ps1 -LegFile tools\smoke\legs\task-133.ps1` (leg 133-1) · *Code:* TASK-133 · *Tasks:* TASK-133 AC#4-5
 1. Open the Output window. **Expect:** its title bar has the pin, Maximise and Close, and no Minimise button.
 2. Minimise it with Win+Down, switch applications and back, then press the ribbon's Output button. **Expect:** it comes back
    at its earlier size (maximised if it was) and active.

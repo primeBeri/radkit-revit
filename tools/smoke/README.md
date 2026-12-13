@@ -30,7 +30,8 @@ The default leg file is `legs\task-162.ps1`: TASK-162's start-up update legs 1�
 every step succeeded, is checked on every start. `legs\task-207.ps1` (run it with `-LegFile`) holds leg 207-1, and
 `legs\task-110.ps1` TASK-110's legs (run `pwsh tools\pack-bundle.ps1` first for 110-A). `legs\task-312.ps1` builds
 BetaModule and drives Revit's UI to update it in session after its window was shown. `legs\task-039.ps1` clicks
-About › Copy Diagnostics and reads the report it saves and copies.
+About › Copy Diagnostics and reads the report it saves and copies. `legs\task-133.ps1` (RC-81) builds AlphaModule and
+minimises the Output window three times, bringing it back by the ribbon, by output and by a failing command.
 Every start opens a model, so Revit must be signed in to an Autodesk account; signed out, every leg times out.
 
 | Leg | Arrange | Checks |
@@ -46,6 +47,7 @@ Every start opens a model, so Revit must be signed in to an Autodesk account; si
 | 110-C | `config.huml` held and rewritten with `developer-mode: true`; Happy installed | two DLL rewrites each prompt and reload (three `Module loaded`), no unload timeout; the user's config as before |
 | 312-1 | BetaModule built and installed, a copy one patch version up zipped | after its window is shown, its Refresh button clicked (a module Click handler, TASK-325, updating two rows bound to a module view model, TASK-327) and the window closed, Install from file updates it in session: no unload timeout, the new version installed, Beta's folder restored |
 | 039-1 | nothing; the year's installed modules | About names the Revit and .NET versions; Copy Diagnostics says the report is on the clipboard and saved; the saved file has every section and names this Revit's log file; the clipboard holds the same text |
+| 133-1 | AlphaModule built and installed | the Output window's title bar has no Minimise; minimised (as Win+Down does): the ribbon button restores and activates it, Create Demo's output restores it without taking Revit's focus, ThrowTest restores it from the Log tab onto the Output tab; the save prompt is answered "don't save" |
 
 To add a leg, add an entry `@{ Id; Title; Run = { param($Paths, $Configuration, $Result) ... } }` to a leg file. It
 uses the module's arrange helpers (`Install-SmokeFixture`, `Publish-SmokeStagedUpdate`) and session helpers
