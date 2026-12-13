@@ -3,10 +3,11 @@ id: TASK-148
 title: >-
   Public hosting: seed a fresh public repository; the release and package URLs
   resolve anonymously
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-07T09:10:17Z'
-updated_date: '2026-12-13T00:57:49Z'
+updated_date: '2026-12-13T01:15:16Z'
 labels:
   - must-v1
 milestone: m-18
@@ -34,7 +35,7 @@ V1-34 and V1-16 need the release, its assets, the nuget.org pages and every URL 
 <!-- AC:BEGIN -->
 - [ ] #1 Before the rc.1 dispatch, after TASK-143 AC#7 and the owner's review of the seed (decision-021): the private repository is renamed and archived; a new public primeBeri/radkit-revit is seeded with one commit of the reviewed files under the owner's GitHub noreply identity, and later commits use the same identity; the NUGET_USER secret, branch protection and automatic deletion of head branches are set, and nuget.org's Trusted Publishing policy is checked against it, so the nupkgs' PackageProjectUrl and RepositoryUrl resolve
 - [ ] #2 On rc.1, and again on 1.0.0, an anonymous browser opens the GitHub release and its assets, the nuget.org pages, each `PackageProjectUrl` and `RepositoryUrl` in the nupkgs, and the `PackageContents.xml` CompanyDetails URL (`pack-bundle.ps1:66`)
-- [ ] #3 Issues, or another stated reporting route, are reachable anonymously
+- [x] #3 Issues, or another stated reporting route, are reachable anonymously
 <!-- AC:END -->
 
 ## Definition of Done
@@ -60,4 +61,26 @@ From TASK-128's re-check (R3): make step 4 an explicit check before the first pu
 Owner approval 2026-12-12: 'You may create the public repository.' Still owed before the public push, per AC#1: TASK-143 AC#7's scan of the seed and the owner's review of the seed's file list and scan counts (decision-021). The public repository's CI must not use the self-hosted runners (a public repository's pull requests would run untrusted code on this machine): CI_RUNS_ON must be unset there, so jobs run on GitHub-hosted runners, which are free for public repositories.
 
 Seed prepared 2026-12-12 for the owner's review (owner step #8): export of master 4ccd46e, scan results on TASK-143 AC#7. Put to the owner in MANUAL-CHECKS: (1) seed contents, recommended everything except .screenshots/ (two stale, unreferenced pictures), keeping docs/audit/ and plans/ because 115 and 62 remaining files reference them, plus a CONTRIBUTING line that commit IDs cited before 1.0 refer to the private archive; (2) the old handle, recommended replacing it with Acme examples and primeBeri paths before seeding; (3) go. The new public repository leaves CI_RUNS_ON unset, so its CI runs on GitHub's runners, never the owner's machine.
+
+2026-12-13, the owner's answers (seed A, handle A, go) carried out:
+- PRs #193 (Acme example names, the CONTRIBUTING history note, .screenshots/ removed) and #194 (the scan notes) merged on the private master; the final tree ba3bc4e was scanned again (TASK-143 AC#7).
+- The private repository was renamed primeBeri/radkit-revit-history, re-described and archived. It stays private; the two self-hosted runners and CI_RUNS_ON stay with it.
+- The public primeBeri/radkit-revit was created. Its master is one parentless commit, b82508a, with ba3bc4e's exact tree, and the owner's GitHub noreply address as author and committer. Default branch master, no tags.
+- Settings: release.yml disabled at once (TASK-128 re-enables it at rc.1); delete head branches on merge; secret scanning and push protection; NUGET_USER = the nuget.org profile name; master protected (requires 'Secret and personal-data scan', no force pushes, no deletion); environment release, deployable from master only. No CI_RUNS_ON, so CI runs on GitHub's runners.
+- Anonymous checks: the repository, its Issues and the raw README return 200; the archive returns 404 (AC#3).
+- The local checkout follows the public repository: origin is public, history is the archive; a shared pre-push hook refuses any commit not descending from the seed; the repository's git config commits with the noreply address.
+Found: GitHub's squash merges took the PR author's account email, which was the real address on the private repository; merges now pass --author-email with the noreply address, and the account setting is TASK-337.
+Left for rc.1: nuget.org's Trusted Publishing policy checked against the new repository (AC#1's last part) and AC#2's anonymous checks.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-13T01:15:16Z
+
+---
+
+Paused for the RC at AC#1's Trusted Publishing check; resume at rc.1 (RC-70 step 0), with AC#2.
+
+---
+<!-- COMMENTS:END -->

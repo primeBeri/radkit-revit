@@ -3,10 +3,10 @@ id: TASK-143
 title: >-
   CI: secret and personal-data scan on every PR (betterleaks), and a scan of the
   public seed
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T23:03:48Z'
-updated_date: '2026-12-13T00:57:49Z'
+updated_date: '2026-12-13T01:15:16Z'
 labels:
   - route-to-v1
   - must-v1
@@ -45,19 +45,19 @@ Roadmap entry: docs/audit/2026-12/06-roadmap.md, N-62 (Must-v1; gates N-28 AC#1 
 - [x] #4 A step fails the job when the scanned range adds a `*.pfx`, `*.p12`, `*.snk` or `radkit.signing.local.props` file
 - [x] #5 Each custom rule has one fixture that must be flagged and one that must pass; CI asserts both outcomes, and the main scan excludes the fixture folder
 - [x] #6 Before the job is made required, the tracked leaks are cleaned: TASK-4, TASK-5, TASK-027, TASK-028 and TASK-036 through the backlog CLI (archived ones restored, edited and re-archived), the quotes in `plans/007-remove-committed-username-portable-links.md`, and the `author` in `src/RadKit.Revit.SDK.Tests/TestData/sample-module.huml` with its test, unless the owner records that the handle stays; a full working-tree scan then passes
-- [ ] #7 The public repository's seed (decision-021) passes a full scan of its files with the default and custom rules before the first public push, and its commit uses the owner's GitHub noreply identity; the redacted counts are recorded for the pre-public review (06 §7.3 #8). No history scan or rewrite is needed: the private history is never published
+- [x] #7 The public repository's seed (decision-021) passes a full scan of its files with the default and custom rules before the first public push, and its commit uses the owner's GitHub noreply identity; the redacted counts are recorded for the pre-public review (06 §7.3 #8). No history scan or rewrite is needed: the private history is never published
 - [x] #8 `CONTRIBUTING.md` documents an optional local pre-commit hook (`betterleaks git . --staged --config .betterleaks.toml`)
-- [ ] #9 The `secrets` check is required on master where the GitHub plan allows it, and GitHub secret scanning with push protection is enabled when the repo goes public
+- [x] #9 The `secrets` check is required on master where the GitHub plan allows it, and GitHub secret scanning with push protection is enabled when the repo goes public
 - [x] #10 `.claude/rules/build.md` gains one line naming the job and its config file
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for both Revit years (CLAUDE.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for both Revit years (CLAUDE.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -114,6 +114,8 @@ AC#9: branch protection is available on this private user repo (the API answers 
 - Still open: AC#7 and AC#9's second half, both at go-public.
 
 AC#7 seed scan (2026-12-12, for TASK-148): a snapshot of master 4ccd46e's tracked files (1136 files, 16 MB) scanned with the pinned betterleaks 1.10.1 (SHA-256 verified against CI's pin) and the repository's .betterleaks.toml: 0 findings. Identity search (every name and email in the private history's authors and committers, their parts, the Windows user name, the machine name, the company domain; UTF-8 and UTF-16): one real hit, the old handle in 22 files (example module names and two old repository paths), put to the owner; one false positive inside ordinary words and hashes. The three sample models scanned clean. Citations of private commit IDs: 150 distinct, mostly in backlog/tasks, docs/audit and plans; no links to private PRs or issues. The final seed is scanned again before it is pushed.
+
+AC#7 final (2026-12-13): the seed is the private master ba3bc4e's tree, 1135 files, scanned after the owner's review answers (seed A, handle A, PRs #193 and #194): betterleaks with the repository's rules, 0 findings; identity search, only the public handle primeBeri and two three-letter strings inside the binary sample models' bytes; no old handle. The public seed commit b82508a has that exact tree, no parent, and the owner's GitHub noreply identity as author and committer. AC#9: on the public primeBeri/radkit-revit, master requires 'Secret and personal-data scan', and secret scanning with push protection is enabled.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -127,3 +129,9 @@ Paused at the owner's AC#6 handle decision and the go-public step (AC#7 seed sca
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+CI's secrets job (betterleaks, pinned and SHA-verified) scans every PR's commits with the default rules plus custom user-path and email rules, each with a fixture, and fails a commit that adds a user-profile path or a personal address. The public seed passed a full scan before the first public push (AC#7; counts in the notes), and the public repository requires the check on master, with GitHub secret scanning and push protection on (AC#9). CONTRIBUTING documents the optional local pre-commit hook.
+<!-- SECTION:FINAL_SUMMARY:END -->
