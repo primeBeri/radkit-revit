@@ -25,7 +25,10 @@ internal static class InstallFromFileFlow
     /// Installs the module zip at <paramref name="zipPath"/> and returns its result, which the Output block also shows.
     /// Never throws for a bad file: every failure is a <see cref="UpdateItemOutcome.Failed"/> result naming the reason.
     /// </summary>
-    public static UpdateItemResult Install(App app, UIApplication uiapp, string zipPath)
+    /// <param name="origin">What the Output block says it installs from; the zip's path when null.</param>
+    /// <param name="refuse">Asked on the zip's validated manifest before anything is staged (TASK-174).</param>
+    public static UpdateItemResult Install(App app, UIApplication uiapp, string zipPath, string? origin = null,
+        Func<SDK.ModuleManifest, string?>? refuse = null)
     {
         var fileName = Path.GetFileName(zipPath);
         // decision-032: Module Management asks first, before its file picker; refused here too, for any other caller.
@@ -46,8 +49,8 @@ internal static class InstallFromFileFlow
             channel.BeginCommand(Title);
             try
             {
-                channel.WriteLine($"Installing from {zipPath}…");
-                result = StageAndApply(app, uiapp, zipPath, syncReports);
+                channel.WriteLine($"Installing from {origin ?? zipPath}…");
+                result = StageAndApply(app, uiapp, zipPath, syncReports, refuse);
                 channel.WriteLine(result.Line);
             }
             finally
@@ -85,13 +88,13 @@ internal static class InstallFromFileFlow
         return dialog.Show() == TaskDialogResult.Yes;
     }
 
-    private static UpdateItemResult StageAndApply(
-        App app, UIApplication uiapp, string zipPath, List<Ribbon.RibbonSyncReport> syncReports)
+    private static UpdateItemResult StageAndApply(App app, UIApplication uiapp, string zipPath,
+        List<Ribbon.RibbonSyncReport> syncReports, Func<SDK.ModuleManifest, string?>? refuse)
     {
         var year = app.RunningRevitYear;
         var staging = new UpdateStaging(UpdateStaging.DefaultRootFor(year), year, Versioning.CoreVersionInfo.Current);
         var staged = InstallFromFileStage.Stage(
-            staging, zipPath, app.ModuleLoader.SnapshotModules(), app.Config.ModulesDirectory, year, ConfirmRepair);
+            staging, zipPath, app.ModuleLoader.SnapshotModules(), app.Config.ModulesDirectory, year, ConfirmRepair, refuse);
         if (staged.Finished is { } finished)
             return finished;
 

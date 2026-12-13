@@ -191,8 +191,11 @@ internal sealed partial class UpdateStaging
     /// update (<see cref="CheckInstallable"/>). A new module is installed by the next start's <see cref="Reconcile"/>;
     /// an update can be applied in session like any other.
     /// </summary>
+    /// <param name="refuse">Asked on the validated manifest before the identity checks (TASK-174: a module downloaded
+    /// from a source must be the one it was listed as): a reason is thrown as the refusal, and nothing is staged.</param>
     public (ModuleManifest Manifest, Loader.InstallVerdict Verdict) StageFromZipForInstall(
-        Stream zipContent, IReadOnlyList<Loader.ModuleRecordState> installed, string modulesDirectory)
+        Stream zipContent, IReadOnlyList<Loader.ModuleRecordState> installed, string modulesDirectory,
+        Func<ModuleManifest, string?>? refuse = null)
     {
         using var held = LockOrThrow("staged");
         Directory.CreateDirectory(_root);
@@ -203,6 +206,8 @@ internal sealed partial class UpdateStaging
             ExtractZipContained(zipContent, tmp, ExtractionLimits);
             var manifest = ReadValidManifest(ResolveContentRoot(tmp), out var problem)
                 ?? throw new InvalidOperationException($"The file is not a module RAD·kit can install: {problem}");
+            if (refuse?.Invoke(manifest) is { } refusal)
+                throw new InvalidOperationException(refusal);
             var verdict = Loader.ModuleIdentity.ClassifyInstall(manifest, installed, modulesDirectory);
             if (verdict.Kind == Loader.InstallKind.Refused)
                 throw new InvalidOperationException(verdict.Refusal);

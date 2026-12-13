@@ -942,6 +942,22 @@ public sealed class UpdateStagingTests : IDisposable
     }
 
     [Fact]
+    public void StageFromZipForInstall_ARefusalOfTheValidatedManifest_IsThrown_AndStagesNothing()
+    {
+        // TASK-174: a module downloaded from a source is checked against what the source listed, on the manifest
+        // staging has validated, before anything is staged.
+        using var zip = BuildZip(("module.huml", ManifestText(ModuleGuid, "rad.test.staged", "1.0.0")), ("Test.dll", FixtureDll));
+        ModuleManifest? seen = null;
+
+        var ex = Assert.Throws<InvalidOperationException>(() => _staging.StageFromZipForInstall(zip,
+            Array.Empty<ModuleRecordState>(), _modulesDir, refuse: manifest => { seen = manifest; return "listed as another"; }));
+
+        Assert.Equal("listed as another", ex.Message);
+        Assert.Equal("rad.test.staged", seen?.Id);
+        Assert.Empty(Directory.EnumerateDirectories(_stagingRoot));
+    }
+
+    [Fact]
     public void StageFromZipForInstall_NotAModule_IsRefused_AndStagesNothing()
     {
         using var zip = BuildZip(("readme.txt", "no module here"));

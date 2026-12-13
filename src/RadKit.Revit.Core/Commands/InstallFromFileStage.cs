@@ -24,8 +24,10 @@ internal static class InstallFromFileStage
 {
     /// <param name="confirmRepair">Asked, with <see cref="RepairQuestion"/>, before a zip replaces a module whose
     /// module.huml does not parse (TASK-105 AC#7); no answer, or no one to ask, installs nothing.</param>
+    /// <param name="refuse">Passed to <see cref="UpdateStaging.StageFromZipForInstall"/>: asked on the validated manifest.</param>
     public static StagedInstall Stage(UpdateStaging staging, string zipPath, IReadOnlyList<ModuleRecordState> installed,
-        string modulesDirectory, int? runningYear, Func<string, bool>? confirmRepair = null)
+        string modulesDirectory, int? runningYear, Func<string, bool>? confirmRepair = null,
+        Func<ModuleManifest, string?>? refuse = null)
     {
         var fileName = Path.GetFileName(zipPath);
         ModuleManifest manifest;
@@ -33,7 +35,7 @@ internal static class InstallFromFileStage
         try
         {
             using var zip = File.OpenRead(zipPath);
-            (manifest, verdict) = staging.StageFromZipForInstall(zip, installed, modulesDirectory);
+            (manifest, verdict) = staging.StageFromZipForInstall(zip, installed, modulesDirectory, refuse);
         }
         catch (Exception ex)
         {
