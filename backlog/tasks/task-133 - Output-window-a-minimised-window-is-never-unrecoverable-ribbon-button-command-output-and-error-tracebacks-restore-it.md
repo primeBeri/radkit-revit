@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-05T15:01:00Z'
-updated_date: '2026-12-13T12:19:46Z'
+updated_date: '2026-12-13T12:48:43Z'
 labels:
   - ux
   - output-window
@@ -65,6 +65,8 @@ Part 1: WindowRecovery (Core/UI, WPF-only, so headless-tested). Activate() alone
 AC#4 reopened: the headless assertion that a quiet restore leaves the window inactive failed on a hosted runner (PR #6's 2026 leg). Activation depends on the test process's foreground rights, not on the code: locally even an activating restore (WindowState = Normal) activated nothing, and on the runner the window stayed active while minimised. The headless test now checks the restore only; whether Revit keeps focus is checked in AC#5's smoke leg.
 
 AC#1 decided by the owner (MANUAL-CHECKS, 2026-12-13): A, remove the Minimise button; roll-up to a title-bar strip becomes a post-v1 task (TASK created alongside). Resume: remove the button, then AC#4 is moot for a window that cannot be minimised from its chrome (Win+Down still can, recovered by PR #5), then AC#5's smoke leg on 2025/2026/2027.
+
+Owner decision A applied (2026-12-13): the Minimise caption button is removed. Headless OutputWindowChromeTests builds the real window and checks the title bar has Close and Maximise and no Minimise (red first: the filter matched 'Minimise'). Win+Down still minimises; WindowRecovery (PR #5) still restores it, so AC#4's quiet restore stays and is checked in the smoke. RC-81 in rc-checklist.md now lists the final steps (no button; Win+Down + ribbon; Win+Down + output; Win+Down + failing command), run by Claude per year. test-count-floor.psd1 raised from a stale 1240 to 1948 (master ran 1947 per year, plus this test). AC#4-5 remain: the RC-81 smoke on 2025/2026/2027 after merge.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
