@@ -16,10 +16,16 @@
     -Remove deletes the variable first, so CI goes back to GitHub-hosted runners, then unregisters the runners and
     deletes their folders. Running the install again skips runners that are already configured.
 
+    The install refuses a repository that is not private: on a public one, anyone's pull request could run code on
+    this machine. It also refuses when a runner folder here is registered to another repository. -Repo names the
+    repository (owner/name); without it, the one gh reads from the current folder is used.
+
 .EXAMPLE
     pwsh -File tools\ci\Install-SelfHostedRunner.ps1
 .EXAMPLE
     pwsh -File tools\ci\Install-SelfHostedRunner.ps1 -Remove
+.EXAMPLE
+    pwsh -File tools\ci\Install-SelfHostedRunner.ps1 -Remove -Repo owner/archived-repo
 #>
 [CmdletBinding()]
 param(
@@ -27,7 +33,9 @@ param(
     [ValidateRange(1, 4)] [int] $Count = 2,
     # A short root keeps the build's deepest paths well inside MAX_PATH.
     [string] $Root = 'C:\actions-runner',
-    [switch] $Remove
+    [switch] $Remove,
+    # owner/name; defaults to the repository gh reads from the current folder.
+    [string] $Repo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,21 +47,50 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw 'Run this from an elevated PowerShell 7: the runners are installed as Windows services.'
 }
 
-$repo = gh repo view --json nameWithOwner --jq .nameWithOwner
+$repo = if ($Repo) { $Repo } else { gh repo view --json nameWithOwner --jq .nameWithOwner }
 if ($LASTEXITCODE -or -not $repo) { throw 'gh could not read the repository: run this inside the clone, signed in to gh.' }
+
+# Every runner folder here must be one of $repo's runners, matched by id: .runner's gitHubUrl keeps the repository's
+# name from registration time, which a rename leaves stale (and another repository may since have taken it), so
+# neither that URL nor config.cmd (which uses it) can be trusted. An install would otherwise skip a foreign runner and
+# set CI_RUNS_ON to queue every job for a runner $repo does not have; a removal would orphan its registration.
+$registered = @(gh api "repos/$repo/actions/runners" --jq '.runners[] | "\(.id) \(.name)"')
+if ($LASTEXITCODE) { throw "Could not list $repo's runners: gh must be signed in as a repository admin." }
+$local = foreach ($dir in Get-ChildItem $Root -Directory -Filter "$Label-local-*" -ErrorAction SilentlyContinue) {
+    $runnerFile = Join-Path $dir.FullName '.runner'
+    if (-not (Test-Path $runnerFile)) { continue }
+    $runner = Get-Content $runnerFile -Raw | ConvertFrom-Json
+    if ("$($runner.agentId) $($runner.agentName)" -notin $registered) {
+        throw "$($dir.Name) (runner id $($runner.agentId)) is not one of $repo's runners: it belongs to another " +
+              'repository. Run this with -Repo <that owner/name>. Nothing was changed.'
+    }
+    [pscustomobject]@{ Dir = $dir; Id = $runner.agentId }
+}
 
 if ($Remove) {
     gh variable delete $Variable --repo $repo
     if ($LASTEXITCODE) { Write-Warning "$Variable was not deleted (perhaps it was not set)." }
-    $token = gh api -X POST "repos/$repo/actions/runners/remove-token" --jq .token
-    if ($LASTEXITCODE) { throw 'Could not get a runner removal token.' }
-    foreach ($dir in Get-ChildItem $Root -Directory -Filter "$Label-local-*" -ErrorAction SilentlyContinue) {
-        & (Join-Path $dir.FullName 'config.cmd') remove --token $token
-        if ($LASTEXITCODE) { throw "config.cmd remove failed for $($dir.Name)." }
-        Remove-Item $dir.FullName -Recurse -Force
-        Write-Host "Removed $($dir.Name)."
+    foreach ($r in $local) {
+        $serviceFile = Join-Path $r.Dir.FullName '.service'
+        if (Test-Path $serviceFile) {
+            $service = (Get-Content $serviceFile -Raw).Trim()
+            Stop-Service $service -ErrorAction SilentlyContinue
+            sc.exe delete $service | Out-Null
+            if ($LASTEXITCODE) { throw "Could not delete the service $service." }
+        }
+        gh api -X DELETE "repos/$repo/actions/runners/$($r.Id)" | Out-Null
+        if ($LASTEXITCODE) { throw "Could not unregister $($r.Dir.Name) from $repo; its service is already gone." }
+        Remove-Item $r.Dir.FullName -Recurse -Force
+        Write-Host "Removed $($r.Dir.Name)."
     }
     return
+}
+
+# Self-hosted runners on a public repository would run anyone's pull request on this machine.
+$visibility = gh repo view $repo --json visibility --jq .visibility
+if ($LASTEXITCODE) { throw "gh could not read $repo." }
+if ($visibility -ne 'PRIVATE') {
+    throw "$repo is $($visibility.ToLowerInvariant()), not private: self-hosted runners would run anyone's pull request on this machine. Nothing was changed."
 }
 
 $release = gh api repos/actions/runner/releases/latest | ConvertFrom-Json
