@@ -238,7 +238,7 @@ internal static class LoaderTestModules
     public static void WriteValidModule(
         string root, string dirName, string guid, string id,
         string minCoreVersion = "0.9.0", int? minRevitVersion = null, int? maxRevitVersion = null,
-        string assembly = "fake.dll")
+        string assembly = "fake.dll", string version = "1.0.0")
     {
         var dir = Path.Combine(root, dirName);
         Directory.CreateDirectory(dir);
@@ -248,7 +248,7 @@ internal static class LoaderTestModules
             $"guid: \"{guid}\"\n" +
             $"id: \"{id}\"\n" +
             "name: \"Test Module\"\n" +
-            "version: \"1.0.0\"\n" +
+            $"version: \"{version}\"\n" +
             "status: \"development\"\n" +
             "author: \"Test\"\n" +
             (minCoreVersion.Length > 0 ? $"min-core-version: \"{minCoreVersion}\"\n" : "") +

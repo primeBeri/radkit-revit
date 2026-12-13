@@ -85,7 +85,8 @@ Notes:
 ## Module manifests
 
 - `version:` in `module.huml` is the **module's own** version — display/updater metadata, not a
-  gate.
+  gate. Make it a semantic version (`1.2.0`; short forms such as `1.2` are read as `1.2.0`): anything else loads,
+  with a warning naming the module, but update checks cannot compare it and skip the module (TASK-189).
 - `min-core-version:` is a compatibility gate enforced at module load (TASK-062): the module
   goes to Error state when the installed Core is older, with a message naming both versions. Use
   the lowest Core your module actually requires (e.g. `"0.9.0"`), not the latest you happened to

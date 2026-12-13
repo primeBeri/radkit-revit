@@ -43,9 +43,9 @@ public class ModuleManifest
     public string Description { get; set; } = string.Empty;
 
     /// <summary>
-    /// Semantic version string (e.g., <c>1.2.0</c>).
-    /// <para><b>Failure mode: n/a (cosmetic string).</b> Not parsed as a real semver at deserialize
-    /// time — displayed as-is.</para>
+    /// Semantic version string (e.g., <c>1.2.0</c>): displayed as-is, and the key update checks compare.
+    /// <para><b>Failure mode: soft-fail (TASK-189).</b> A value that is not a semantic version still loads, with a
+    /// warning naming the module: update checks cannot compare it and skip the module.</para>
     /// </summary>
     public string Version { get; set; } = string.Empty;
 

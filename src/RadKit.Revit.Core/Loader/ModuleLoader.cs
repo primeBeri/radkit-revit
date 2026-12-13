@@ -1500,6 +1500,10 @@ internal sealed class ModuleLoader
         foreach (var warning in ribbonWarnings)
             Log.Warning("Module {ModuleId} ribbon: {Warning}", record.Manifest!.Id, warning);
 
+        // TASK-189: a version the update check cannot compare is soft: the module loads, the author is told.
+        if (ModuleVersionCheck.Warning(record.Manifest!.Version) is { } versionWarning)
+            Log.Warning("Module {ModuleId}: {Warning:l}", record.Manifest!.Id, versionWarning);
+
         // TASK-178: Revit stopped while this version's OnLoad or OnRevitStartup ran, so it is kept out (before its
         // assembly loads) until the user tries it again. A version installed since (a staged update, perhaps the fix)
         // gets its chance; its marker goes once a call returns. An unreadable marker names no version: kept out.

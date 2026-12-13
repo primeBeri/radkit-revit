@@ -31,7 +31,7 @@ comment; never let it fall out of the C# type.
   string field from null before anything reads it, as `CoreConfig.Normalize` does (TASK-282).
 
 - **Soft-fail the element** (warn, apply a safe default, the rest of the module loads) for cosmetic or
-  advisory fields: badges, tooltips, availability presets, log level.
+  advisory fields: badges, tooltips, availability presets, log level, the module's own `version` (TASK-189).
 - **Hard-fail the module** (`ModuleState.Error` via `SetError`) for fields that change identity or
   semantics: `guid`, `id`, `assembly`, `entry-type`, the version gates, a button's `type`.
 - **A plain enum property with no converter is implicitly hard-fail** — Huml.Net throws on an unknown
