@@ -26,8 +26,8 @@ Highlight badges: `ribbon-highlight.md`. Background, task IDs and rejected desig
 
 - Wrap every reflection site into `Autodesk.Windows` internals so a miss returns `false`/`null`/no-op,
   never an exception escaping a reload (internals change between years); warn with `RevitVersionLabel`.
-- Keep `RemoveButtonFromPanel`'s whole walk inside its try/catch ("button stays visible until restart",
-  at Warning). Guards add catch/attribution only. The class is behind the load wall: smoke it per year.
+- Guards add catch/attribution only. The class is behind the load wall: smoke it per year. Nothing removes a
+  ribbon item or panel (the name registry is append-only): hide it instead.
 
 ## `RibbonLeafWalker` is the only manifest walk
 

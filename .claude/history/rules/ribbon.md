@@ -215,3 +215,8 @@ Older ribbon decisions live where they were made: proxy-slot pools and exhaustio
   planned nothing. Each action is now guarded and the baseline written in a `finally`; pinned in-Revit by
   `Reload_WhenOneChangeThrows_…` through the `RibbonBuilder.FaultForTest` seam.
 - **Rejected:** an Output notice for a clean panel add (TASK-106: nothing when all applied).
+
+## 2026-12-13: the dead AdWindows reflection is deleted (TASK-197)
+- **Change:** `RemoveButtonFromPanel`, `RemovePanel` and `CleanRevitPanelCache` had no callers (audit CQ-44), so
+  they and the rule bullet that guarded `RemoveButtonFromPanel`'s walk are gone. The bullet now says nothing removes
+  a ribbon item or panel: the append-only name registry is why hiding replaced removal.

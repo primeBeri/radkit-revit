@@ -101,7 +101,8 @@ Logs: `%APPDATA%\RadKit\Revit\Logs`.
 5. **Command**: run at least one module command from the ribbon; it completes, and its Output appears;
    an element link in the Output selects and zooms to the element.
 6. **Unload/reload**: in Modules, **Reload** a module (or disable/enable it); its buttons return and its
-   command still runs. In a DEBUG build, rebuild the module while Revit runs and confirm hot-reload.
+   command still runs. With `developer-mode: true` in `config.huml`, rebuild the module while Revit runs and
+   confirm the reload prompt and the hot-reload.
 7. **Close Revit**: no error on exit.
 
 ## Record the outcome

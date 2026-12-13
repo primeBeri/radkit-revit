@@ -71,7 +71,7 @@ on VSTest via a nested `global.json`, so run it with `tools/run-integration-test
 - **Modules** are isolated via `AssemblyLoadContext` (collectible) for hot-reload support
 - **Module config** is HUML-driven (`module.huml`) — ribbon, icons, resource links, all via config
 - **Module identity** uses GUID as primary key + human-readable `id` field; naming convention in `docs/conventions/module-naming.md`
-- **Icons** are generated at build time by the Icon Helper CLI (Material.Icons + SkiaSharp)
+- **Icons** are committed PNGs, made by hand with the Icon Helper CLI (Material.Icons + SkiaSharp)
 - **Theming** uses `_D`/`_L` suffix convention for dark/light icons; WPF dialogs use `RadKitTheme` resource dictionary
 - **Key libraries:** pins live in `Directory.Packages.props`. Material.Icons and SkiaSharp are Icon Helper only;
   Serilog file output is optional.
@@ -134,9 +134,9 @@ Each governs its `paths:` frontmatter. **Read the matching one before editing** 
 | `wpf-templates.md` | DataGrid / ComboBox / TextBox templates | `**/UI/**`, `*Window.cs`, `*Pane.cs` |
 
 **Cross-cutting, so it applies even when `testing.md` is not loaded:** `RevitAPI.dll` /
-`RevitAPIUI.dll` cannot load in the headless test process. A type that names an
-`Autodesk.Revit.*` or `System.Windows.*` type in a **field** — or that a headless-tested type
-forces to load — falls behind that wall. Check `testing.md` before adding one anywhere.
+`RevitAPIUI.dll` cannot load in the headless test process. A type that names an `Autodesk.Revit.*` type in a
+**field**, or that a headless-tested type forces to load, falls behind that wall; WPF loads headless under
+`[StaFact]`. Check `testing.md` before adding a Revit type anywhere.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->

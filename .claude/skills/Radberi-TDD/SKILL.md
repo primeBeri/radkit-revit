@@ -36,7 +36,8 @@ dependency.
 
 ## Stack (these fight training priors)
 
-- **xUnit 2.9**, not v3: no `TestContext.Current`, no `CancellationToken` plumbing from the framework.
+- **xunit.v3** on Microsoft.Testing.Platform: pass `TestContext.Current.CancellationToken` to cancellable calls
+  (xUnit1051 asks for it), and run a single test with `--filter`, as `AGENTS.md` shows.
 - **Plain `Assert.*`** throughout (`Assert.Equal`, `Assert.Single`, `Assert.Throws`). No FluentAssertions,
   AwesomeAssertions or Shouldly — don't introduce one.
 - **No mocking library.** Hand-written fakes and test doubles in the test project; real temp directories

@@ -41,3 +41,15 @@
 - **Why:** measured on TASK-322: the local three-year loop ran three times and CI once, on the same machine (the self-hosted runners), with the same checks, and none of the local runs found anything CI would not have. The reruns after review fixes covered code the fixes could not touch. CI takes about 8.5 minutes, an in-Revit run about 50 s per year, a smoke leg file about 10 minutes per year. The checks that found problems that night were the in-Revit runs (TASK-293's Retry test, TASK-322's 2027 save) and a smoke leg (TASK-330), and they stay.
 - **Rejected:** dropping years from CI's matrix (per-year package pins and `#if REVIT20xx` code are what it catches); running the three Revit years in parallel (memory, and TASK-326's unexplained loss was under three at once); path-filtering CI's template job (a skipped required check needs a stand-in job, medium risk, not taken).
 - **Superseded entries:** "Before claiming any work complete: run the standard verification in this session" (`AGENTS.md`), PlanExecute's baseline run in a fresh worktree and its full verification at completion, FinishingDevelopmentBranch's local rerun, PlanWrite's validation task, CodeSimplification's and the ProductionReadiness agent's "run the standard verification afterwards", and the smoke "on every year" with every leg.
+
+## Icons and the load wall corrected (TASK-197, 2026-12-13)
+- **Date / task:** 2026-12-13 · TASK-197 (V1-41; audit 01 X-6, 03 CQ-30)
+- **Rule now:** `AGENTS.md` › *Architecture* (icons are committed PNGs made by hand with the Icon Helper) and the
+  cross-cutting load-wall paragraph (Revit assemblies only; WPF loads headless on an STA thread).
+- **Why:** nothing wires the Icon Helper into a build, so "generated at build time" sent agents looking for a build
+  step. The wall paragraph put `System.Windows` behind it, but `LogPaneUiTests` loads `LogPane` headless under
+  `[StaFact]`, so the wording made agents avoid WPF types the headless tier can test.
+- **Checked and already right:** `build-release.md`'s same-named-target reason (the package's target replaces the
+  csproj's, audit C-095), `huml.md`'s `..` claim (`Validate` rejects `.` and `..` since TASK-275), and the in-Revit
+  rule's R25 `Assert.Ignore` text (gone).
+- **Superseded entries:** —
