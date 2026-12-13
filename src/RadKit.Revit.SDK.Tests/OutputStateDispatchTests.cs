@@ -226,6 +226,59 @@ public sealed class OutputStateDispatchTests
     }
 
     [Fact]
+    public void AUiThreadWrite_DrainsOnlyThroughItsOwnWrite_AndLeavesLaterOnesBehindInput()
+    {
+        // TASK-294: a worker that keeps writing while a UI-thread write drains must not hold that write (or a Serilog
+        // event raised on the UI thread) for as long as it writes. Ordering needs only the writes queued before it.
+        var ui = new ManualUi();
+        var state = new OutputState(ui);
+        state.BeginCommand("rad.test", "Cmd", "Title", Now);
+        for (var i = 0; i < 1_000; i++)
+            state.AppendOutput(Output($"line {i}"));
+        state.History.EntryAppended += (_, entry) =>
+        {
+            if (entry.Text == "line 500")
+                ui.AsWorker(() =>
+                {
+                    for (var i = 0; i < 1_000; i++)
+                        state.AppendOutput(Output($"later {i}"));
+                });
+        };
+
+        ui.AsUiThread(() => state.EndCommand("Succeeded", Now));
+
+        var block = Assert.Single(state.History.Blocks); // the later writes wait: no ad hoc block yet
+        Assert.False(block.IsOpen);
+        Assert.Equal(Enumerable.Range(0, 1_000).Select(i => $"line {i}"), block.Entries.Select(e => e.Text));
+
+        while (ui.Posts.Count > 0)
+            ui.RunNext();
+        Assert.Equal(Enumerable.Range(0, 1_000).Select(i => $"later {i}"),
+            state.History.Blocks.Where(b => b != block).SelectMany(b => b.Entries).Select(e => e.Text));
+    }
+
+    [Fact]
+    public void AUiThreadWrite_LeavesAWorkersMidDrainWrite_ToThatWorkersOwnDrain()
+    {
+        // With no drain posted, the worker's write posts one, as on an idle queue: the UI-thread write returns at once.
+        var ui = new ManualUi();
+        var state = new OutputState(ui);
+        ui.AsUiThread(() => state.BeginCommand("rad.test", "Cmd", "Title", Now));
+        state.History.EntryAppended += (_, entry) =>
+        {
+            if (entry.Text == "mine")
+                ui.AsWorker(() => state.AppendOutput(Output("a worker's, mid-drain")));
+        };
+
+        ui.AsUiThread(() => state.AppendOutput(Output("mine")));
+
+        Assert.Equal(new[] { "mine" }, Assert.Single(state.History.Blocks).Entries.Select(e => e.Text));
+        Assert.Single(ui.Posts);
+        ui.RunNext();
+        Assert.Equal(new[] { "mine", "a worker's, mid-drain" }, Assert.Single(state.History.Blocks).Entries.Select(e => e.Text));
+    }
+
+    [Fact]
     public void ABurstOfLogWrites_NeverMaterialisesTheEntriesTheCapWouldEvict()
     {
         var ui = new ManualUi();

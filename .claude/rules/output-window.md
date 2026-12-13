@@ -18,7 +18,8 @@ DataGrid/ComboBox templates in `wpf-templates.md`. Story behind these rules: `.c
   `RevitAPI.dll` load wall. (`CoreOutputChannel` in the same folder is Revit-bound; don't move
   logic into it that needs a headless test. `OutputState` is WPF-only and STA-tested through its
   `IUiDispatcher` seam.)
-- Never block in `OutputState`'s write path; worker writes are posted, UI-thread writes drain first (`OutputStateDispatchTests`).
+- Never block in `OutputState`'s write path; worker writes are posted, a UI-thread write drains the queue through its
+  own write only and leaves later ones behind input (TASK-294; `OutputStateDispatchTests`).
 - Keep a posted drain bounded (`MaxDrainBatch`, `DrainBudget`) and its re-post behind input, and keep `_drainPosted` set
   until the batch ends: a drain per write at normal priority starves Revit's input (TASK-213).
 - Carry element-link ids as raw `long`; resolve to Revit only on click

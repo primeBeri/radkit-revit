@@ -162,8 +162,7 @@ internal sealed class OutputState
         {
             // A flush is claimed already. Run what is queued, then flush here too: the worker that claimed it may not
             // have queued it yet, and a UI-thread write must land before the call returns.
-            Drain();
-            FlushLog();
+            DrainThrough(_flushLog);
         }
     }
 
@@ -238,17 +237,50 @@ internal sealed class OutputState
     /// a worker waiting for the UI thread while the UI thread waits for that worker hangs Revit (CQ-01).
     /// Every write joins one FIFO queue. On the UI thread the queue is drained at once, so earlier
     /// writes from workers land before this one (a worker's output is in its block before the UI
-    /// thread's <see cref="EndCommand"/>). Off the UI thread one drain is posted and the call returns;
-    /// the write appears when the UI thread is next free.
+    /// thread's <see cref="EndCommand"/>), but only those: writes queued after it wait behind input
+    /// (TASK-294). Off the UI thread one drain is posted and the call returns; the write appears when
+    /// the UI thread is next free.
     /// </summary>
     private void InvokeOnUiThread(Action action)
     {
-        _pending.Enqueue(action);
-
         if (_ui.CheckAccess())
-            Drain();
-        else if (Interlocked.Exchange(ref _drainPosted, 1) == 0)
+        {
+            DrainThrough(action);
+            return;
+        }
+
+        _pending.Enqueue(action);
+        if (Interlocked.Exchange(ref _drainPosted, 1) == 0)
             PostDrain(behindInput: false); // the queue was idle: show this promptly
+    }
+
+    /// <summary>
+    /// On the UI thread: queues <paramref name="action"/>, applies the queue up to and including it, and leaves the
+    /// writes made after it to a drain behind input. Draining until the queue is empty would hold the caller (a
+    /// command, a Serilog event raised on the UI thread) for as long as a worker keeps writing (TASK-294).
+    /// </summary>
+    private void DrainThrough(Action action)
+    {
+        var applied = false;
+        _pending.Enqueue(() =>
+        {
+            applied = true; // first: a write that throws has still had its turn
+            action();
+        });
+        Drain(int.MaxValue, Timeout.InfiniteTimeSpan, () => applied);
+
+        // A drain posted or running (the flag set) picks the rest up; otherwise post one, as a batch's end does.
+        if (_pending.IsEmpty || Interlocked.Exchange(ref _drainPosted, 1) != 0)
+            return;
+        try
+        {
+            PostDrain(behindInput: true);
+        }
+        catch (Exception ex)
+        {
+            // The caller's own write has landed; the rest wait for the next write's drain.
+            Trace.TraceError("RAD·kit OutputState: could not post the writes queued behind a UI-thread write: {0}", ex);
+        }
     }
 
     private void PostDrain(bool behindInput)
@@ -322,7 +354,9 @@ internal sealed class OutputState
     /// <summary>Applies every queued write: on the UI thread, a write lands after all earlier ones.</summary>
     private void Drain() => Drain(int.MaxValue, Timeout.InfiniteTimeSpan);
 
-    private void Drain(int maxWrites, TimeSpan budget)
+    /// <summary>Applies queued writes in order until <paramref name="maxWrites"/>, the budget, or
+    /// <paramref name="until"/> (checked after each write) says stop, or the queue is empty.</summary>
+    private void Drain(int maxWrites, TimeSpan budget, Func<bool>? until = null)
     {
         var start = Stopwatch.GetTimestamp();
         for (var applied = 0; applied < maxWrites; applied++)
@@ -343,6 +377,8 @@ internal sealed class OutputState
                 // not Serilog: the Serilog sink writes back into this queue.
                 Trace.TraceError("RAD·kit OutputState: a queued write failed: {0}", ex);
             }
+            if (until?.Invoke() == true)
+                break;
         }
     }
 }
