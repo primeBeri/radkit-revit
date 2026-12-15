@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T17:53:44Z'
-updated_date: '2026-12-15T19:41:17Z'
+updated_date: '2026-12-15T19:41:32Z'
 labels:
   - must-v1
 milestone: m-19
@@ -59,3 +59,28 @@ Upstream (owner approved 'File it', 2026-12-15): the 1.12.0 crash is upstream is
 
 Alpha trial (owner pointed at it, 2026-12-15): ricaun.RevitTest.TestAdapter 1.12.1-alpha.1 (console forced to InvariantCulture) passed 6 of 6 real runs: 2026 x1, 2027 x1, 2025 x4, each 'In-Revit report OK: 65 results, 65 distinct tests, every one of 65 expected tests reported'. 1.11.1 garbled 4 of 6 runs on 2025 earlier the same day, so 1.12.x fixes the copied results too (P(4 clean | 67% garble) ~1%). Not pinned: a prerelease stays off master (minor call); TASK-355 (Mop-up, should-v1, ordinal 41070) moves to stable 1.12.1. Confirmed on upstream #90 (issuecomment-7747486007). Review fix in scope: a TRX with no result at all passed when no expected list was given (the #90 'green with 0 tests' shape); it now fails, quoting the TRX's RunInfo warning; a missing -TestAssembly is a sentence. Learning capture: RC-02 expected the counters, now expects the check's line first; history entry in .claude/history/rules/testing.md; no rule line (the runner enforces it).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+On Revit 2025, ricaun.RevitTest 1.11.1 sometimes reported copies of one result in place of others: 65 results, 51–52 distinct tests, 13–14 tests with no result. The counters counted the copies, so "65 passed" could hide a failing test. That is how TASK-351 recorded a green 2025 run over TASK-352's failure.
+
+**The check.** `tools/run-integration-tests.ps1` now runs `tools/ci/Test-InRevitTrx.ps1` after each run and exits 1 when the TRX:
+- lists a test more than once (it names the copies);
+- leaves out an expected test (it names them). The expected tests are the `[Test]` methods of the built assembly, read from its metadata without loading it, so RevitAPI is not needed;
+- holds no result at all (it quotes the TRX's run warning, for example "No test is available in …").
+
+The CI guard self-test covers each case with synthetic fixtures. It also checks the real assembly's metadata on the 2026 leg.
+
+**Newer ricaun.RevitTest.**
+- **1.12.0:** discovers no tests under a non-en-US Windows language, because its console dies of a stack overflow (upstream ricaun-io/ricaun.RevitTest#90; this machine is en-GB). Reported on #90 with the details.
+- **1.12.1-alpha.1:** runs the console under InvariantCulture and passed 6 of 6 runs (2026 ×1, 2027 ×1, 2025 ×4), every test reported once. 1.11.1 garbled 4 of 6 runs on 2025 the same day, so 1.12.1 fixes the copied results too. Confirmed on #90.
+
+The pin stays at 1.11.1, with a comment saying why. A prerelease is not pinned on master; TASK-355 moves to the stable 1.12.1.
+
+**Docs.** RC-02 now expects the check's "In-Revit report OK" line before the counters. History entry in `.claude/history/rules/testing.md`. No rule line, because the runner enforces it.
+
+**Drafts.**
+- DRAFT-002 "Move ricaun.RevitTest.TestAdapter to 1.12.1 once it is stable" → promoted to TASK-355 (Mop-up, should-v1, low, ordinal 41070, depends on TASK-354).
+- Note added to TASK-141 (the ricaun replacement watch).
+<!-- SECTION:FINAL_SUMMARY:END -->
