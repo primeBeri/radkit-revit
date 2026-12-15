@@ -1,6 +1,14 @@
-# RAD·kit
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/radkit-lockup-horizontal-dark.svg">
+    <img alt="RAD·kit" src="docs/assets/radkit-lockup-horizontal.svg" width="320">
+  </picture>
+</h1>
 
 [![CI](https://github.com/primeBeri/radkit-revit/actions/workflows/ci.yml/badge.svg)](https://github.com/primeBeri/radkit-revit/actions/workflows/ci.yml)
+[![Revit 2025 | 2026 | 2027](https://img.shields.io/badge/Revit-2025%20%7C%202026%20%7C%202027-FFC933?labelColor=16191D)](docs/installation.md#requirements)
+[![.NET 10](https://img.shields.io/badge/.NET-10-FFC933?labelColor=16191D)](global.json)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-FFC933?labelColor=16191D)](LICENSE)
 
 **RAD·kit** is a modular, open-source Revit plugin framework targeting **.NET 10**. V1 will support
 **Revit 2025, 2026 + 2027**; the build currently pins **Revit 2026** — the authoritative target is
