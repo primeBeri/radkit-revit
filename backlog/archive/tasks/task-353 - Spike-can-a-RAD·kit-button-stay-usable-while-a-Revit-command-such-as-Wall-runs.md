@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-15T17:15:06Z'
+updated_date: '2026-12-15T17:35:56Z'
 labels:
   - ribbon
   - spike
@@ -45,3 +46,9 @@ Spike questions:
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner, 2026-12-15: not wanted. A Shift-click mid-command is very unlikely to be needed, and pyRevit doesn't offer it either. Archived without a spike.
+<!-- SECTION:NOTES:END -->
