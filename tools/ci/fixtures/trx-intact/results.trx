@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="00000000-0000-0000-0000-000000000002" name="fixture" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult executionId="00000000-0000-0000-0000-0000000000e1" testId="00000000-0000-0000-0000-0000000000a1" testName="Passes" duration="00:00:00.1000000" outcome="Passed" />
+    <UnitTestResult executionId="00000000-0000-0000-0000-0000000000e2" testId="00000000-0000-0000-0000-0000000000a2" testName="AlsoPasses" duration="00:00:00.2000000" outcome="Passed" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Passes" id="00000000-0000-0000-0000-0000000000a1">
+      <TestMethod className="Fixture.InRevitTests" name="Passes" />
+    </UnitTest>
+    <UnitTest name="AlsoPasses" id="00000000-0000-0000-0000-0000000000a2">
+      <TestMethod className="Fixture.InRevitTests" name="AlsoPasses" />
+    </UnitTest>
+  </TestDefinitions>
+  <ResultSummary outcome="Completed">
+    <Counters total="2" executed="2" passed="2" failed="0" />
+  </ResultSummary>
+</TestRun>

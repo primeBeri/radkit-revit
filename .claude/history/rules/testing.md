@@ -7,6 +7,23 @@ in-Revit NUnit harness rules, scoped to `src/RadKit.Revit.SDK.IntegrationTests/*
 dispatch / availability tests — in-Revit", "Unattended runs hit the unsigned-add-in prompt" and "Viewer
 mode is two cooperating knobs — neither alone is enough".
 
+## Integration-testing: the in-Revit counters can count copies
+- **Date / task:** 2026-12-15 · TASK-354
+- **Rule now:** none. The runner enforces it: `tools/run-integration-tests.ps1` runs `tools/ci/Test-InRevitTrx.ps1`
+  and exits 1 if the TRX lists a test twice, leaves an expected test out, or holds no result at all.
+  RC-02 expects its line first.
+- **What happened:** with ricaun.RevitTest 1.11.1 on Revit 2025 (25.5.10.17), 4 of 6 runs on 2026-12-15 reported 65
+  results but only 51–52 distinct tests: exact copies (same testId, same duration) in place of 13–14 tests that had no
+  result. The TRX counters and the console summary counted the copies, so "65 passed" hid a test that was failing.
+  That is how TASK-351 recorded "65/65 on 2025" over TASK-352's failure. It was never seen on 2026 or 2027.
+- **Tried:** 1.12.0. Under an en-GB Windows its console died of a stack overflow before discovery (upstream
+  ricaun-io/ricaun.RevitTest#90), so the TRX held no result and vstest could still exit 0. The check then called a
+  report without results OK when it had no expected list; it now fails it and quotes the TRX's warning.
+  1.12.1-alpha.1 (InvariantCulture) passed 6 of 6 runs, including four on 2025, so 1.12.1 fixes both. A prerelease is
+  not pinned on master: TASK-355 moves to the stable 1.12.1.
+- **Rejected:** counting `[Test]` attributes in the source (one sits in a doc comment, giving 66). The expected list is
+  read from the built assembly's metadata, without loading it.
+
 ## Integration-testing: a typed `Matches<T>` throws instead of failing
 - **Date / task:** 2026-12-15 · TASK-352
 - **Rule now:** `integration-testing.md` › Harness configuration, "Project a collection to plain values before asserting".

@@ -24,6 +24,8 @@
 # Each run writes a TRX to artifacts\integration\ (git-ignored) named after the configuration, the Revit
 # year and the exact Revit build it ran on, e.g. integration-R25-2025-25.5.10.17-20261209T031500.trx, and
 # prints that build: the RC record (TASK-110 AC#7, AC#12) needs both.
+# It then checks the TRX reports each test exactly once (tools\ci\Test-InRevitTrx.ps1, TASK-354) and exits 1 if not:
+# read that line before the counters.
 param([string]$Configuration = 'Debug')
 $proj = Join-Path $PSScriptRoot '..\src\RadKit.Revit.SDK.IntegrationTests\RadKit.Revit.SDK.IntegrationTests.csproj'
 
@@ -61,4 +63,12 @@ if ($output -match 'Timeout 10 minutes') {
     Write-Host 'ALL-TESTS-TIMEOUT SIGNATURE: Revit was almost certainly blocked on the unsigned-add-in'
     Write-Host '"Security - Unsigned Add-In" dialog — re-run and click "Load Once" when Revit opens.'
 }
+# TASK-354: on Revit 2025 the adapter sometimes reports copies of one result in place of others, and the counters
+# count the copies, so a failure can vanish. Check that each of the assembly's tests is reported exactly once.
+$trxPath = Join-Path $resultsDir $trxName
+$assembly = Join-Path (Split-Path $proj) "bin\$Configuration\net10.0-windows\RadKit.Revit.SDK.IntegrationTests.dll"
+Write-Host ''
+pwsh -NoProfile -File (Join-Path $PSScriptRoot 'ci\Test-InRevitTrx.ps1') -TrxPath $trxPath -TestAssembly $assembly
+$reportExit = $LASTEXITCODE
 if ($null -eq $testExit -or $testExit -ne 0) { exit ($testExit ?? 1) }
+if ($reportExit -ne 0) { exit 1 }

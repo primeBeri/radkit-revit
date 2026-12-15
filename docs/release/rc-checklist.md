@@ -76,8 +76,9 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
 #### RC-02 · In-Revit tier counts and builds (V1-29)
 *Runs:* Claude · *Code:* landed (runner year switch); TRX and build number from TASK-110 AC#12 · *Tasks:* TASK-110 AC#7, TASK-154 AC#3, TASK-181 AC#4
 1. With the Load Once clicker running, run `pwsh tools/run-integration-tests.ps1 -Configuration "Debug R25"`,
-   then `"Debug R26"` and `"Debug R27"`. **Expect:** for each year, `Test Run Successful.` with `Total tests: {N}` equal to `Passed: {N}`: no failed,
-   skipped or ignored test. Record the count and the Revit build.
+   then `"Debug R26"` and `"Debug R27"`. **Expect:** for each year, `In-Revit report OK: {N} results, {N} distinct tests, every one
+   of {N} expected tests reported.` (the counters alone can count a copied result, TASK-354), then `Test Run Successful.` with
+   `Total tests: {N}` equal to `Passed: {N}`: no failed, skipped or ignored test. Record the count and the Revit build.
 
 #### RC-03 · Scripted start-up update legs (V1-11, V1-06)
 *Runs:* Claude · *Code:* landed (TASK-162, TASK-217, TASK-287) · *Tasks:* TASK-162 AC#4 and legs 1-6, TASK-287
