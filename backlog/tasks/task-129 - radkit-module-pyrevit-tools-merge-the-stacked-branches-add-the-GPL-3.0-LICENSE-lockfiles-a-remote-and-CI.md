@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-08T20:35:00Z'
-updated_date: '2026-12-13T12:19:47Z'
+updated_date: '2026-12-15T12:08:34Z'
 labels:
   - dx
   - module-family
@@ -57,6 +57,8 @@ Should-v1 as the module template's first dogfood (06 CR-06). Its release joins t
 Dependency found: AC#3 (lockfiles), AC#4 (CI) and AC#5 (onto the template, whose CI restores RadKit.Revit.SDK from nuget.org) need the SDK published: a lockfile made against a locally packed SDK pins a hash nuget.org's package will not have. Added TASK-148 (rc.1 publish) as a dependency. AC#4 also needs the owner's remote decision (private: Actions minutes are billed; public: GPL code plus the history reseed), and the family's 'PyRevit' author segment (namespace PyRevit.Modules.Tools.*, ids pyrevit.tools.*) is a third party's project name: raised with the owner.
 
 Owner answers (MANUAL-CHECKS, 2026-12-13): 1 B, a public repository as the GitHub-channel test module, seeded fresh (the nine existing commits carry the real address); 2 A, rename to the owner's author name with a family naming its origin, e.g. Radberi.Modules.PyRevitPorts.* / radberi.pyrevit-ports.*, tab 'pyRevit Ports', attribution kept in the README. Both happen with AC#5 (template move) after rc.1 publishes the SDK.
+
+2026-12-15, owner's v1 action: the module is to ship in the RAD·kit bundle (TASK-350, decision: bundled under its own GPL v3 licence). Its panel is 'pyRevit for RAD·kit' on the RAD·kit tab, which replaces the 'pyRevit Ports' tab from answer 2. The rename of its namespaces and ids to the owner's author name still stands. TASK-350.06 (bundling) depends on this task.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

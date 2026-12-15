@@ -4,7 +4,7 @@ title: Distinct icon and accurate tooltip for the Update Modules button
 status: To Do
 assignee: []
 created_date: '2026-07-05T10:37:00Z'
-updated_date: '2026-12-07T09:14:38Z'
+updated_date: '2026-12-15T12:08:34Z'
 labels:
   - ux
   - ribbon
@@ -37,6 +37,12 @@ The Update Modules stacked button (src/RadKit.Revit.Core/App.cs:446-456) reuses 
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15: covered by TASK-349 (Core ribbon redesign). Update Modules becomes 'Update all' in the Modules split button, with its own icon (TrayArrowDown). TASK-349's last AC closes this task.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
