@@ -70,6 +70,17 @@ public interface IRevitCommandContext
     Selection? Selection { get; }
 
     /// <summary>
+    /// The modifier keys held when the command started: for a ribbon click, including a pulldown's item or a split
+    /// button's face, the keys held as it was clicked. Use it to give a Shift-click an alternative behaviour, as pyRevit does.
+    /// </summary>
+    /// <remarks>
+    /// RAD·kit reads the keys before it does anything else for the command, including loading it on its first run.
+    /// A default member (<see cref="CommandModifierKeys.None"/>), so an implementation written before it still compiles.
+    /// Decide what the keys mean in your pure core, and test it with <c>FakeRevitCommandContext.ModifierKeys</c>.
+    /// </remarks>
+    CommandModifierKeys ModifierKeys => CommandModifierKeys.None;
+
+    /// <summary>
     /// Runs <paramref name="action"/> inside a single named Revit transaction over the active document.
     /// The named entry appears in Revit's undo history.
     /// </summary>

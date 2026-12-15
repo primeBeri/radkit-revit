@@ -106,3 +106,16 @@ and the SDK command surface; author-facing guidance is `docs/conventions/command
 - **Evidence:** `ProxySlotCounterTests` (incl. `ExceedsThreshold`).
 - **Rejected:** —
 - **Superseded entries:** —
+
+## Modifier keys · read first in `RadKitCommandProxy.Execute`
+- **Date / task:** 2026-12-15, TASK-351.
+- **Rule now:** `commands.md` › *`RevitCommandContext` (Core)*, the second bullet.
+- **Why:** `GetKeyState` reports a key as of the last input message the UI thread read, so the keys are those of the
+  click only if nothing pumps messages before the read. Reading them as `Execute`'s first statement keeps any later
+  dialog or Dispatcher frame from letting a quick user's key-up through.
+- **Evidence:** smoke leg 351-1 on 2025, 2026 and 2027: a first run (which loads the command) and a later click, each
+  with Shift let go at once, report Shift. The production-readiness review corrected the first wording, which blamed
+  a module's first load (an assembly load pumps no messages).
+- **Rejected:** `GetAsyncKeyState` (the keyboard now, not at the click); WPF's `Keyboard.Modifiers` (the same queue
+  state, but WPF in Core's read path for nothing).
+- **Superseded entries:** —

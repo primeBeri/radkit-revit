@@ -13,14 +13,10 @@ namespace RadKit.Revit.SDK.Testing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// All Revit handles are stored as <see cref="object"/> so that constructing this fake never forces
-/// <c>RevitAPI.dll</c> / <c>RevitAPIUI.dll</c> to load — it can be <c>new</c>-ed up in the headless
-/// runner. The <b>only</b> member usable headless is <see cref="HasActiveDocument"/>; invoking any
-/// Revit-typed member (<see cref="UiApplication"/>, <see cref="ActiveDocument"/>,
-/// <see cref="SelectedIds"/>, <see cref="Selection"/>, <see cref="RunTransaction"/>) JIT-resolves a
-/// Revit type and therefore only works inside a real Revit process (in-Revit tests; see
-/// <see cref="RevitCommandRunner"/>). The
-/// <c>Set*</c> helpers exist to populate those handles in that integration context.
+/// In-Revit only: it implements an interface whose members name Revit types, so creating it loads
+/// <c>RevitAPIUI.dll</c>, which a headless test process can't (<c>docs/conventions/testing.md</c>). Use it from an
+/// in-Revit test, usually through <see cref="RevitCommandRunner"/>; the <c>Set*</c> helpers populate its Revit handles
+/// there. To test a command's decisions headless, test its pure core instead.
 /// </para>
 /// </remarks>
 public sealed class FakeRevitCommandContext : IRevitCommandContext
@@ -32,8 +28,16 @@ public sealed class FakeRevitCommandContext : IRevitCommandContext
     private object? _selectedIds;
     private object? _transactionResult;
 
-    /// <summary>Whether a document is "open". Settable; the only member usable in a headless test.</summary>
+    /// <summary>Whether a document is "open". Settable.</summary>
     public bool HasActiveDocument { get; set; }
+
+    /// <summary>
+    /// The modifier keys the command sees as held at its click, e.g. <see cref="CommandModifierKeys.Shift"/> to run it as
+    /// Shift-clicked through <see cref="RevitCommandRunner"/> (<see cref="CommandRunOptions.Context"/>). Default
+    /// <see cref="CommandModifierKeys.None"/>, a plain click. To test the decision headless, give your pure core the
+    /// <see cref="CommandModifierKeys"/> value itself: the enum loads without Revit.
+    /// </summary>
+    public CommandModifierKeys ModifierKeys { get; set; }
 
     /// <summary>Names passed to <see cref="RunTransaction"/>, in order (recorded even headless once invoked under Revit).</summary>
     public List<string> TransactionsRun { get; } = new();

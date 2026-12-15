@@ -4,11 +4,11 @@ title: Bundle the pyRevit for RAD·kit module in the RAD·kit bundle
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:09Z'
-updated_date: '2026-12-15T12:08:24Z'
+updated_date: '2026-12-15T12:20:33Z'
 labels:
-  - should-v1
   - pyrevit
   - release
+  - must-v1
 milestone: m-24
 dependencies:
   - TASK-129

@@ -1,6 +1,7 @@
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Selection;
 using NUnit.Framework;
 using RadKit.Revit.SDK.Testing;
 using RadKit.Revit.SDK.Ui;
@@ -128,6 +129,17 @@ public class CommandRunnerIntegrationTests
             if (doc is { IsValidObject: true }) // a test may have closed it
                 doc.Close(false);
             File.Delete(copy);
+        }
+    }
+
+    /// <summary>Writes the modifier keys it sees (TASK-351).</summary>
+    [Transaction(TransactionMode.Manual)]
+    private sealed class ModifierKeysProbeCommand : RadKitCommandBase
+    {
+        protected override Result Run(ExternalCommandData data)
+        {
+            Output.WriteLine(Context.ModifierKeys.ToString());
+            return Result.Succeeded;
         }
     }
 
@@ -517,5 +529,40 @@ public class CommandRunnerIntegrationTests
 
         Assert.Throws<InvalidOperationException>(() => context.RunTransaction("Edit", _ => ran = true));
         Assert.That(ran, Is.False);
+    }
+
+    [Test]
+    public void Run_WithTheFakesModifierKeys_TheCommandSeesThem_AndAPlainRunSeesNone()
+    {
+        // TASK-351: a module tests its Shift-click branch by setting the keys on the fake.
+        var shift = RevitCommandRunner.Run(new ModifierKeysProbeCommand(), _uiapp, new CommandRunOptions
+        {
+            Context = new FakeRevitCommandContext { ModifierKeys = CommandModifierKeys.Shift | CommandModifierKeys.Control },
+        });
+        var plain = RevitCommandRunner.Run(new ModifierKeysProbeCommand(), _uiapp);
+
+        Assert.That(shift.Output.Lines, Is.EqualTo(new[] { "Control, Shift" }));
+        Assert.That(plain.Output.Lines, Is.EqualTo(new[] { "None" }));
+    }
+
+    [Test]
+    public void ModifierKeys_OfTheNullContext_AndOfAnImplementationWithoutTheMember_AreNone()
+    {
+        // The default member keeps an implementation written before TASK-351 compiling, and reporting a plain click.
+        Assert.That(NullRevitCommandContext.Instance.ModifierKeys, Is.EqualTo(CommandModifierKeys.None));
+        IRevitCommandContext older = new ContextWithoutModifierKeys();
+        Assert.That(older.ModifierKeys, Is.EqualTo(CommandModifierKeys.None));
+    }
+
+    /// <summary>An <see cref="IRevitCommandContext"/> as written before TASK-351: no <c>ModifierKeys</c>.</summary>
+    private sealed class ContextWithoutModifierKeys : IRevitCommandContext
+    {
+        public bool HasActiveDocument => false;
+        public UIApplication UiApplication => throw new InvalidOperationException();
+        public UIDocument? ActiveUiDocument => null;
+        public Document? ActiveDocument => null;
+        public IReadOnlyCollection<ElementId> SelectedIds => Array.Empty<ElementId>();
+        public Selection? Selection => null;
+        public TransactionStatus RunTransaction(string name, Action<Document> action) => throw new InvalidOperationException();
     }
 }

@@ -44,6 +44,8 @@ public class RadKitCommandProxy : IExternalCommand
     /// <inheritdoc/>
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
+        // First, before anything that could pump input and let a key-up through: the keys held at the click (TASK-351).
+        var modifierKeys = ModifierKeySnapshot.Current();
         var key = this.GetType().FullName!;
 
         // Keep the active UIApplication fresh for the Output window's element-link click handler
@@ -85,7 +87,7 @@ public class RadKitCommandProxy : IExternalCommand
                 // Resolve the module command (locate type in the module ALC, instantiate, inject
                 // services for RadKitCommandBase subclasses). Extracted so the integration tests can
                 // drive the same cross-ALC resolution without an ExternalCommandData — see below.
-                var instance = ResolveAndInitialize(entry, moduleInfo, commandData.Application, out radkitChannel);
+                var instance = ResolveAndInitialize(entry, moduleInfo, commandData.Application, modifierKeys, out radkitChannel);
 
                 // Open an output block for this command. Lazy — emits nothing unless the command writes.
                 radkitChannel?.BeginCommand(buttonName);
@@ -148,11 +150,13 @@ public class RadKitCommandProxy : IExternalCommand
     /// entry + module ALC themselves and call this directly, then invoke the resolved command. Behaviour
     /// is identical to the inline code it replaced.
     /// </para>
+    /// <para><paramref name="modifierKeys"/> is what <see cref="Execute"/> read at the click; tests pass their own.</para>
     /// </summary>
     internal static IExternalCommand ResolveAndInitialize(
         (Guid ModuleGuid, string CommandClass, string ButtonName) entry,
         (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile) moduleInfo,
         UIApplication app,
+        CommandModifierKeys modifierKeys,
         out CoreOutputChannel? radkitChannel)
     {
         // Prefer assemblies already loaded in the ALC — avoids redundant loads
@@ -184,7 +188,7 @@ public class RadKitCommandProxy : IExternalCommand
         {
             var channel = services.GetOutputChannel(entry.ButtonName);
             radkitChannel = channel as CoreOutputChannel;
-            var context = new RevitCommandContext(app);
+            var context = new RevitCommandContext(app, modifierKeys);
             initializer.Initialize(channel, services.GetLogger(), services, context);
         }
 

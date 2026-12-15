@@ -4,10 +4,11 @@ title: 'Core ribbon redesign: Output Log, Modules split, About, Links'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:16Z'
+updated_date: '2026-12-15T12:20:30Z'
 labels:
-  - should-v1
   - ribbon
   - icons
+  - must-v1
 milestone: m-23
 dependencies:
   - TASK-344

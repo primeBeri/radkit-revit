@@ -54,3 +54,5 @@ RadKit.Revit.SDK.Testing.RevitSaveGuard
 RadKit.Revit.SDK.Testing.RevitSaveGuard.Dispose() -> void
 RadKit.Revit.SDK.Testing.RevitSaveGuard.RefusedSaves.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static RadKit.Revit.SDK.Testing.RevitSaveGuard.Install(Autodesk.Revit.UI.UIApplication! uiApplication) -> RadKit.Revit.SDK.Testing.RevitSaveGuard!
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys
+RadKit.Revit.SDK.Testing.FakeRevitCommandContext.ModifierKeys.set -> void

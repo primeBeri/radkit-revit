@@ -4,9 +4,10 @@ title: 'Documentation site on GitHub Pages: help and developer sections'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:06:58Z'
+updated_date: '2026-12-15T12:20:29Z'
 labels:
-  - should-v1
   - docs
+  - must-v1
 milestone: m-23
 dependencies: []
 priority: medium

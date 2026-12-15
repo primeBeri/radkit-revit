@@ -34,8 +34,12 @@ it here. Background and task IDs: `.claude/history/rules/commands.md`.
 
 ## `RevitCommandContext` (Core)
 
-- Keep it `internal sealed`, storing only the `UIApplication`; resolve `ActiveUIDocument` lazily on every
-  accessor and never cache the `UIDocument` — the active document can change mid-command.
+- Keep it `internal sealed`, storing only the `UIApplication` and the click's modifier keys; resolve
+  `ActiveUIDocument` lazily on every accessor and never cache the `UIDocument` — the active document can change
+  mid-command.
+- Read the modifier keys (`ModifierKeySnapshot.Current()`) as the first statement of `RadKitCommandProxy.Execute`:
+  `GetKeyState` moves on only as the UI thread reads input, so anything before the read that pumps messages (a dialog,
+  a progress window, a Dispatcher frame) lets a quick user's key-up through, and the command sees a plain click.
 - Never write a headless test that constructs it; it needs a live `UIApplication`.
 - `NullRevitCommandContext` (the default before `Initialize`) must keep **throwing**
   `InvalidOperationException` from `UiApplication` and `RunTransaction`; a silent fake would mask a

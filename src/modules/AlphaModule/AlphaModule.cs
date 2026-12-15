@@ -40,11 +40,15 @@ public class AlphaModuleEntry : IRadKitModule
         => _log!.Info("AlphaModule: document opened: {DocumentTitle}", e.Document.Title);
 }
 
-/// <summary>The Hello buttons: a themed alert through the UI service, the path a module copies (TASK-087).</summary>
+/// <summary>
+/// The Hello buttons: a themed alert through the UI service, the path a module copies (TASK-087). It logs the modifier
+/// keys it was clicked with (TASK-351), which smoke leg 351-1 reads.
+/// </summary>
 public class HelloCommand : RadKitCommandBase
 {
     protected override Result Run(ExternalCommandData data)
     {
+        Log.Info("HelloCommand ran with modifier keys {ModifierKeys}", Context.ModifierKeys);
         Ui.Alert("Hello from AlphaModule v2!", "Alpha");
         return Result.Succeeded;
     }

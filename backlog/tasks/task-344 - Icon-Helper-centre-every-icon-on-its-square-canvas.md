@@ -4,9 +4,10 @@ title: 'Icon Helper: centre every icon on its square canvas'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:06:50Z'
+updated_date: '2026-12-15T12:20:27Z'
 labels:
-  - should-v1
   - icons
+  - must-v1
 milestone: m-23
 dependencies: []
 priority: medium

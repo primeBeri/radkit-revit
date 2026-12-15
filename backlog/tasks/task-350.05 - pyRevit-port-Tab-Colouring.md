@@ -4,10 +4,10 @@ title: 'pyRevit port: Tab Colouring'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:07Z'
-updated_date: '2026-12-15T12:08:24Z'
+updated_date: '2026-12-15T12:20:32Z'
 labels:
-  - should-v1
   - pyrevit
+  - must-v1
 milestone: m-24
 dependencies:
   - TASK-350.04

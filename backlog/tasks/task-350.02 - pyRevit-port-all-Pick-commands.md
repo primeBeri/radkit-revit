@@ -4,9 +4,10 @@ title: 'pyRevit port: all Pick commands'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:01Z'
+updated_date: '2026-12-15T12:20:31Z'
 labels:
-  - should-v1
   - pyrevit
+  - must-v1
 milestone: m-24
 dependencies:
   - TASK-351

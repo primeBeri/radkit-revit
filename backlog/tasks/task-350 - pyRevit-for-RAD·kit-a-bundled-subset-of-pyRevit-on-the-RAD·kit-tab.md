@@ -4,9 +4,10 @@ title: 'pyRevit for RAD·kit: a bundled subset of pyRevit on the RAD·kit tab'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:55Z'
+updated_date: '2026-12-15T12:20:30Z'
 labels:
-  - should-v1
   - pyrevit
+  - must-v1
 milestone: m-24
 dependencies:
   - TASK-129
