@@ -3,11 +3,11 @@ id: TASK-354
 title: >-
   In-Revit runs on 2025 sometimes report copies of one result in place of others
   (TRX and console)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T17:53:44Z'
-updated_date: '2026-12-15T19:41:32Z'
+updated_date: '2026-12-15T19:47:28Z'
 labels:
   - must-v1
 milestone: m-19
@@ -31,11 +31,11 @@ Found while: TASK-352 (2026-12-15). Two of four full in-Revit runs on Revit 2025
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -58,6 +58,8 @@ Task 2 (2026-12-15): ricaun.RevitTest.TestAdapter 1.12.0 tried (pin + three lock
 Upstream (owner approved 'File it', 2026-12-15): the 1.12.0 crash is upstream issue ricaun-io/ricaun.RevitTest#90 (opened 2026-12-14 for es-ES; the maintainer traced a stack overflow in satellite-assembly loading under a non-English language). This machine is en-GB, so I commented there instead of opening a duplicate: en-GB triggers it too, on 2025/26/27, and 1.11.1 is unaffected. In the same comment I asked whether 1.12.0's CloneJson/IsTestFinish change covers the 1.11.1 duplicates on 2025, and offered a separate issue if not (https://github.com/ricaun-io/ricaun.RevitTest/issues/90#issuecomment-7747226204). Minor call: one comment, not a new issue, because the crash is already reported and the duplicates may already be fixed in 1.12.0. Follow-up: when a release fixes #90, retry the bump and rerun 2025 several times.
 
 Alpha trial (owner pointed at it, 2026-12-15): ricaun.RevitTest.TestAdapter 1.12.1-alpha.1 (console forced to InvariantCulture) passed 6 of 6 real runs: 2026 x1, 2027 x1, 2025 x4, each 'In-Revit report OK: 65 results, 65 distinct tests, every one of 65 expected tests reported'. 1.11.1 garbled 4 of 6 runs on 2025 earlier the same day, so 1.12.x fixes the copied results too (P(4 clean | 67% garble) ~1%). Not pinned: a prerelease stays off master (minor call); TASK-355 (Mop-up, should-v1, ordinal 41070) moves to stable 1.12.1. Confirmed on upstream #90 (issuecomment-7747486007). Review fix in scope: a TRX with no result at all passed when no expected list was given (the #90 'green with 0 tests' shape); it now fails, quoting the TRX's RunInfo warning; a missing -TestAssembly is a sentence. Learning capture: RC-02 expected the counters, now expects the check's line first; history entry in .claude/history/rules/testing.md; no rule line (the runner enforces it).
+
+CI 7/7 on 3a2cf7c-era head (PR #38), the 2026 leg's guard self-test ran all 8 In-Revit report cases, the real-assembly case included.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
