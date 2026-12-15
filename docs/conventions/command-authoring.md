@@ -161,8 +161,8 @@ var mode = PickMode.From(Context.ModifierKeys);   // the core decides: Shift add
   without Revit, so that decision is tested headless; the context itself is not (*Testing with the fakes library*).
 - **Test the whole command** in Revit as if Shift-clicked:
   `RevitCommandRunner.Run(cmd, uiApp, new CommandRunOptions { Context = new FakeRevitCommandContext { ModifierKeys = CommandModifierKeys.Shift } })`.
-- **Prefer Shift and Ctrl.** Releasing Alt puts Revit's ribbon into key-tip mode. Revit does nothing of its own on a
-  Shift- or Ctrl-click of an add-in's ribbon button (smoke leg 351-1 on 2025, 2026 and 2027).
+- **Prefer Shift and Ctrl.** Releasing Alt puts Revit's ribbon into key-tip mode. A Shift- or Ctrl-click of an add-in's ribbon
+  button, or of a pulldown item, runs the command as a plain click does (smoke leg 351-1 on 2025, 2026 and 2027).
 - **Say so in the tooltip**, e.g. *Shift-click to add to the selection*: nothing else shows the user the variant exists.
 - RAD·kit reads the keys before it loads anything for the command, so a first run that loads the module still sees the
   click's keys, even when the user lets go at once. A command run another way (by another add-in, or through

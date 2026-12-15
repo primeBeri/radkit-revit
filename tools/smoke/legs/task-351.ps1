@@ -102,10 +102,10 @@ function Invoke-Smoke351Click($Element, [uint32]$RevitPid, [string[]]$Keys, [swi
                 if (-not $hello) { Add-SmokeCheck -Result $Result -Name 'the Hello Alpha button is found' -Passed $false -Seen 'not found'; return }
 
                 $cases = @(
-                    @{ Name = 'a plain click'; Keys = @(); Expect = 'None' }
-                    @{ Name = 'a Shift-click'; Keys = @('Shift'); Expect = 'Shift' }
-                    @{ Name = 'a Ctrl-click'; Keys = @('Control'); Expect = 'Control' }
-                    @{ Name = 'a Shift+Ctrl click'; Keys = @('Shift', 'Control'); Expect = 'Shift, Control' }
+                    @{ Name = 'a plain click'; Keys = @(); Expect = 'None'; Quick = $false }
+                    @{ Name = 'a Shift-click'; Keys = @('Shift'); Expect = 'Shift'; Quick = $false }
+                    @{ Name = 'a Ctrl-click'; Keys = @('Control'); Expect = 'Control'; Quick = $false }
+                    @{ Name = 'a Shift+Ctrl click'; Keys = @('Shift', 'Control'); Expect = 'Shift, Control'; Quick = $false }
                     @{ Name = 'a Shift-click let go 100 ms after the click'; Keys = @('Shift'); Expect = 'Shift'; Quick = $true }
                 )
                 $seen = 0
@@ -114,7 +114,7 @@ function Invoke-Smoke351Click($Element, [uint32]$RevitPid, [string[]]$Keys, [swi
                     $seen++
                     [void](Wait-SmokeLog -Session $session -Pattern 'HelloCommand ran with modifier keys' -Count $seen -TimeoutSeconds 15)
                     $lines = @(Get-SmokeSessionLog $session | Where-Object { $_ -match 'HelloCommand ran with modifier keys (.+)$' } |
-                            ForEach-Object { ($_ -replace '.*HelloCommand ran with modifier keys ', '').Trim() })
+                            ForEach-Object { ($_ -replace '.*HelloCommand ran with modifier keys ', '').Trim().Trim('"') })
                     $got = if ($lines.Count -ge $seen) { $lines[$seen - 1] } else { '(no log line)' }
                     Add-SmokeCheck -Result $Result -Name "$($case.Name): the command ran and saw $($case.Expect)" `
                         -Passed ($shown -and $got -eq $case.Expect) -Seen "alert shown: $shown, keys: $got"
@@ -138,7 +138,7 @@ function Invoke-Smoke351Click($Element, [uint32]$RevitPid, [string[]]$Keys, [swi
                     $seen++
                     [void](Wait-SmokeLog -Session $session -Pattern 'HelloCommand ran with modifier keys' -Count $seen -TimeoutSeconds 15)
                     $lines = @(Get-SmokeSessionLog $session | Where-Object { $_ -match 'HelloCommand ran with modifier keys' } |
-                            ForEach-Object { ($_ -replace '.*HelloCommand ran with modifier keys ', '').Trim() })
+                            ForEach-Object { ($_ -replace '.*HelloCommand ran with modifier keys ', '').Trim().Trim('"') })
                     $got = if ($lines.Count -ge $seen) { $lines[$seen - 1] } else { '(no log line)' }
                     Add-SmokeCheck -Result $Result -Name 'a Shift-click on a pulldown item: the command saw Shift' `
                         -Passed ($shown -and $got -eq 'Shift') -Seen "alert shown: $shown, keys: $got"

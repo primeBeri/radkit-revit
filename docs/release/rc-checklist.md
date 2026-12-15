@@ -489,10 +489,10 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 #### RC-83 · Shift-click
 *Runs:* Claude, each year: `Invoke-RadKitSmoke.ps1 -LegFile tools\smoke\legs\task-351.ps1` (leg 351-1) · *Code:* TASK-351 · *Tasks:* TASK-351 AC#4
 1. With AlphaModule installed, click Hello Alpha plainly, then with Shift, with Ctrl, and with Shift and Ctrl held.
-   **Expect:** the alert shows each time, and the log says `HelloCommand ran with modifier keys None`, then `Shift`,
-   `Control`, `Shift, Control`.
-2. Shift-click it, letting go of Shift at once. **Expect:** the log says `Shift`.
-3. Open More Tools2 and Shift-click Tool One. **Expect:** the log says `Shift`.
+   **Expect:** the alert shows each time, and the log says `HelloCommand ran with modifier keys "None"`, then `"Shift"`,
+   `"Control"`, `"Shift, Control"`.
+2. Shift-click it, letting go of Shift at once. **Expect:** the log says `"Shift"`.
+3. Open More Tools2 and Shift-click Tool One. **Expect:** the log says `"Shift"`.
 
 ## Per-task smoke-window legs
 
