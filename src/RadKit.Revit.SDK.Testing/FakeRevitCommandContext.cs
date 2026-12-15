@@ -35,6 +35,14 @@ public sealed class FakeRevitCommandContext : IRevitCommandContext
     /// <summary>Whether a document is "open". Settable; the only member usable in a headless test.</summary>
     public bool HasActiveDocument { get; set; }
 
+    /// <summary>
+    /// The modifier keys the command sees as held at its click, e.g. <see cref="CommandModifierKeys.Shift"/> to run it as
+    /// Shift-clicked through <see cref="RevitCommandRunner"/> (<see cref="CommandRunOptions.Context"/>). Default
+    /// <see cref="CommandModifierKeys.None"/>, a plain click. To test the decision headless, give your pure core the
+    /// <see cref="CommandModifierKeys"/> value itself: the enum loads without Revit.
+    /// </summary>
+    public CommandModifierKeys ModifierKeys { get; set; }
+
     /// <summary>Names passed to <see cref="RunTransaction"/>, in order (recorded even headless once invoked under Revit).</summary>
     public List<string> TransactionsRun { get; } = new();
 

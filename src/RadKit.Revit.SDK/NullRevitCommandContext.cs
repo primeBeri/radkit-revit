@@ -45,6 +45,9 @@ public sealed class NullRevitCommandContext : IRevitCommandContext
     public Selection? Selection => null;
 
     /// <inheritdoc/>
+    public CommandModifierKeys ModifierKeys => CommandModifierKeys.None;
+
+    /// <inheritdoc/>
     public TransactionStatus RunTransaction(string name, Action<Document> action)
         => throw new InvalidOperationException(NoContext);
 }

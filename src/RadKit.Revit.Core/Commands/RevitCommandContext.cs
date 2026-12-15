@@ -22,7 +22,13 @@ internal sealed class RevitCommandContext : IRevitCommandContext
 {
     private readonly UIApplication _uiApp;
 
-    internal RevitCommandContext(UIApplication uiApp) => _uiApp = uiApp;
+    /// <param name="uiApp">The running Revit.</param>
+    /// <param name="modifierKeys">The keys held at the click, read by the proxy before it resolved the command (TASK-351).</param>
+    internal RevitCommandContext(UIApplication uiApp, CommandModifierKeys modifierKeys)
+    {
+        _uiApp = uiApp;
+        ModifierKeys = modifierKeys;
+    }
 
     /// <inheritdoc/>
     public bool HasActiveDocument => _uiApp.ActiveUIDocument is not null;
@@ -49,6 +55,9 @@ internal sealed class RevitCommandContext : IRevitCommandContext
 
     /// <inheritdoc/>
     public Selection? Selection => _uiApp.ActiveUIDocument?.Selection;
+
+    /// <inheritdoc/>
+    public CommandModifierKeys ModifierKeys { get; }
 
     /// <inheritdoc/>
     public TransactionStatus RunTransaction(string name, Action<Document> action)

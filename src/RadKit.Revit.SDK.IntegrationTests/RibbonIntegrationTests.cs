@@ -469,7 +469,7 @@ public class RibbonIntegrationTests
 
             // Drive the REAL cross-ALC resolution the proxy uses (it can't be invoked directly — its
             // Execute dereferences the unconstructable ExternalCommandData).
-            var command = RadKitCommandProxy.ResolveAndInitialize(entry, moduleInfo, _uiapp, out _);
+            var command = RadKitCommandProxy.ResolveAndInitialize(entry, moduleInfo, _uiapp, CommandModifierKeys.None, out _);
 
             Assert.That(command, Is.Not.Null);
             Assert.That(command.GetType().FullName, Is.EqualTo(CommandClass),
