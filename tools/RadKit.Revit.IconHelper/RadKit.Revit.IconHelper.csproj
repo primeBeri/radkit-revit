@@ -12,4 +12,7 @@
     <PackageReference Include="System.CommandLine" />
     <PackageReference Include="Huml.Net" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RadKit.Revit.SDK.Tests" />
+  </ItemGroup>
 </Project>

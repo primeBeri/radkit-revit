@@ -78,6 +78,8 @@
     </ProjectReference>
     <ProjectReference Include="..\RadKit.Revit.Core\RadKit.Revit.Core.csproj" />
     <ProjectReference Include="..\RadKit.Revit.SDK.Testing\RadKit.Revit.SDK.Testing.csproj" />
+    <!-- TASK-344: IconGeneratorTests render through the Icon Helper (net10.0 CLI; SkiaSharp and Material.Icons). -->
+    <ProjectReference Include="..\..\tools\RadKit.Revit.IconHelper\RadKit.Revit.IconHelper.csproj" />
   </ItemGroup>
   <!-- TASK-122: a REAL compiled module for the ALC-collection tests. Built for ordering only and
        never referenced/copied into this bin (it must load solely into collectible ALCs); the
