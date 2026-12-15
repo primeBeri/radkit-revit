@@ -35,6 +35,29 @@ try {
     Assert-Exit 'TRX gate: a skipped test' 1 { pwsh -NoProfile -File $trxGate -ResultsDirectory "$fixtures/trx-skipped" -Year 2026 -FloorFile $floor2 }
     Assert-Exit 'TRX gate: no floor for the year' 1 { pwsh -NoProfile -File $trxGate -ResultsDirectory "$fixtures/trx-ok" -Year 2099 -FloorFile $floor2 }
 
+    # TASK-354: the in-Revit report check. Each case asserts the exit code AND what it printed.
+    $inRevit = Join-Path $PSScriptRoot 'Test-InRevitTrx.ps1'
+    function Assert-InRevit([string]$Case, [int]$Expected, [string]$Pattern, [string[]]$GateArgs) {
+        $output = pwsh -NoProfile -File $inRevit @GateArgs 2>&1 | Out-String
+        if ($LASTEXITCODE -eq $Expected -and $output -match $Pattern) { Write-Host "PASS  In-Revit report: $Case (exit $LASTEXITCODE)" }
+        else { $script:failures++; Write-Host "::error::CI guard self-test 'In-Revit report: $Case' exited $LASTEXITCODE, expected $Expected and output matching '$Pattern'. Output: $output" }
+    }
+    $intact = Join-Path $fixtures 'trx-intact/results.trx'
+    Assert-InRevit 'an intact report' 0 'In-Revit report OK: 2 results, 2 distinct tests' @('-TrxPath', $intact)
+    Assert-InRevit 'a report with a result listed twice' 1 '3 results but only 2 distinct tests.*Fixture\.InRevitTests\.AlsoPasses x2' @('-TrxPath', (Join-Path $fixtures 'trx-garbled/results.trx'))
+    Assert-InRevit 'an expected test with no result' 1 '1 expected test\(s\) have no result: Fixture\.InRevitTests\.Third' @('-TrxPath', $intact, '-ExpectedTests', 'Fixture.InRevitTests.Passes,Fixture.InRevitTests.AlsoPasses,Fixture.InRevitTests.Third')
+    Assert-InRevit 'every expected test has a result' 0 'In-Revit report OK' @('-TrxPath', $intact, '-ExpectedTests', 'Fixture.InRevitTests.Passes,Fixture.InRevitTests.AlsoPasses')
+    Assert-InRevit 'no TRX' 1 'No TRX at' @('-TrxPath', (Join-Path $work 'missing.trx'))
+    # The expected tests come from the built assembly's metadata (a [Test] in a doc comment must not count). CI builds
+    # the in-Revit project with the solution before this runs; a local run without that build says so and moves on.
+    $assembly = Get-ChildItem (Join-Path $PSScriptRoot '../../src/RadKit.Revit.SDK.IntegrationTests/bin') -Recurse -Filter 'RadKit.Revit.SDK.IntegrationTests.dll' -ErrorAction SilentlyContinue |
+        Where-Object { $_.Directory.Name -eq 'net10.0-windows' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($assembly) {
+        Assert-InRevit "the real assembly's tests, against a two-test report" 1 'expected test\(s\) have no result: .*RibbonIntegrationTests\.Reload_ANewPanel_IsBuiltOnItsOwn' @('-TrxPath', $intact, '-TestAssembly', $assembly.FullName)
+    } else {
+        Write-Host 'NOTE  In-Revit report: the in-Revit test assembly is not built here; its metadata case runs in CI'
+    }
+
     $ratchet = Join-Path $PSScriptRoot 'Test-CoverageRatchet.ps1'
     $cobertura = Join-Path $fixtures 'coverage.cobertura.xml'
     $atFloor = Write-Floor 'cov-at.psd1' "    'RadKit.Revit.Core/Loader' = 50.0`n    'RadKit.Revit.Core/(root)' = 100.0"
