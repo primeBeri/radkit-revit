@@ -11,6 +11,8 @@ internal static class IconGenerator
     private static readonly SKColor DarkForeground = new(0xFF, 0xFF, 0xFF); // #FFFFFF — white for dark theme
     private static readonly SKColor LightForeground = new(0x1C, 0x1C, 0x1C); // #1C1C1C — near-black for light theme
 
+    private const float MaterialGrid = 24f; // the square every Material glyph is drawn on, in path units
+
     private static readonly (int Size, string Variant, SKColor Color)[] Variants =
     [
         (16, "D", DarkForeground),
@@ -97,7 +99,7 @@ internal static class IconGenerator
         return 0; // Warnings do not cause non-zero exit — locked decision from CONTEXT.md
     }
 
-    private static byte[]? RenderPathToPng(string svgPathData, int targetSize, SKColor foreground)
+    internal static byte[]? RenderPathToPng(string svgPathData, int targetSize, SKColor foreground)
     {
         using SKPath? path = SKPath.ParseSvgPathData(svgPathData);
         if (path is null) return null;
@@ -107,13 +109,18 @@ internal static class IconGenerator
         SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
 
-        SKRect bounds = path.Bounds;
+        // Material glyphs are drawn on a 24-unit square grid that carries their padding: scale by the grid, not by the
+        // glyph, so every icon has one optical size, and centre the glyph's drawn extent on the canvas (TASK-344).
+        // TightBounds, not Bounds: Bounds also takes in Bezier control points, which lie off the curve. The few glyphs
+        // that cross the grid (by 0.1 unit at most) shrink just enough to fit.
+        SKRect bounds = path.TightBounds;
         if (bounds.Width > 0 && bounds.Height > 0)
         {
-            float scale = Math.Min((float)targetSize / bounds.Width, (float)targetSize / bounds.Height);
+            float scale = targetSize / Math.Max(MaterialGrid, Math.Max(bounds.Width, bounds.Height));
             canvas.Save();
+            canvas.Translate(targetSize / 2f, targetSize / 2f);
             canvas.Scale(scale, scale);
-            canvas.Translate(-bounds.Left, -bounds.Top); // centres path — prevents off-centre crop when path origin != (0,0)
+            canvas.Translate(-bounds.MidX, -bounds.MidY);
             using SKPaint paint = new() { Color = foreground, Style = SKPaintStyle.Fill, IsAntialias = true };
             canvas.DrawPath(path, paint);
             canvas.Restore();

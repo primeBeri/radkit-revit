@@ -188,6 +188,16 @@
         "resolved": "0.11.6",
         "contentHash": "f33RkDtZO8VlGXCtmQIviOtxgnUdym9xx/b1p9h91CRGOsJFxCFOFK1FDbVt1OCf1aWwYejUFa2MOQyFWTFjbA=="
       },
+      "SkiaSharp.NativeAssets.macOS": {
+        "type": "Transitive",
+        "resolved": "4.159.0",
+        "contentHash": "s3n/xJPxbEFISW9bd+MJFtzpMxuKkF5LLEeFPQndhaC3m2FmAAJ9mvmpPBecCdzQc/r9GOv1eYgwSkd41vimVw=="
+      },
+      "SkiaSharp.NativeAssets.Win32": {
+        "type": "Transitive",
+        "resolved": "4.159.0",
+        "contentHash": "CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA=="
+      },
       "System.Security.AccessControl": {
         "type": "Transitive",
         "resolved": "6.0.1",
@@ -284,6 +294,15 @@
           "WPF-UI": "[4.3.0, )"
         }
       },
+      "radkit.revit.iconhelper": {
+        "type": "Project",
+        "dependencies": {
+          "Huml.Net": "[0.2.0-rc.2, )",
+          "Material.Icons": "[3.0.2, )",
+          "SkiaSharp": "[4.159.0, )",
+          "System.CommandLine": "[3.0.0, )"
+        }
+      },
       "radkit.revit.sdk": {
         "type": "Project"
       },
@@ -343,6 +362,22 @@
         "dependencies": {
           "Serilog": "4.4.2"
         }
+      },
+      "SkiaSharp": {
+        "type": "CentralTransitive",
+        "requested": "[4.159.0, )",
+        "resolved": "4.159.0",
+        "contentHash": "8vtRQYuOVdK9PzZ4R9bdyc9JCDclakO1JmMMSR90ODDaLnPRd1+7R3nAjCNWMIBJfsmPZ9hJNK356o3TETE6RQ==",
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "4.159.0",
+          "SkiaSharp.NativeAssets.macOS": "4.159.0"
+        }
+      },
+      "System.CommandLine": {
+        "type": "CentralTransitive",
+        "requested": "[3.0.0, )",
+        "resolved": "3.0.0",
+        "contentHash": "swNpSTl0iYJeBuvYYfaY+VxzZ5YC8wklwkqDCNOq2aTQqJzjauJfh/O3Zw93nwxspWrxvZTjT45f8VPR0ParEA=="
       }
     }
   }

@@ -4,7 +4,7 @@ title: 'Core ribbon redesign: Output Log, Modules split, About, Links'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:16Z'
-updated_date: '2026-12-15T12:20:30Z'
+updated_date: '2026-12-15T20:08:44Z'
 labels:
   - ribbon
   - icons
@@ -59,3 +59,9 @@ It replaces today's Reload Modules, Update Modules and Open Folders buttons, and
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Found at TASK-344 (2026-12-15): Core's about_32.png and reload_32.png are 1x1 px images, so About and Reload show no icon; folder_16.png and modules_16.png are hand-made (not the Icon Helper). TASK-344 regenerated only the Icon Helper's glyphs; this redesign should give these buttons real icons.
+<!-- SECTION:NOTES:END -->

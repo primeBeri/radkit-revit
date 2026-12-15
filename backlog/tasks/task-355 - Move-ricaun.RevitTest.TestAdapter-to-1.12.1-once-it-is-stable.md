@@ -4,7 +4,7 @@ title: Move ricaun.RevitTest.TestAdapter to 1.12.1 once it is stable
 status: To Do
 assignee: []
 created_date: '2026-12-15T19:40:36Z'
-updated_date: '2026-12-15T19:40:49Z'
+updated_date: '2026-12-15T20:03:53Z'
 labels:
   - should-v1
   - chore
@@ -36,3 +36,9 @@ Found while: TASK-354. ricaun.RevitTest.TestAdapter 1.12.0 discovers no tests un
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decision (2026-12-15): keep 1.11.1 and wait for the stable 1.12.1; no prerelease pin.
+<!-- SECTION:NOTES:END -->

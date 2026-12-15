@@ -413,6 +413,8 @@ For each icon name, generates 4 files:
 - `{name}_32_D.png` — 32px, dark theme
 - `{name}_32_L.png` — 32px, light theme
 
+Each glyph is drawn on Material's 24-unit grid, so every icon has the same optical size, and centred on its square.
+
 **MSBuild integration** — modules can add a build target:
 ```xml
 <Target Name="GenerateIcons" BeforeTargets="Build"

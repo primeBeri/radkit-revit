@@ -4,7 +4,7 @@ title: 'pyRevit for RAD·kit: a bundled subset of pyRevit on the RAD·kit tab'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:55Z'
-updated_date: '2026-12-15T12:20:30Z'
+updated_date: '2026-12-15T20:08:44Z'
 labels:
   - pyrevit
   - must-v1
@@ -49,3 +49,9 @@ Sequencing: the module builds against the published RAD·kit SDK package (TASK-1
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+From TASK-344 (2026-12-15): the Icon Helper now centres glyphs on Material's 24-unit grid. Regenerate the pyRevit family repository's icons with it (generate <names> --output <icons> --force) before they ship.
+<!-- SECTION:NOTES:END -->
