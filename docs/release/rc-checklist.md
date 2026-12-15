@@ -400,7 +400,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 ### Release and documents
 
 #### RC-70 · Anonymous resolution (V1-34)
-*Runs:* owner (anonymous browser) · *Code:* lands with TASK-128, TASK-148 · *Tasks:* TASK-148 AC#2, TASK-128 AC#7
+*Runs:* owner (anonymous browser) · *Code:* lands with TASK-128, TASK-148 · *Tasks:* TASK-148 AC#2, TASK-128 AC#7, TASK-151 AC#2
 0. On rc.1, and again on 1.0.0, with `Version` and `docs/release/notes/{Version}.md` on master: run `release.yml`
    on master of the **public** repository with `publish` ticked (decision-021: the private one refuses to publish;
    TASK-128 AC#7; a dry run first is free). **Expect:** guard, checks, package,
@@ -408,7 +408,9 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    notes, a prerelease for rc.1 and not for 1.0.0; the packages on nuget.org. Record the run's URL.
 1. On rc.1, and again on 1.0.0, in a private browser window, open each of these. **Expect:** each resolves anonymously.
    - the GitHub release and its assets;
-   - the nuget.org package pages;
+   - the nuget.org package pages. **Expect also:** each of the three (`RadKit.Revit.SDK`, `RadKit.Revit.SDK.Testing`,
+     `RadKit.Revit.Templates`) shows the reserved-prefix tick. Claude can read it as `verified` from
+     `https://azuresearch-usnc.nuget.org/query?q=packageid:{id}&prerelease=true`;
    - each `PackageProjectUrl` and `RepositoryUrl` in the nupkgs;
    - the `PackageContents.xml` CompanyDetails URL;
    - the issue tracker or stated reporting route.

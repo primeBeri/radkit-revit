@@ -4,7 +4,7 @@ title: Reserve the `RadKit.*` NuGet ID prefix
 status: To Do
 assignee: []
 created_date: '2026-12-07T09:10:22Z'
-updated_date: '2026-12-12T23:36:01Z'
+updated_date: '2026-12-15T11:51:12Z'
 labels:
   - should-v1
 milestone: m-18
@@ -48,4 +48,6 @@ V1-26 asks for the SDK packages to be listed with the `RadKit.*` prefix reserved
 2026-12-12: application steps given to the owner (an email to nuget.org's account team from the primeBeri account, as nuget.org's ID prefix reservation page describes; see MANUAL-CHECKS). The owner has the email ready to send, with the project link noted as going public this month. nuget.org already lists RadKit.Revit.SDK and RadKit.Revit.SDK.Testing 2026.0.9.1 under primeBeri, and no other owner has a RadKit.* package, so the reservation affects nobody else. AC#2 waits for RadKit.Revit.Templates' first publish.
 
 2026-12-12: the owner sent the application to nuget.org (recorded in MANUAL-CHECKS). Waiting on nuget.org's reply; AC#2 then, and for the template package at its first publish.
+
+2026-12-15: nuget.org reserved the prefix RadKit for account primeBeri (owner's email from NuGet support). Checked through nuget.org's search API (verified flag): RadKit.Revit.SDK 2026.0.9.1 and RadKit.Revit.SDK.Testing 2026.0.9.1 show verified: true, owner primeBeri. RadKit.Revit.Templates is not published yet (its first publish is rc.1), so AC#2's last package is checked then. RC-70 step 1 now lists the tick on all three packages, so the check runs with the release.
 <!-- SECTION:NOTES:END -->
