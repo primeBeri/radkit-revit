@@ -48,9 +48,9 @@ static RadKit.Revit.SDK.Ui.UiChoice.implicit operator RadKit.Revit.SDK.Ui.UiChoi
 static RadKit.Revit.SDK.Ui.UiChoice.operator !=(RadKit.Revit.SDK.Ui.UiChoice? left, RadKit.Revit.SDK.Ui.UiChoice? right) -> bool
 static RadKit.Revit.SDK.Ui.UiChoice.operator ==(RadKit.Revit.SDK.Ui.UiChoice? left, RadKit.Revit.SDK.Ui.UiChoice? right) -> bool
 RadKit.Revit.SDK.CommandModifierKeys
-RadKit.Revit.SDK.CommandModifierKeys.Alt = 4 -> RadKit.Revit.SDK.CommandModifierKeys
+RadKit.Revit.SDK.CommandModifierKeys.Alt = 1 -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.CommandModifierKeys.Control = 2 -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.CommandModifierKeys.None = 0 -> RadKit.Revit.SDK.CommandModifierKeys
-RadKit.Revit.SDK.CommandModifierKeys.Shift = 1 -> RadKit.Revit.SDK.CommandModifierKeys
+RadKit.Revit.SDK.CommandModifierKeys.Shift = 4 -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.IRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.NullRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys

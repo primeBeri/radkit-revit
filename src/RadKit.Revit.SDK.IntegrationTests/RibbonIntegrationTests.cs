@@ -488,6 +488,39 @@ public class RibbonIntegrationTests
     }
 
     [Test]
+    public void Dispatch_HandsTheKeysReadAtTheClick_ToTheCommandsContext()
+    {
+        // TASK-351: the keys Execute reads go through ResolveAndInitialize into Context.ModifierKeys; a refactor that
+        // dropped them (a hard-coded None) would otherwise pass every tier but the smoke leg.
+        var dir = BuildModulesDir("RibbonFixtureModule");
+        var loader = new ModuleLoader();
+        const string proxyKey = "RadKit.Revit.Core.Commands.RadKitProxy_Test0351";
+        const string probeClass = "RadKit.Fixtures.RibbonFixtureModule.KeysProbeCommand";
+        try
+        {
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            Assert.That(loader.SnapshotModules().Single().State, Is.EqualTo(ModuleState.Active));
+            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, probeClass, "KeysProbe");
+            Assert.That(CommandRegistry.TryGetEntry(proxyKey, out var entry), Is.True);
+            Assert.That(CommandRegistry.TryGetModuleAlc(RibbonGuid, out var moduleInfo), Is.True);
+
+            var command = RadKitCommandProxy.ResolveAndInitialize(entry, moduleInfo, _uiapp,
+                CommandModifierKeys.Shift | CommandModifierKeys.Control, out _);
+            var message = string.Empty;
+            Assert.That(command.Execute(null!, ref message, null!), Is.EqualTo(Result.Succeeded), message);
+
+            // The probe's type lives in the module's load context: read its static by reflection.
+            var seen = command.GetType().GetField("Seen")!.GetValue(null);
+            Assert.That(seen, Is.EqualTo("Control, Shift"), "the command's context must report the keys the proxy read");
+        }
+        finally
+        {
+            CommandRegistry.UnregisterModule(RibbonGuid);
+            CleanUp(loader, dir);
+        }
+    }
+
+    [Test]
     public void Availability_GatesPerPreset_AcrossDocumentState()
     {
         var (proxy, key) = MakeAvailabilityProxy("avail");

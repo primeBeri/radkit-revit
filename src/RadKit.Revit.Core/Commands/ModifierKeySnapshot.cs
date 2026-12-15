@@ -8,9 +8,9 @@ namespace RadKit.Revit.Core.Commands;
 /// Reads the modifier keys a command was clicked with (TASK-351), for <see cref="IRevitCommandContext.ModifierKeys"/>.
 /// </summary>
 /// <remarks>
-/// Win32 <c>GetKeyState</c> gives a key's state as of the last input message this thread read, so on Revit's UI thread it
-/// is the state at the click, not at the moment the command runs; pyRevit reads Shift-click the same way. Revit-free, so
-/// <see cref="Read"/> is tested headless.
+/// Win32 <c>GetKeyState</c> gives a key's state as of the last input message this thread read, not the keyboard's state
+/// now: on Revit's UI thread, the state at the click, unless something read later input before the command ran. pyRevit
+/// reads Shift-click the same way. Revit-free, so <see cref="Read"/> is tested headless.
 /// </remarks>
 internal static class ModifierKeySnapshot
 {

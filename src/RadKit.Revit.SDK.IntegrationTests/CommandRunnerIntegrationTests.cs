@@ -540,7 +540,7 @@ public class CommandRunnerIntegrationTests
         });
         var plain = RevitCommandRunner.Run(new ModifierKeysProbeCommand(), _uiapp);
 
-        Assert.That(shift.Output.Lines, Is.EqualTo(new[] { "Shift, Control" }));
+        Assert.That(shift.Output.Lines, Is.EqualTo(new[] { "Control, Shift" }));
         Assert.That(plain.Output.Lines, Is.EqualTo(new[] { "None" }));
     }
 

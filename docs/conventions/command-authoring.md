@@ -165,8 +165,9 @@ var mode = PickMode.From(Context.ModifierKeys);   // the core decides: Shift add
   button, or of a pulldown item, runs the command as a plain click does (smoke leg 351-1 on 2025, 2026 and 2027).
 - **Say so in the tooltip**, e.g. *Shift-click to add to the selection*: nothing else shows the user the variant exists.
 - RAD·kit reads the keys before it loads anything for the command, so a first run that loads the module still sees the
-  click's keys, even when the user lets go at once. A command run another way (by another add-in, or through
-  `PostCommand`) sees the keys held at that moment.
+  click's keys, even when the user lets go at once (leg 351-1, also with a Revit command such as Wall active). A command
+  run another way sees the keys held at that moment: a Revit keyboard shortcut that includes Shift or Ctrl always reports
+  them, and so may Repeat Last Command or a run started by another add-in or `PostCommand`.
 
 A command that remembers a choice between runs, such as the last folder, keeps it in the module's settings:
 `docs/conventions/module-settings.md`.

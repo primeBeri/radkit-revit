@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RadKit.Revit.Core.Commands;
 using Xunit;
@@ -7,8 +8,8 @@ namespace RadKit.Revit.SDK.Tests;
 /// <summary>
 /// TASK-351: a command can tell which modifier keys were held when its button was clicked (pyRevit's Shift-click).
 /// The proxy reads Win32 key state through <see cref="ModifierKeySnapshot.Read"/>; these pin the mapping. The context
-/// types name Revit types, so their defaults and the fake are proved in Revit (<c>CommandRunnerIntegrationTests</c>,
-/// <c>RibbonIntegrationTests</c>); <see cref="CommandModifierKeys"/> itself loads headless, so a command's pure core
+/// types name Revit types, so their defaults and the fake are proved in Revit (<c>CommandRunnerIntegrationTests</c>), and
+/// the keys' way through the proxy's dispatch too (<c>RibbonIntegrationTests</c>); <see cref="CommandModifierKeys"/> itself loads headless, so a command's pure core
 /// can take it.
 /// </summary>
 public sealed class ModifierKeysTests
@@ -18,7 +19,7 @@ public sealed class ModifierKeysTests
     // GetKeyState sets the high bit (a negative short) for a key that is down; the low bit is the toggle state.
     private static short Down => unchecked((short)0x8000);
 
-    private static System.Func<int, short> KeysDown(params int[] virtualKeys)
+    private static Func<int, short> KeysDown(params int[] virtualKeys)
     {
         var down = new HashSet<int>(virtualKeys);
         return vk => down.Contains(vk) ? Down : (short)0;
@@ -41,4 +42,13 @@ public sealed class ModifierKeysTests
     public void Read_IgnoresOtherBitsBesideTheHighBit()
         => Assert.Equal(CommandModifierKeys.Shift,
             ModifierKeySnapshot.Read(vk => vk == VkShift ? unchecked((short)0xFF81) : (short)0x7FFE));
+
+    [Fact]
+    public void Values_AreWpfsModifierKeys_SoACastKeepsEachKey()
+    {
+        // Frozen at 1.0: a module's WPF code that casts between the two must not swap Shift and Alt.
+        Assert.Equal((int)System.Windows.Input.ModifierKeys.Alt, (int)CommandModifierKeys.Alt);
+        Assert.Equal((int)System.Windows.Input.ModifierKeys.Control, (int)CommandModifierKeys.Control);
+        Assert.Equal((int)System.Windows.Input.ModifierKeys.Shift, (int)CommandModifierKeys.Shift);
+    }
 }
