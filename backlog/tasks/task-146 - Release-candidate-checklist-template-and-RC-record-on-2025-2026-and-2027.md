@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:13Z'
-updated_date: '2026-12-15T16:19:45Z'
+updated_date: '2026-12-15T17:15:09Z'
 labels:
   - must-v1
 milestone: m-18
@@ -157,6 +157,8 @@ TASK-039 leg 039-1 (About and Copy Diagnostics), 2026-12-12, branch feat/task-03
 RC-81 (TASK-133, Output window recovery) 2026-12-13, Claude, leg 133-1 on master 6e9deec, Release: 2025 PASS, 2026 (2026.5) PASS, 2027 PASS.
 
 2026-12-15: RC-83 (TASK-351 Shift-click, leg 351-1) PASS on 2025 (25.5), 2026 (26.5) and 2027 (27.3), 13 checks each. RC-83 step 5 (a click during Wall, the split drop-down's item) is the owner's, by hand.
+
+2026-12-15: RC-83 step 5 (owner, by hand, 2026): the split drop-down item reports Shift. PASS.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

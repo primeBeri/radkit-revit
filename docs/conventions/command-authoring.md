@@ -149,8 +149,8 @@ The pure core and its headless test ship as a worked example in the test project
 ### Modifier keys (Shift-click)
 
 `Context.ModifierKeys` says which modifier keys were held as the command's button was clicked: a flags value of
-`CommandModifierKeys` (`None`, `Shift`, `Control`, `Alt`). It works the same for a pulldown's item and a split
-button's face. Use it as pyRevit uses Shift-click, for an alternative behaviour of the same command, such as adding to
+`CommandModifierKeys` (`None`, `Shift`, `Control`, `Alt`). It works the same for a pulldown's item and for a split
+button's face and drop-down items. Use it as pyRevit uses Shift-click, for an alternative behaviour of the same command, such as adding to
 the selection instead of replacing it:
 
 ```csharp
@@ -163,7 +163,10 @@ var mode = PickMode.From(Context.ModifierKeys);   // the core decides: Shift add
   `RevitCommandRunner.Run(cmd, uiApp, new CommandRunOptions { Context = new FakeRevitCommandContext { ModifierKeys = CommandModifierKeys.Shift } })`.
 - **Prefer Shift and Ctrl.** Releasing Alt puts Revit's ribbon into key-tip mode. A Shift- or Ctrl-click of an add-in's ribbon
   button or a pulldown's item, and a Shift-click of a split button's face, run the command as a plain click does (smoke
-  leg 351-1 on 2025, 2026 and 2027).
+  leg 351-1 on 2025, 2026 and 2027); so does a Shift-click of a split button's drop-down item (by hand, 2026).
+- **There is no click during a Revit command.** While Wall or another command or edit mode runs, Revit disables add-in
+  buttons, RAD·kit's included (*"When no other commands or edit modes are active in Revit, registered external commands
+  are enabled"*, the Revit API guide's External Commands page); `IExternalCommandAvailability` can't override that.
 - **Say so in the tooltip**, e.g. *Shift-click to add to the selection*: nothing else shows the user the variant exists.
 - RAD·kit reads the keys before it does anything else for the command, so a first run, which loads it, still sees the
   click's keys, also when the user lets go of the key at once (leg 351-1). A command
