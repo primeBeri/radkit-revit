@@ -27,6 +27,9 @@ Runbook: `docs/conventions/integration-testing.md`. Rationale: `.claude/history/
 - **Never throw an uninitialised Revit exception** (`GetUninitializedObject`; they have no public constructor):
   Revit hangs on the throw and every later test times out. Provoke a real one instead (`CreateRibbonTab` of an
   existing tab, `Commit` of a transaction never started).
+- **Project a collection to plain values before asserting** (`.Select(t => t.Button.Name)`, then `Does.Contain`),
+  never `Has.Some.Matches<T>` with a guessed `T`: NUnit 3.13 throws `ArgumentException` (`Expected: ValueTuple`3 But
+  was: ValueTuple`3`) on an item that isn't exactly `T`, so the assertion never tests its predicate.
 
 ## Viewer mode needs BOTH knobs
 

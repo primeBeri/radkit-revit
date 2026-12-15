@@ -207,6 +207,13 @@ public class RibbonIntegrationTests
         finally { CleanUp(loader, dir); }
     }
 
+    /// <summary>
+    /// The names of the buttons a module's ribbon state tracks for the theme. By name, not by a typed match on the
+    /// tuple: NUnit's <c>Matches&lt;T&gt;</c> throws, rather than fails, when an item is not a <c>T</c> (TASK-352).
+    /// </summary>
+    private static List<string> TrackedButtonNames(ModuleRecordState record) =>
+        ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons.Select(t => t.Button.Name).ToList();
+
     [Test]
     public void Reload_ANewPanel_IsBuiltOnItsOwn_ARemovedOne_IsHidden_AndDeclaredAgain_IsShownAgain()
     {
@@ -242,8 +249,7 @@ public class RibbonIntegrationTests
                 "the new panel's button should be built and visible");
             Assert.That(CommandRegistry.TryGetEntry(extraSlot.FullName!, out _), Is.True,
                 "the new panel's button should dispatch");
-            Assert.That(ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons,
-                Has.Some.Matches<(PushButton Button, string, string)>(t => t.Button.Name == extraSlot.FullName),
+            Assert.That(TrackedButtonNames(record), Does.Contain(extraSlot.FullName),
                 "the new panel's button (it declares an icon) should be tracked for the theme");
             var first = PanelOn(CoreTab, PanelsPanel);
             Assert.That(first.Visible, Is.True);
@@ -272,8 +278,7 @@ public class RibbonIntegrationTests
             Assert.That(again.Visible, Is.True);
             Assert.That(again.GetItems().Count(i => i.Name == extraSlot.FullName && i.Visible), Is.EqualTo(1));
             Assert.That(CommandRegistry.TryGetEntry(extraSlot.FullName!, out _), Is.True);
-            Assert.That(ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons,
-                Has.Some.Matches<(PushButton Button, string, string)>(t => t.Button.Name == extraSlot.FullName),
+            Assert.That(TrackedButtonNames(record), Does.Contain(extraSlot.FullName),
                 "a panel shown again should have its buttons tracked for the theme again");
             // Tracking is dropped and re-added by reference: Revit must hand back the item objects it built.
             var tracked = ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons

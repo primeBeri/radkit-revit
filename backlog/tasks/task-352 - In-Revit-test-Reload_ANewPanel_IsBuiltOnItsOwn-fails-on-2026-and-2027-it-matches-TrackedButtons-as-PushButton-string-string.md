@@ -3,10 +3,11 @@ id: TASK-352
 title: >-
   In-Revit test Reload_ANewPanel_IsBuiltOnItsOwn fails on 2026 and 2027: it
   matches TrackedButtons as (PushButton, string, string)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15T15:28:21Z'
-updated_date: '2026-12-15T16:19:21Z'
+updated_date: '2026-12-15T17:44:41Z'
 labels:
   - must-v1
 milestone: m-19
@@ -36,6 +37,16 @@ Found while: TASK-351 (in-Revit tier on its branch, 2026-12-15). RibbonIntegrati
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. (Trivial, Radberi-TDD) Reproduce: in-Revit suite on 2025 and 2026 unchanged; read the failure text and whether 2025 reaches the assertion (AC#2).
+2. Fix RibbonIntegrationTests.cs:246: match TrackedButtons' declared element type (RibbonButton, string, string), keeping the assertion's intent (the new panel's button is tracked for the theme). Rule: .claude/rules/integration-testing.md, testing.md.
+3. Validation: in-Revit suite on 2025, 2026 and 2027 green; CI 7/7 (headless untouched).
+4. Inline self-review (one Trivial task) against integration-testing.md.
+5. Learning capture: admission test (a typed NUnit Matches<T> on a tuple list fails when T is a different tuple, not when the predicate is false).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
