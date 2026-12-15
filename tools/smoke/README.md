@@ -57,6 +57,8 @@ uses the module's arrange helpers (`Install-SmokeFixture`, `Publish-SmokeStagedU
 (`Invoke-SmokeSession`, `Start-SmokeRevit`). It records its checks with `Add-SmokeCheck` and `Test-SmokeLog`, and
 gets, from `Invoke-SmokeSession -Result`, two checks on each start: Revit got ready and closed by `CloseMainWindow` (a
 timeout or a kill fails the leg), and *Core startup complete* with every step succeeded. Pass a different leg file with `-LegFile`.
+Legs run under `Set-StrictMode -Version Latest`: wrap a result in `@()` before reading `.Count` (an empty one is `$null`),
+and give every hashtable each key the leg reads.
 
 ## What a leg can read
 

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:07:57Z'
-updated_date: '2026-12-15T15:14:06Z'
+updated_date: '2026-12-15T16:18:49Z'
 labels:
   - sdk
   - pyrevit
@@ -30,9 +30,9 @@ This is new SDK surface: it falls under compatibility.md's freeze, and it has to
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A RadKitCommandBase command can read whether Shift, Ctrl and Alt were held when its ribbon button was clicked, including for an item in a pulldown or split button
-- [ ] #2 The fakes let a headless test run a command as if Shift-clicked
-- [ ] #3 The new members are in PublicAPI.Unshipped and documented in command-authoring.md, with a note on how Revit's own Shift-click behaviour interacts
-- [ ] #4 In-Revit or smoke evidence on every year: a Shift-click and a plain click reach the command differently
+- [ ] #2 The new members are in PublicAPI.Unshipped and documented in command-authoring.md, with a note on how Revit's own Shift-click behaviour interacts
+- [ ] #3 In-Revit or smoke evidence on every year: a Shift-click and a plain click reach the command differently
+- [ ] #4 The SDK.Testing fake runs a command as if Shift-clicked (in Revit, through RevitCommandRunner), and a command's decision on the keys is testable headless (CommandModifierKeys loads without Revit; the context types cannot, load wall)
 <!-- AC:END -->
 
 ## Definition of Done
