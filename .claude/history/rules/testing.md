@@ -7,6 +7,20 @@ in-Revit NUnit harness rules, scoped to `src/RadKit.Revit.SDK.IntegrationTests/*
 dispatch / availability tests — in-Revit", "Unattended runs hit the unsigned-add-in prompt" and "Viewer
 mode is two cooperating knobs — neither alone is enough".
 
+## Integration-testing: a typed `Matches<T>` throws instead of failing
+- **Date / task:** 2026-12-15 · TASK-352
+- **Rule now:** `integration-testing.md` › Harness configuration, "Project a collection to plain values before asserting".
+- **What happened:** TASK-192 (2026-12-11) asserted `ModuleRibbonState.TrackedButtons`, a list of
+  `(RibbonButton, string, string)`, with `Has.Some.Matches<(PushButton Button, string, string)>`. NUnit 3.13's
+  `PredicateConstraint` calls `RequireActual<T>` on each item and throws `ArgumentException: Expected: ValueTuple`3
+  But was: ValueTuple`3`. So the test errored on every year from the day it was written, and a second assertion of
+  the same shape further down never ran. Two green records missed it: TASK-192's "51/51" and TASK-351's "65/65 on
+  2025". Rerun on 2025 and 2026 at TASK-352, both failed with that message.
+- **Fix:** project the tracked buttons to names, then `Does.Contain`. A type mismatch can't recur, and a failure
+  lists the names.
+- **Rejected:** `Matches<(RibbonButton, string, string)>`. It is correct today, but the next change to the tuple
+  repeats the trap.
+
 ## Integration-testing: uninitialised Revit exceptions hang Revit
 - **Date / task:** 2026-12-11 · TASK-216
 - **Rule now:** `integration-testing.md` › Harness configuration, "Never throw an uninitialised Revit exception".
