@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T17:53:44Z'
-updated_date: '2026-12-15T18:06:59Z'
+updated_date: '2026-12-15T19:41:17Z'
 labels:
   - must-v1
 milestone: m-19
@@ -25,8 +25,8 @@ Found while: TASK-352 (2026-12-15). Two of four full in-Revit runs on Revit 2025
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tools/run-integration-tests.ps1 fails a run whose TRX lists fewer distinct tests than results, naming the tests with no result
-- [ ] #2 Checked against a newer ricaun.RevitTest; reported upstream with a repro if it still occurs
+- [x] #1 tools/run-integration-tests.ps1 fails a run whose TRX lists fewer distinct tests than results, naming the tests with no result
+- [x] #2 Checked against a newer ricaun.RevitTest; reported upstream with a repro if it still occurs
 <!-- AC:END -->
 
 ## Definition of Done
@@ -52,4 +52,10 @@ Found while: TASK-352 (2026-12-15). Two of four full in-Revit runs on Revit 2025
 
 <!-- SECTION:NOTES:BEGIN -->
 Triaged at TASK-352's finish (2026-12-15): Bug Fixes, must-v1, because the RC record's in-Revit step on 2025 relies on these results, and a copy can hide a failure.
+
+Task 2 (2026-12-15): ricaun.RevitTest.TestAdapter 1.12.0 tried (pin + three lockfiles, locked restore clean on 2025/26/27; no new dependencies, its console is embedded). It discovers NO tests on any year: 2026, 2027 and 2025 x2 each ended 'No test is available in …IntegrationTests.dll' 4 s after start (TRX total=0), and ricaun.RevitTest.Console.exe raised a 'A new guard page for the stack cannot be created' system error (a stack overflow) that the owner saw on screen. The new gate (Task 1) failed every one of those runs, naming all 65 tests with no result. Reverted to 1.11.1; the pin carries a one-line 'not 1.12.0' comment. So whether 1.12.0 still garbles on 2025 cannot be checked. Upstream report: needs the owner's approval (public issue).
+
+Upstream (owner approved 'File it', 2026-12-15): the 1.12.0 crash is upstream issue ricaun-io/ricaun.RevitTest#90 (opened 2026-12-14 for es-ES; the maintainer traced a stack overflow in satellite-assembly loading under a non-English language). This machine is en-GB, so I commented there instead of opening a duplicate: en-GB triggers it too, on 2025/26/27, and 1.11.1 is unaffected. In the same comment I asked whether 1.12.0's CloneJson/IsTestFinish change covers the 1.11.1 duplicates on 2025, and offered a separate issue if not (https://github.com/ricaun-io/ricaun.RevitTest/issues/90#issuecomment-7747226204). Minor call: one comment, not a new issue, because the crash is already reported and the duplicates may already be fixed in 1.12.0. Follow-up: when a release fixes #90, retry the bump and rerun 2025 several times.
+
+Alpha trial (owner pointed at it, 2026-12-15): ricaun.RevitTest.TestAdapter 1.12.1-alpha.1 (console forced to InvariantCulture) passed 6 of 6 real runs: 2026 x1, 2027 x1, 2025 x4, each 'In-Revit report OK: 65 results, 65 distinct tests, every one of 65 expected tests reported'. 1.11.1 garbled 4 of 6 runs on 2025 earlier the same day, so 1.12.x fixes the copied results too (P(4 clean | 67% garble) ~1%). Not pinned: a prerelease stays off master (minor call); TASK-355 (Mop-up, should-v1, ordinal 41070) moves to stable 1.12.1. Confirmed on upstream #90 (issuecomment-7747486007). Review fix in scope: a TRX with no result at all passed when no expected list was given (the #90 'green with 0 tests' shape); it now fails, quoting the TRX's RunInfo warning; a missing -TestAssembly is a sentence. Learning capture: RC-02 expected the counters, now expects the check's line first; history entry in .claude/history/rules/testing.md; no rule line (the runner enforces it).
 <!-- SECTION:NOTES:END -->

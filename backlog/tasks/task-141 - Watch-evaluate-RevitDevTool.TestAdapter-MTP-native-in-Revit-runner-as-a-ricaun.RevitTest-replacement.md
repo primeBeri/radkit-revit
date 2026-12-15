@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T15:50:01Z'
-updated_date: '2026-12-07T09:14:41Z'
+updated_date: '2026-12-15T19:40:50Z'
 labels:
   - post-v1
 milestone: m-21
@@ -41,3 +41,9 @@ From the 2026-12-05 MTP review. The in-Revit tier uses ricaun.RevitTest.TestAdap
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15 (TASK-354): ricaun 1.12.0 discovered no tests under en-GB (upstream #90, a stack overflow in satellite-assembly loading); 1.12.1-alpha.1 fixed it, along with 2025's copied results. Bump tracked in TASK-355.
+<!-- SECTION:NOTES:END -->
