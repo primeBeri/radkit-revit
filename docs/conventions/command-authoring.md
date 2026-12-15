@@ -149,8 +149,9 @@ The pure core and its headless test ship as a worked example in the test project
 ### Modifier keys (Shift-click)
 
 `Context.ModifierKeys` says which modifier keys were held as the command's button was clicked: a flags value of
-`CommandModifierKeys` (`None`, `Shift`, `Control`, `Alt`). It works the same for a pulldown's item and a split button. Use it as pyRevit uses Shift-click, for an alternative behaviour of the same command, such as adding to the
-selection instead of replacing it:
+`CommandModifierKeys` (`None`, `Shift`, `Control`, `Alt`). It works the same for a pulldown's item and a split
+button's face. Use it as pyRevit uses Shift-click, for an alternative behaviour of the same command, such as adding to
+the selection instead of replacing it:
 
 ```csharp
 var mode = PickMode.From(Context.ModifierKeys);   // the core decides: Shift adds to the selection

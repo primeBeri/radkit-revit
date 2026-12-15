@@ -133,6 +133,7 @@ public class CommandRunnerIntegrationTests
     }
 
     /// <summary>Writes the modifier keys it sees (TASK-351).</summary>
+    [Transaction(TransactionMode.Manual)]
     private sealed class ModifierKeysProbeCommand : RadKitCommandBase
     {
         protected override Result Run(ExternalCommandData data)

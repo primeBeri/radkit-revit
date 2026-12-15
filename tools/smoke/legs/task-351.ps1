@@ -124,8 +124,8 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
                 $id = $session.Process.Id
                 [void][RadKitSmoke351]::SetForegroundWindow($session.Process.MainWindowHandle)
                 Start-Sleep -Seconds 1
-                # Shows the tab: Invoke on the element named after it that supports it (with Wall active, the first one
-                # found doesn't), else a plain click on the first one. Neither ends a running Revit command.
+                # Shows the tab: Invoke on the element named after it that supports Invoke, else a plain click on the first
+                # one found.
                 $showTab = {
                     $found = @(Find-Smoke351Element $id 'RAD·kit Test')
                     if ($found.Count -eq 0) { return $false }
@@ -187,7 +187,7 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
             finally {
                 foreach ($k in $smoke351Keys.Values) { [RadKitSmoke351]::KeyUp($k) }
                 if ($session) {
-                    [RadKitSmoke351]::Tap(0x1B)
+                    [RadKitSmoke351]::Tap(0x1B) # Esc: close any open pulldown popup before closing Revit
                     Stop-SmokeRevit -Session $session
                     Add-SmokeCheck -Result $Result -Name 'Revit closed by CloseMainWindow' -Passed (-not $session.Killed) -Seen "killed: $($session.Killed)"
                 }

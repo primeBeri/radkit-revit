@@ -9,8 +9,8 @@ namespace RadKit.Revit.SDK.Tests;
 /// TASK-351: a command can tell which modifier keys were held when its button was clicked (pyRevit's Shift-click).
 /// The proxy reads Win32 key state through <see cref="ModifierKeySnapshot.Read"/>; these pin the mapping. The context
 /// types name Revit types, so their defaults and the fake are proved in Revit (<c>CommandRunnerIntegrationTests</c>), and
-/// the keys' way through the proxy's dispatch too (<c>RibbonIntegrationTests</c>); <see cref="CommandModifierKeys"/> itself loads headless, so a command's pure core
-/// can take it.
+/// the keys' way through the proxy's dispatch too (<c>RibbonIntegrationTests</c>); <see cref="CommandModifierKeys"/>
+/// itself loads headless, so a command's pure core can take it.
 /// </summary>
 public sealed class ModifierKeysTests
 {

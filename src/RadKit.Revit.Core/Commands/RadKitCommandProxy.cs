@@ -44,7 +44,7 @@ public class RadKitCommandProxy : IExternalCommand
     /// <inheritdoc/>
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        // First, before anything that can take time (a module's first load): the keys held at the click (TASK-351).
+        // First, before anything that could pump input and let a key-up through: the keys held at the click (TASK-351).
         var modifierKeys = ModifierKeySnapshot.Current();
         var key = this.GetType().FullName!;
 
