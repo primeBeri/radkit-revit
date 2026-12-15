@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:13Z'
-updated_date: '2026-12-13T13:15:43Z'
+updated_date: '2026-12-15T16:19:45Z'
 labels:
   - must-v1
 milestone: m-18
@@ -155,6 +155,8 @@ TASK-039 leg 039-1 (About and Copy Diagnostics), 2026-12-12, branch feat/task-03
 2026-12-12 (TASK-293, Release, all on this machine): task-162 legs 162-1 to 162-4 PASS on 2025, 2026 and 2027; 162-5 FAIL on all three when run after 162-4 (a stale crash marker from 162-4, TASK-330), PASS on all three alone with the marker removed. In-Revit integration suite 56/56 on 2026.
 
 RC-81 (TASK-133, Output window recovery) 2026-12-13, Claude, leg 133-1 on master 6e9deec, Release: 2025 PASS, 2026 (2026.5) PASS, 2027 PASS.
+
+2026-12-15: RC-83 (TASK-351 Shift-click, leg 351-1) PASS on 2025 (25.5), 2026 (26.5) and 2027 (27.3), 13 checks each. RC-83 step 5 (a click during Wall, the split drop-down's item) is the owner's, by hand.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

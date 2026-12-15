@@ -1,13 +1,19 @@
 ---
-id: DRAFT-002
+id: TASK-352
 title: >-
   In-Revit test Reload_ANewPanel_IsBuiltOnItsOwn fails on 2026 and 2027: it
   matches TrackedButtons as (PushButton, string, string)
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-15T15:28:21Z'
-labels: []
+updated_date: '2026-12-15T16:19:21Z'
+labels:
+  - must-v1
+milestone: m-19
 dependencies: []
+priority: medium
+type: bug
+ordinal: 41050
 ---
 
 ## Description
@@ -15,6 +21,12 @@ dependencies: []
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Found while: TASK-351 (in-Revit tier on its branch, 2026-12-15). RibbonIntegrationTests.cs:245 asserts Has.Some.Matches<(PushButton Button, string, string)> on ModuleRibbonRegistry...TrackedButtons, whose element type is (RibbonButton Button, string IconName, string ModuleIconDir) (ModuleRibbonState.cs:58). NUnit throws 'Expected: ValueTuple`3 But was: ValueTuple`3' (PredicateConstraint RequireActual) on 2026 (26.5.0.55) and 2027 (27.3.0.28); 2025 passes. Neither file is changed by TASK-351's branch (only the ResolveAndInitialize call site at :472). Likely fix: match on (RibbonButton Button, string, string). TRX: artifacts/integration/integration-R26-2026-26.5.0.55-20261215T152605.trx in worktree RadKit-s351.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The test matches TrackedButtons by its declared element type and passes on 2025, 2026 and 2027
+- [ ] #2 Why it passed on 2025 is explained in the final summary (a different Revit button type there, or the assertion not reached)
+<!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
@@ -24,3 +36,9 @@ Found while: TASK-351 (in-Revit tier on its branch, 2026-12-15). RibbonIntegrati
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Triaged at TASK-351's finish (2026-12-15): promoted to Bug Fixes, must-v1, because a failing in-Revit test spoils every RC record on 2026 and 2027 (rc-checklist's in-Revit step); test-only, so no product risk.
+<!-- SECTION:NOTES:END -->
