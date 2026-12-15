@@ -16,8 +16,7 @@ namespace RadKit.Revit.SDK.Testing;
 /// In-Revit only: it implements an interface whose members name Revit types, so creating it loads
 /// <c>RevitAPIUI.dll</c>, which a headless test process can't (<c>docs/conventions/testing.md</c>). Use it from an
 /// in-Revit test, usually through <see cref="RevitCommandRunner"/>; the <c>Set*</c> helpers populate its Revit handles
-/// there. To test a command's decisions headless, test its pure core instead (TASK-351 found the earlier claim, that it
-/// could be created headless, wrong).
+/// there. To test a command's decisions headless, test its pure core instead.
 /// </para>
 /// </remarks>
 public sealed class FakeRevitCommandContext : IRevitCommandContext

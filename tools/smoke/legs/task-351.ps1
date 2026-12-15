@@ -74,7 +74,7 @@ function Invoke-Smoke351Click($Session, [double]$X, [double]$Y, [string[]]$Keys,
         [void][RadKitSmoke351]::SetForegroundWindow($Session.Process.MainWindowHandle); Start-Sleep -Milliseconds 500
         if ([RadKitSmoke351]::ForegroundPid() -ne $revitPid) { return [pscustomobject]@{ Skipped = $true; Shown = $false; Keys = '(not clicked: Revit not in front)' } }
     }
-    $before = (Get-Smoke351Lines $Session).Count
+    $before = @(Get-Smoke351Lines $Session).Count
     try {
         foreach ($k in $Keys) { [RadKitSmoke351]::KeyDown($smoke351Keys[$k]); Start-Sleep -Milliseconds 50 }
         [RadKitSmoke351]::Click([int]$X, [int]$Y)
@@ -90,7 +90,7 @@ function Invoke-Smoke351Click($Session, [double]$X, [double]$Y, [string[]]$Keys,
         [void](Wait-Smoke351 { [RadKitSmoke351]::Find($revitPid, 'Alpha') -eq [IntPtr]::Zero } 10)
     }
     [void](Wait-SmokeLog -Session $Session -Pattern $smoke351Pattern -Count ($before + 1) -TimeoutSeconds 10)
-    $lines = Get-Smoke351Lines $Session
+    $lines = @(Get-Smoke351Lines $Session)
     Start-Sleep -Milliseconds 500
     [pscustomobject]@{ Skipped = $false; Shown = $shown; Keys = $(if ($lines.Count -gt $before) { $lines[$before] } else { '(no log line)' }) }
 }
@@ -108,7 +108,7 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
 @(
     @{
         Id    = '351-1'
-        Title = 'A command reads the modifier keys of its click: push, pulldown and split items; first run, quick release, during Wall'
+        Title = 'A command reads the modifier keys of its click: a push button, a pulldown item, a split button; first run, quick release'
         Run   = {
             param($Paths, $Configuration, $Result)
             Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -124,10 +124,17 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
                 $id = $session.Process.Id
                 [void][RadKitSmoke351]::SetForegroundWindow($session.Process.MainWindowHandle)
                 Start-Sleep -Seconds 1
+                # Shows the tab: Invoke on the element named after it that supports it (with Wall active, the first one
+                # found doesn't), else a plain click on the first one. Neither ends a running Revit command.
                 $showTab = {
-                    $tab = Find-Smoke351Element $id 'RAD·kit Test' | Select-Object -First 1
-                    if ($tab) { $tab.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Seconds 2 }
-                    [bool]$tab
+                    $found = @(Find-Smoke351Element $id 'RAD·kit Test')
+                    if ($found.Count -eq 0) { return $false }
+                    $invokable = $found | Where-Object { $_.GetSupportedPatterns() -contains [System.Windows.Automation.InvokePattern]::Pattern } |
+                        Select-Object -First 1
+                    if ($invokable) { $invokable.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+                    else { $tx, $ty = Get-Smoke351Centre $found[0]; [RadKitSmoke351]::Click([int]$tx, [int]$ty) }
+                    Start-Sleep -Seconds 2
+                    $true
                 }
                 if (-not (& $showTab)) { Add-SmokeCheck -Result $Result -Name "the 'RAD·kit Test' tab is found" -Passed $false -Seen 'not found'; return }
                 $hello = Find-Smoke351Element $id "Hello`nAlpha" | Select-Object -First 1
@@ -144,22 +151,6 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
                     Add-Smoke351Case $Result $case.Name $case.Expect (Invoke-Smoke351Click $session $x $y $case.Keys)
                 }
                 Add-Smoke351Case $Result 'a Shift-click let go at once' 'Shift' (Invoke-Smoke351Click $session $x $y @('Shift') 0)
-
-                # During Revit's Wall command (WA): the click makes Revit end Wall first, which may read input meanwhile.
-                foreach ($release in -1, 0) {
-                    [RadKitSmoke351]::Tap(0x1B); [RadKitSmoke351]::Tap(0x1B); Start-Sleep -Milliseconds 500
-                    [RadKitSmoke351]::Tap(0x57); [RadKitSmoke351]::Tap(0x41) # W, A
-                    $wall = Wait-Smoke351 { (Find-Smoke351Element $id 'Modify | Place Wall').Count -gt 0 } 10
-                    [void](& $showTab)
-                    $label = if ($release -eq 0) { 'let go at once' } else { 'held' }
-                    if (-not $wall) {
-                        Add-SmokeCheck -Result $Result -Name "a Shift-click during Wall ($label)" -Passed $false -Seen 'Wall did not start (no Modify | Place Wall tab)'
-                        continue
-                    }
-                    Add-Smoke351Case $Result "a Shift-click during Wall ($label)" 'Shift' (Invoke-Smoke351Click $session $x $y @('Shift') $release)
-                }
-                [RadKitSmoke351]::Tap(0x1B); [RadKitSmoke351]::Tap(0x1B); Start-Sleep -Milliseconds 500
-                [void](& $showTab)
 
                 # A pulldown's item: open More Tools2 with a plain click, then click Tool One in its popup.
                 foreach ($keys in @(@('Shift'), @('Control'))) {
@@ -180,7 +171,8 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
                     Add-Smoke351Case $Result "a $expect-click on a pulldown item (Tool One)" $expect (Invoke-Smoke351Click $session $ix $iy $keys)
                 }
 
-                # A split button: its face (the current item, Hello), then the same item from its drop-down.
+                # A split button's face (its current item, Hello). Its drop-down's items, and a click while a Revit command
+                # such as Wall runs, couldn't be driven reliably from here: MANUAL-CHECKS has them.
                 $split = @(Find-Smoke351Element $id $null ([System.Windows.Automation.ControlType]::SplitButton)) +
                 @(Find-Smoke351Element $id 'Hello') | Sort-Object { $_.Current.BoundingRectangle.Height } -Descending | Select-Object -First 1
                 if (-not $split) {
@@ -188,21 +180,8 @@ function Get-Smoke351Centre($Element, [double]$YFraction = 0.5) {
                         -Seen "names: $((Find-Smoke351Element $id $null ([System.Windows.Automation.ControlType]::Button) | ForEach-Object { $_.Current.Name -replace "`n", '\n' }) -join ' | ')"
                 }
                 else {
-                    $face = $split.Current.BoundingRectangle
                     $sx, $sy = Get-Smoke351Centre $split 0.3
                     Add-Smoke351Case $Result "a Shift-click on a split button's face" 'Shift' (Invoke-Smoke351Click $session $sx $sy @('Shift'))
-                    [void](& $showTab)
-                    $sx, $sy = Get-Smoke351Centre $split 0.85
-                    [RadKitSmoke351]::Click([int]$sx, [int]$sy)
-                    [void](Wait-Smoke351 { ($script:split351 = Find-Smoke351Element $id 'Hello' |
-                                    Where-Object { $_.Current.BoundingRectangle -ne $face } | Select-Object -First 1) } 5)
-                    if (-not $script:split351) {
-                        Add-SmokeCheck -Result $Result -Name "a Shift-click on a split button's drop-down item" -Passed $false -Seen 'the drop-down item Hello was not found'
-                    }
-                    else {
-                        $ix, $iy = Get-Smoke351Centre $script:split351
-                        Add-Smoke351Case $Result "a Shift-click on a split button's drop-down item (Hello)" 'Shift' (Invoke-Smoke351Click $session $ix $iy @('Shift'))
-                    }
                 }
             }
             finally {
