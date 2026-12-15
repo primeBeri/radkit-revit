@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:07:57Z'
-updated_date: '2026-12-15T17:15:08Z'
+updated_date: '2026-12-15T17:53:56Z'
 labels:
   - sdk
   - pyrevit
@@ -81,6 +81,8 @@ Review: the direction check found SaveCommand's [Transaction] misplaced; fixed. 
 Smoke-window record: RC-83 PASS on 2025.5, 2026.5 and 2027.3.
 
 By hand (owner, 2026, 2026-12-15): a Shift-click of Split Demo's drop-down item reports Shift (pass). During Wall, Revit disables the RAD·kit tab (and most add-ins), so there is no click to read: documented as Revit's rule in command-authoring.md; RC-83 step 5 now covers only the drop-down item. The owner's question about keeping a button active became an Ideas spike.
+
+Correction (2026-12-15, TASK-352): the '65/65 on 2025' above is wrong. That 2025 run's report was garbled (copies of one result in place of others: TASK-354). Reload_ANewPanel threw on every year, 2025 included. TASK-351's own tests passed on 2026 and 2027, where the lists are clean.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
