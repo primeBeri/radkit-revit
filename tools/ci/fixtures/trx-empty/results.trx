@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shape ricaun.RevitTest 1.12.0 wrote under an en-GB Windows (TASK-354, upstream #90): its console died
+     before discovery, so the run holds no result at all, only a warning, and vstest can still exit 0. -->
+<TestRun id="00000000-0000-0000-0000-000000000004" name="fixture" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <ResultSummary outcome="Completed">
+    <Counters total="0" executed="0" passed="0" failed="0" />
+    <RunInfos>
+      <RunInfo computerName="fixture" outcome="Warning" timestamp="2026-12-15T00:00:00.0000000+00:00">
+        <Text>No test is available in Fixture.InRevitTests.dll. Make sure that test discoverer &amp; executors are registered and platform &amp; framework version settings are appropriate and try again.</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

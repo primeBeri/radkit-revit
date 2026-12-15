@@ -5,7 +5,8 @@
     On Revit 2025, ricaun.RevitTest sometimes reports copies of one result (the same testId and duration) in place of
     others: 65 results, 52 distinct tests, the rest with no result at all. The counters count the copies, so a failing
     test can vanish from a run that says "65 passed". This check fails such a report, naming the tests listed more than
-    once, and, given the expected tests, names those with no result.
+    once, and, given the expected tests, names those with no result. A report with no result at all fails too, quoting
+    the TRX's run warnings: the adapter's console can die before discovery and vstest still exit 0 (upstream #90).
 
     The expected tests are -ExpectedTests (full names, comma-separated) or -TestAssembly: the [Test] methods of the
     built test assembly, read from its metadata (System.Reflection.Metadata), never loaded, so RevitAPI isn't needed.
@@ -56,6 +57,10 @@ if (-not (Test-Path -LiteralPath $TrxPath)) {
     Write-Host "In-Revit report: No TRX at '$TrxPath'."
     exit 1
 }
+if ($TestAssembly -and -not (Test-Path -LiteralPath $TestAssembly)) {
+    Write-Host "In-Revit report: No test assembly at '$TestAssembly': build the in-Revit test project first."
+    exit 1
+}
 
 [xml]$doc = Get-Content -LiteralPath $TrxPath -Raw
 $ns = @{ t = 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010' }
@@ -67,6 +72,13 @@ foreach ($test in @(Select-Xml -Xml $doc -XPath '//t:TestDefinitions/t:UnitTest'
 $results = @(Select-Xml -Xml $doc -XPath '//t:Results/t:UnitTestResult' -Namespace $ns | ForEach-Object Node)
 $reported = @($results | ForEach-Object { if ($classOf.ContainsKey($_.testId)) { $classOf[$_.testId] } else { $_.testName } })
 $distinct = @($reported | Sort-Object -Unique)
+
+if ($results.Count -eq 0) {
+    # The adapter's console died before discovery (ricaun.RevitTest#90), and vstest can still exit 0: say why.
+    $why = @(Select-Xml -Xml $doc -XPath '//t:RunInfos/t:RunInfo/t:Text' -Namespace $ns | ForEach-Object { $_.Node.InnerText.Trim() })
+    Write-Host "In-Revit report: the TRX holds no result at all. $($why -join ' ')"
+    exit 1
+}
 
 $failed = $false
 if ($reported.Count -ne $distinct.Count) {

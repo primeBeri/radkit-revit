@@ -47,7 +47,9 @@ try {
     Assert-InRevit 'a report with a result listed twice' 1 '3 results but only 2 distinct tests.*Fixture\.InRevitTests\.AlsoPasses x2' @('-TrxPath', (Join-Path $fixtures 'trx-garbled/results.trx'))
     Assert-InRevit 'an expected test with no result' 1 '1 expected test\(s\) have no result: Fixture\.InRevitTests\.Third' @('-TrxPath', $intact, '-ExpectedTests', 'Fixture.InRevitTests.Passes,Fixture.InRevitTests.AlsoPasses,Fixture.InRevitTests.Third')
     Assert-InRevit 'every expected test has a result' 0 'In-Revit report OK' @('-TrxPath', $intact, '-ExpectedTests', 'Fixture.InRevitTests.Passes,Fixture.InRevitTests.AlsoPasses')
+    Assert-InRevit 'a report with no result at all' 1 'holds no result at all.*No test is available in Fixture\.InRevitTests\.dll' @('-TrxPath', (Join-Path $fixtures 'trx-empty/results.trx'))
     Assert-InRevit 'no TRX' 1 'No TRX at' @('-TrxPath', (Join-Path $work 'missing.trx'))
+    Assert-InRevit 'no test assembly' 1 'No test assembly at' @('-TrxPath', $intact, '-TestAssembly', (Join-Path $work 'missing.dll'))
     # The expected tests come from the built assembly's metadata (a [Test] in a doc comment must not count). CI builds
     # the in-Revit project with the solution before this runs; a local run without that build says so and moves on.
     $assembly = Get-ChildItem (Join-Path $PSScriptRoot '../../src/RadKit.Revit.SDK.IntegrationTests/bin') -Recurse -Filter 'RadKit.Revit.SDK.IntegrationTests.dll' -ErrorAction SilentlyContinue |
