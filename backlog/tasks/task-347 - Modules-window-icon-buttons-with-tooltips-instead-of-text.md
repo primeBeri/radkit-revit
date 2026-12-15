@@ -4,9 +4,10 @@ title: 'Modules window: icon buttons with tooltips instead of text'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:06:56Z'
+updated_date: '2026-12-15T12:20:29Z'
 labels:
-  - should-v1
   - ui
+  - must-v1
 milestone: m-23
 dependencies:
   - TASK-344

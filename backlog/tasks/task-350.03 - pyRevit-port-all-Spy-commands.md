@@ -4,9 +4,10 @@ title: 'pyRevit port: all Spy commands'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:03Z'
+updated_date: '2026-12-15T12:20:31Z'
 labels:
-  - should-v1
   - pyrevit
+  - must-v1
 milestone: m-24
 dependencies: []
 parent_task_id: TASK-350

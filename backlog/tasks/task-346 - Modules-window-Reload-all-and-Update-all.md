@@ -4,9 +4,10 @@ title: 'Modules window: Reload all and Update all'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:06:54Z'
+updated_date: '2026-12-15T12:20:28Z'
 labels:
-  - should-v1
   - ui
+  - must-v1
 milestone: m-23
 dependencies: []
 priority: medium

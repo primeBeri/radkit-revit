@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:57Z'
+updated_date: '2026-12-15T12:20:34Z'
 labels:
-  - should-v1
   - sdk
   - pyrevit
+  - must-v1
 milestone: m-24
 dependencies: []
 priority: medium
@@ -41,3 +42,9 @@ This is new SDK surface: it falls under compatibility.md's freeze, and it has to
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-15: the owner made every v1 action must-v1 and asked for Shift-click in v1.
+<!-- SECTION:NOTES:END -->
