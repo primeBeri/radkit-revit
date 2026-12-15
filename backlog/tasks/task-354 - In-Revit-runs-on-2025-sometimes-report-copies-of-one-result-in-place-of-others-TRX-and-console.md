@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T17:53:44Z'
-updated_date: '2026-12-15T19:47:28Z'
+updated_date: '2026-12-15T19:47:39Z'
 labels:
   - must-v1
 milestone: m-19
@@ -59,7 +59,7 @@ Upstream (owner approved 'File it', 2026-12-15): the 1.12.0 crash is upstream is
 
 Alpha trial (owner pointed at it, 2026-12-15): ricaun.RevitTest.TestAdapter 1.12.1-alpha.1 (console forced to InvariantCulture) passed 6 of 6 real runs: 2026 x1, 2027 x1, 2025 x4, each 'In-Revit report OK: 65 results, 65 distinct tests, every one of 65 expected tests reported'. 1.11.1 garbled 4 of 6 runs on 2025 earlier the same day, so 1.12.x fixes the copied results too (P(4 clean | 67% garble) ~1%). Not pinned: a prerelease stays off master (minor call); TASK-355 (Mop-up, should-v1, ordinal 41070) moves to stable 1.12.1. Confirmed on upstream #90 (issuecomment-7747486007). Review fix in scope: a TRX with no result at all passed when no expected list was given (the #90 'green with 0 tests' shape); it now fails, quoting the TRX's RunInfo warning; a missing -TestAssembly is a sentence. Learning capture: RC-02 expected the counters, now expects the check's line first; history entry in .claude/history/rules/testing.md; no rule line (the runner enforces it).
 
-CI 7/7 on 3a2cf7c-era head (PR #38), the 2026 leg's guard self-test ran all 8 In-Revit report cases, the real-assembly case included.
+CI 7/7 on 2fd73f4 (PR #38), the 2026 leg's guard self-test ran all 8 In-Revit report cases, the real-assembly case included.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
