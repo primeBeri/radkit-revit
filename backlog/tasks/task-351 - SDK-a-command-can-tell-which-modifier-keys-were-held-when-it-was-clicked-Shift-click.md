@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:07:57Z'
-updated_date: '2026-12-15T16:19:46Z'
+updated_date: '2026-12-15T17:15:08Z'
 labels:
   - sdk
   - pyrevit
@@ -79,6 +79,8 @@ Review: the direction check found SaveCommand's [Transaction] misplaced; fixed. 
 - the fake's stale headless claim.
 
 Smoke-window record: RC-83 PASS on 2025.5, 2026.5 and 2027.3.
+
+By hand (owner, 2026, 2026-12-15): a Shift-click of Split Demo's drop-down item reports Shift (pass). During Wall, Revit disables the RAD·kit tab (and most add-ins), so there is no click to read: documented as Revit's rule in command-authoring.md; RC-83 step 5 now covers only the drop-down item. The owner's question about keeping a button active became an Ideas spike.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

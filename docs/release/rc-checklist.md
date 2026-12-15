@@ -494,8 +494,8 @@ Each run of AlphaModule's Hello command shows its alert and logs `HelloCommand r
    `"Control, Shift"`. Then Shift-click it letting go at once. **Expect:** `"Shift"`.
 3. Open More Tools2 and click Tool One, once with Shift, once with Ctrl. **Expect:** `"Shift"`, then `"Control"`.
 4. Shift-click Split Demo's face. **Expect:** `"Shift"`.
-5. *Owner, by hand (the leg can't drive these):* start Wall (WA), Shift-click Hello Alpha; then open Split Demo's
-   drop-down and Shift-click its Hello. **Expect:** `"Shift"` each time (the log, or the Log tab).
+5. *Owner, by hand (the leg can't drive it):* open Split Demo's drop-down and Shift-click its Hello. **Expect:** `"Shift"`
+   (the log, or the Log tab).
 
 ## Per-task smoke-window legs
 

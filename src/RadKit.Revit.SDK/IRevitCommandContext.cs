@@ -71,7 +71,7 @@ public interface IRevitCommandContext
 
     /// <summary>
     /// The modifier keys held when the command started: for a ribbon click, including a pulldown's item or a split
-    /// button's face, the keys held as it was clicked. Use it to give a Shift-click an alternative behaviour, as pyRevit does.
+    /// button's face or drop-down item, the keys held as it was clicked. Use it to give a Shift-click an alternative behaviour, as pyRevit does.
     /// </summary>
     /// <remarks>
     /// RAD·kit reads the keys before it does anything else for the command, including loading it on its first run.
