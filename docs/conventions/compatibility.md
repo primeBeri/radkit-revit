@@ -71,6 +71,8 @@ that name gets CS0108 on its next build (an error under warnings-as-errors): nam
 a default that forwards to it (TASK-186): an implementer built against 0.9 must implement the `long` overload.
 1.0 adds `GetSettings<T>`/`SaveSettings<T>` to `IRadKitServiceProvider` as default members (TASK-086): an
 implementer that does not override them keeps no settings.
+1.0 adds `ModifierKeys` to `IRevitCommandContext` as a default member returning `None` (TASK-351): a test double that
+does not override it reports a plain click.
 
 | Interface | Why an author implements it |
 |---|---|

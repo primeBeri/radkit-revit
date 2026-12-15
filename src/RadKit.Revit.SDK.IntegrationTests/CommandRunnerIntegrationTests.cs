@@ -132,8 +132,6 @@ public class CommandRunnerIntegrationTests
         }
     }
 
-    /// <summary>Changes the model, then saves it: a module command that saves (TASK-322).</summary>
-    [Transaction(TransactionMode.Manual)]
     /// <summary>Writes the modifier keys it sees (TASK-351).</summary>
     private sealed class ModifierKeysProbeCommand : RadKitCommandBase
     {
@@ -144,6 +142,8 @@ public class CommandRunnerIntegrationTests
         }
     }
 
+    /// <summary>Changes the model, then saves it: a module command that saves (TASK-322).</summary>
+    [Transaction(TransactionMode.Manual)]
     private sealed class SaveCommand : RadKitCommandBase
     {
         public bool CatchTheSaveFailure { get; init; }

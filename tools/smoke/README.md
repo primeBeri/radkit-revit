@@ -32,6 +32,8 @@ every step succeeded, is checked on every start. `legs\task-207.ps1` (run it wit
 BetaModule and drives Revit's UI to update it in session after its window was shown. `legs\task-039.ps1` clicks
 About › Copy Diagnostics and reads the report it saves and copies. `legs\task-133.ps1` (RC-81) builds AlphaModule and
 minimises the Output window three times, bringing it back by the ribbon, by output and by a failing command.
+`legs\task-351.ps1` (RC-83) builds AlphaModule and clicks its Hello button with real mouse and keyboard input, holding
+Shift or Ctrl: Revit must stay in the foreground, so leave the machine alone while it runs.
 Every start opens a model, so Revit must be signed in to an Autodesk account; signed out, every leg times out.
 
 | Leg | Arrange | Checks |
@@ -48,6 +50,7 @@ Every start opens a model, so Revit must be signed in to an Autodesk account; si
 | 312-1 | BetaModule built and installed, a copy one patch version up zipped | after its window is shown, its Refresh button clicked (a module Click handler, TASK-325, updating two rows bound to a module view model, TASK-327) and the window closed, Install from file updates it in session: no unload timeout, the new version installed, Beta's folder restored |
 | 039-1 | nothing; the year's installed modules | About names the Revit and .NET versions; Copy Diagnostics says the report is on the clipboard and saved; the saved file has every section and names this Revit's log file; the clipboard holds the same text |
 | 133-1 | AlphaModule built and installed | the Output window's title bar has no Minimise; minimised (as Win+Down does): the ribbon button restores and activates it, Create Demo's output restores it without taking Revit's focus, ThrowTest restores it from the Log tab onto the Output tab; the save prompt is answered "don't save" |
+| 351-1 | AlphaModule built and installed | Hello Alpha clicked plainly, with Shift, Ctrl, Shift+Ctrl and a Shift let go at once, then Tool One in the More Tools2 pulldown with Shift: each run logs the keys it saw (`None`, `Shift`, `Control`, `Shift, Control`, `Shift`, `Shift`) |
 
 To add a leg, add an entry `@{ Id; Title; Run = { param($Paths, $Configuration, $Result) ... } }` to a leg file. It
 uses the module's arrange helpers (`Install-SmokeFixture`, `Publish-SmokeStagedUpdate`) and session helpers

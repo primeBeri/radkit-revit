@@ -486,6 +486,14 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    `Removed 1 file(s) the new Core no longer installs: RadKit.Obsolete117.dll`; that file is gone and off the list, the
    unlisted one stays; the new Core starts and confirms (no `core.apply` left). Then rebuild the dev deploy: it takes the
    bundle's list back with no unexpected removal.
+#### RC-83 · Shift-click
+*Runs:* Claude, each year: `Invoke-RadKitSmoke.ps1 -LegFile tools\smoke\legs\task-351.ps1` (leg 351-1) · *Code:* TASK-351 · *Tasks:* TASK-351 AC#4
+1. With AlphaModule installed, click Hello Alpha plainly, then with Shift, with Ctrl, and with Shift and Ctrl held.
+   **Expect:** the alert shows each time, and the log says `HelloCommand ran with modifier keys None`, then `Shift`,
+   `Control`, `Shift, Control`.
+2. Shift-click it, letting go of Shift at once. **Expect:** the log says `Shift`.
+3. Open More Tools2 and Shift-click Tool One. **Expect:** the log says `Shift`.
+
 ## Per-task smoke-window legs
 
 Every manual or smoke-window leg a task names (06 §3 and §4; decision-018). It runs in the first window after the
@@ -549,5 +557,6 @@ task merges, and again on each candidate through its step. The *Window* column i
 | TASK-203 | AC#5 settings dialog | (add a step when it lands) | post-v1 |
 | TASK-220 | a newer platform copy loads privately with one Warning | RC-22 | 1 |
 | TASK-008 | AC#5 command palette | (add a step when it lands) | post-v1 |
+| TASK-351 | AC#4 Shift-click, Ctrl-click and a pulldown item | RC-83 | rc.1 |
 
 A new task with a manual leg adds its row here, and a step if none covers it, in the same PR (decision-018).
