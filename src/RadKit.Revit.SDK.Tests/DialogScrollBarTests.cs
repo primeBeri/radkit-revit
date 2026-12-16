@@ -21,8 +21,16 @@ namespace RadKit.Revit.SDK.Tests;
 /// </summary>
 public sealed class DialogScrollBarTests
 {
-    private static readonly SolidColorBrush Track = new(Color.FromRgb(0x10, 0x20, 0x30));
-    private static readonly SolidColorBrush Thumb = new(Color.FromRgb(0xC0, 0x40, 0x20));
+    // Frozen: each case may run on its own STA thread, and an unfrozen brush belongs to the one that made it (TASK-371).
+    private static readonly SolidColorBrush Track = Frozen(Color.FromRgb(0x10, 0x20, 0x30));
+    private static readonly SolidColorBrush Thumb = Frozen(Color.FromRgb(0xC0, 0x40, 0x20));
+
+    private static SolidColorBrush Frozen(Color colour)
+    {
+        var brush = new SolidColorBrush(colour);
+        brush.Freeze();
+        return brush;
+    }
 
     public static TheoryData<string> Dialogs => new() { "SelectFromList", "Choose" };
 
