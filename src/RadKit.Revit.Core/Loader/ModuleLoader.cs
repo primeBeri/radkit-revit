@@ -267,6 +267,31 @@ internal sealed class ModuleLoader
     }
 
     /// <summary>
+    /// The backstop release of an instance in Error still held (Disable, Reload Modules, an update, Remove, Retry): a release
+    /// that failed part-way before (TASK-271). One that throws again never escapes the command (TASK-336); its ALC is still
+    /// loaded, so only a restart may load the module again. Returns whether it released without throwing.
+    /// </summary>
+    private bool TryReleaseErrorInstance(ModuleRecordState record, string caller)
+    {
+        try
+        {
+            ReleaseErrorInstance(record);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "{Caller}: {ModuleId}'s earlier load could not be released; it stays loaded until Revit restarts",
+                caller, record.Manifest?.Id);
+            if (HoldsLoadContext(record))
+                record.RestartRequiredReason = UnreleasedLoadReason;
+            return false;
+        }
+    }
+
+    internal const string UnreleasedLoadReason =
+        "Its earlier load could not be released, so it stays loaded until Revit restarts. Restart Revit to load it again.";
+
+    /// <summary>
     /// The module's OnRevitStartup, inside its load marker (TASK-178): a throw puts it in Error; a Revit that stops
     /// inside it leaves the marker for the next start. Returns whether it returned. Out of line, so the module reference
     /// it reads never outlives this frame (loader.md).
@@ -323,7 +348,7 @@ internal sealed class ModuleLoader
         // An instance in Error still held is owed OnUnload before it is replaced (TASK-271). Nothing leaves one held since
         // TASK-329, which releases a failed sync at once; this is the backstop for a release that failed part-way.
         foreach (var record in _modules.Where(m => m.State == ModuleState.Error && HoldsLoadContext(m)).ToList())
-            ReleaseErrorInstance(record);
+            TryReleaseErrorInstance(record, "ReloadAll");
 
         // A panel Revit refused at start-up stays missing for the session, and so does its note (TASK-214).
         var notesByDir = _modules
@@ -448,8 +473,13 @@ internal sealed class ModuleLoader
         }
 
         Log.Information("ReloadModule: retrying {ModuleId} from Error ({Kind})", moduleId, kind);
-        if (kind == ErrorRecoveryKind.ReleaseThenLoad)
-            ReleaseErrorInstance(record);
+        if (kind == ErrorRecoveryKind.ReleaseThenLoad && !TryReleaseErrorInstance(record, "ReloadModule"))
+        {
+            // Never a second load beside an ALC still loaded (TASK-336).
+            warning = $"'{moduleId}' was not reloaded: {UnreleasedLoadReason}";
+            Log.Warning("ReloadModule: {Message}", warning);
+            return null;
+        }
 
         var report = LoadAndRestore(record, revitApplication, "ReloadModule");
         if (record.State == ModuleState.Active)
@@ -842,7 +872,7 @@ internal sealed class ModuleLoader
 
         if (releasable)
         {
-            ReleaseErrorInstance(record);
+            TryReleaseErrorInstance(record, "UpdateInactiveModule");
             if (record.HoldsLoadedCode) // it outlived the short wait
             {
                 (outcome, message) = StagedForRestart(moduleId, state);
@@ -1152,6 +1182,8 @@ internal sealed class ModuleLoader
     /// commands and releases it, OnUnload included, before it is disabled, reloaded (Reload Modules) or updated. A
     /// record holding no instance has its panels hidden and its commands dropped, and its shadow copy deleted once no
     /// ALC of it is alive.
+    /// Call it only through <see cref="ReleaseAfterFailure"/> or <see cref="TryReleaseErrorInstance"/>: it may throw, and
+    /// a throw must never escape a command (TASK-336).
     /// </summary>
     private void ReleaseErrorInstance(ModuleRecordState record)
     {
@@ -1192,7 +1224,7 @@ internal sealed class ModuleLoader
         {
             // Its panels and commands go; an instance still held is owed OnUnload and is released (TASK-271). A failed
             // OnLoad, OnRevitStartup (TASK-293) or ribbon sync (TASK-329) was released where it failed.
-            ReleaseErrorInstance(record);
+            TryReleaseErrorInstance(record, "DisableModule");
         }
 
         // Panels stay hidden (Visible = false from HideModulePanels) but remain in Revit's model.
@@ -1235,7 +1267,7 @@ internal sealed class ModuleLoader
         else if (record.State == ModuleState.Error)
         {
             if (guid is not null)
-                ReleaseErrorInstance(record);
+                TryReleaseErrorInstance(record, "RemoveModule");
             else if (record.HoldsLoadedCode)
                 ReleaseFailedLoadAndCopy(record); // not ReleaseErrorInstance: its GUID's commands are another module's
         }
@@ -1641,9 +1673,13 @@ internal sealed class ModuleLoader
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference ShutDownAndInitiateUnload(ModuleRecordState record)
     {
+        // The record lets go first, so a release that throws below never leaves the instance to be given OnUnload again
+        // (TASK-336). The local dies with this frame.
+        var module = record.Module;
+        record.Module = null;
         try
         {
-            record.Module?.OnUnload();
+            module?.OnUnload();
         }
         catch (Exception ex)
         {
