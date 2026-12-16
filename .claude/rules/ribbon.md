@@ -106,7 +106,8 @@ Exhausted placeholders resolve through `ResolveLeafProxyName`, so the diff can h
 
 - Classify every sync outcome as `Applied`, `ApproximatelyPlaced` (works now, appended at panel end or
   in the slideout — never call it restart-required) or `RestartRequired` (partial composites, new stack
-  children, failed adds or changes, a new panel Revit refuses or that has no `UIApplication`).
+  children, failed adds or changes, a new panel Revit refuses or that has no `UIApplication`, an added slideout).
+  Plan nothing for what is never built (a top-level separator): a report claims a change.
 - Never present from the ribbon layer and never show per-button dialogs. Publish through
   `RibbonSyncNotice.Publish(reports)`: one coalesced, non-modal Output-window block per batch, nothing
   when all outcomes are `Applied`.

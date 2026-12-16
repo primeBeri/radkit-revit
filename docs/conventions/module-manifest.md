@@ -117,7 +117,8 @@ is read as `push`.
 | `stacked` | list of buttons | empty | `stack` | soft-fail-the-element: a `stack` without 2 or 3 children. Hard-fail when `null`. |
 
 `slideout` is a marker: every button after it goes behind the panel's expand arrow. Only one per panel; a second
-warns. `separator` and `slideout` ignore every other key.
+warns. `separator` and `slideout` ignore every other key. A top-level `separator` is accepted but not drawn yet
+(TASK-362); inside a pulldown's `items` it draws a line.
 
 ### Availability
 

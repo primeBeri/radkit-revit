@@ -551,6 +551,12 @@ internal static class RibbonBuilder
                 // Dropdown contents live INSIDE the composite face (not panel items) — reconcile there.
                 SyncDropdownContents(panel, action.OldButton!, action.Button, ctx, icons, report);
                 break;
+
+            case ButtonSyncKind.AfterRestart:
+                Log.Information("SyncModuleButtons: {ButtonType} added to '{PanelName}' takes effect after a restart",
+                    action.Button.Type, panelName);
+                report.Add(action.Tier, panelName, buttonName, action.Reason!);
+                break;
         }
     }
 

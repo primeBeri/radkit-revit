@@ -58,6 +58,10 @@ internal enum ButtonSyncKind
 
     /// <summary>A surviving pulldown or split button: reconcile its dropdown inside the live face.</summary>
     SyncDropdown,
+
+    /// <summary>An added key that only a panel's build makes (a slideout marker): report it for the next start, build
+    /// nothing (TASK-305).</summary>
+    AfterRestart,
 }
 
 /// <param name="Panel">The kept panel the button is in.</param>
