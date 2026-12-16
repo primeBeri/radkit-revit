@@ -80,7 +80,7 @@ Captures (`artifacts\task-350-04\` in the owner's checkout, not committed): `{ye
 - **Theme.** The colours sit on Revit's tab chrome in both UI themes. Check the bar and fill styles against the dark
   theme too.
 
-## Where settings live: the options (AC#1, decision-033, for the owner)
+## Where settings live: the options (AC#1, decision-033, accepted: B)
 
 Tab Colouring has about five settings, listed above. The question is wider than this one command: where do a module's
 and a command's settings live in v1?
@@ -91,7 +91,7 @@ and a command's settings live in v1?
 | **B. The module's settings, through the SDK** | The family keeps one settings object per module (`GetSettings<T>`/`SaveSettings<T>`, shipped, documented in `module-settings.md`), edited by a settings command the module provides. | Storage exists and is tested; one file per module, shared across years; a later central window can edit the same objects. | Each module still builds its own editing window. |
 | **C. A central RAD·kit settings window** | Core hosts one Settings window, and modules contribute pages to it. | One place for users, as pyRevit's Settings window is. | A new SDK contract and a Core window. Today it is post-v1 (m-5), and a contract added before 1.0 is frozen for 1.x. |
 
-**Recommendation** (decision-033, status proposed until the owner settles it): for v1, B's storage with A's surface. The pyRevit module stores Tab Colouring's options with
+**Recommendation** (decision-033; the owner accepted B on 2026-12-16): for v1, B's storage with A's surface. The pyRevit module stores Tab Colouring's options with
 `GetSettings<T>`, and offers a "Tab Colouring Settings…" command beside the toggle. Nothing new enters the SDK before the
 1.x freeze. C stays post-v1 and can later present the same settings objects without moving them.
 
@@ -165,7 +165,7 @@ public sealed class TabColourSpikeModule : IRadKitModule
 
 ## What changed in the backlog
 
-- **decision-033** (proposed): where module and command settings live in v1, with the options above.
+- **decision-033** (accepted, B, 2026-12-16): where module and command settings live in v1, with the options above.
 - **TASK-350.05** (the port): it now depends on this spike, its description names the findings, and it gains four ACs:
   - one colour per document, matched by native identity;
   - the on or off state persisted and said, with no toggle button type;

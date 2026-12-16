@@ -1,8 +1,9 @@
 ---
+updated_date: '2026-12-16T11:21:38Z'
 id: decision-033
 title: Where module and command settings live in v1
 date: '2026-12-16T02:06:13Z'
-status: proposed
+status: accepted
 ---
 ## Context
 
@@ -13,7 +14,9 @@ TASK-350.04: pyRevit's Tab Colouring keeps about five options in pyRevit's centr
 ## Decision
 
 <!-- SECTION:DECISION:BEGIN -->
-Proposed (Claude, for the owner to accept or change): for v1, a module stores its settings with the SDK's GetSettings<T>/SaveSettings<T> (shipped; module-settings.md), and offers a settings command of its own, such as 'Tab Colouring Settings…' beside the toggle. No new SDK contract before the 1.x freeze. A central RAD·kit settings window stays post-v1 (m-5).
+Accepted by the owner (2026-12-16), option B: for v1 a module stores its settings with the SDK's GetSettings<T>/SaveSettings<T> (shipped; module-settings.md), and offers a settings command of its own, such as 'Tab Colouring Settings…' beside the toggle. No new SDK contract before the 1.x freeze.
+
+The owner's reasoning: modules own their settings. pyRevit for RAD·kit is an optional install and must not be forced on users, so RAD·kit's own settings hold only settings for RAD·kit's core functionality, and a module's settings stay with that module. A central RAD·kit settings window stays post-v1 (m-5) and must keep that split.
 <!-- SECTION:DECISION:END -->
 
 ## Consequences

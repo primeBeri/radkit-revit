@@ -4,7 +4,7 @@ title: 'pyRevit port: Tab Colouring'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:07Z'
-updated_date: '2026-12-16T02:07:16Z'
+updated_date: '2026-12-16T11:21:38Z'
 labels:
   - pyrevit
   - must-v1
@@ -20,7 +20,9 @@ ordinal: 41750
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Part of the bundled pyRevit subset: Toggles › Tab Colouring, which colours Revit's document tabs one colour per open document. The spike (TASK-350.04, docs/planning/2026-12-16-tab-colouring-spike.md) proved the mechanism from a module ALC on 2025, 2026 and 2027: find the tabs from the main window's WPF root by type name (no UIFramework or AvalonDock reference), give each a Style based on its own, restore the originals on unload; the ALC is collected. Settings follow decision-033 once the owner settles it.
+Part of the bundled pyRevit subset: Toggles › Tab Colouring, which colours Revit's document tabs one colour per open document. The spike (TASK-350.04, docs/planning/2026-12-16-tab-colouring-spike.md) proved the mechanism from a module ALC on 2025, 2026 and 2027: find the tabs from the main window's WPF root by type name (no UIFramework or AvalonDock reference), give each a Style based on its own, restore the originals on unload; the ALC is collected.
+
+Settings (decision-033, accepted 2026-12-16, option B): the module stores its options with GetSettings<T>/SaveSettings<T> and offers its own 'Tab Colouring Settings…' command beside the toggle. Nothing goes into RAD·kit's own settings.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
