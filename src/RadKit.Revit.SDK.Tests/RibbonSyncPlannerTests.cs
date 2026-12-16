@@ -308,13 +308,18 @@ public class RibbonSyncPlannerTests
     }
 
     [Fact]
-    public void AnAddedTopLevelSeparator_PlansNothing()
+    public void AnAddedTopLevelSeparator_IsBuilt_AtTheEndOfThePanel()
     {
-        // TASK-305: RibbonBuilder never builds a top-level separator, in session or at start-up, so a plan to build one
-        // was reported as 'added at the end' though nothing changed.
+        // TASK-362: a top-level separator is drawn (RibbonPanel.AddSeparator), so one added to a kept panel is built like
+        // any new item: appended at the panel end, with no live item name of its own. (TASK-305 planned nothing while it
+        // was never drawn.)
         var plan = Plan(Built(Panel("P", Push("A"))), Ribbon(Panel("P", Push("A"), Marker(ButtonType.Separator))), "P/A");
 
-        Assert.Empty(plan.Buttons);
+        var build = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.Build, ButtonType.Separator, RibbonSyncTier.ApproximatelyPlaced),
+            (build.Kind, build.Button.Type, build.Tier));
+        Assert.Empty(build.ItemNames);
+        Assert.StartsWith("a separator was added at the end of the panel", build.Reason);
     }
 
     [Fact]

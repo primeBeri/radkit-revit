@@ -107,6 +107,27 @@ internal static class AdWindowsBridge
     }
 
     /// <summary>
+    /// Diagnostic probe (TASK-362): the AW type name of each top-level item of <paramref name="uiPanel"/>'s presentation
+    /// model, in order (<c>RibbonButton</c>, <c>RibbonSeparator</c>, <c>RibbonPanelBreak</c> for the slideout, …), or
+    /// null when the AW panel cannot be reached. A separator has no API item, so <c>GetItems()</c> never shows it.
+    /// </summary>
+    public static IReadOnlyList<string>? ItemKinds(RibbonPanel uiPanel)
+    {
+        var awPanel = GetAwPanel(uiPanel);
+        if (awPanel is null) return null;
+
+        try
+        {
+            return [.. awPanel.Source.Items.Select(i => i.GetType().Name)];
+        }
+        catch (Exception ex)
+        {
+            Log.Debug(ex, "AdWindowsBridge: ItemKinds probe failed for '{Panel}'", uiPanel.Name);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Applies each item's EFFECTIVE highlight badge across a panel's whole AW item tree
     /// (TASK-058), recursing into nested containers (stacked rows, pulldown/split dropdowns).
     /// An item whose live Revit name (proxy-slot full name) matches a key in

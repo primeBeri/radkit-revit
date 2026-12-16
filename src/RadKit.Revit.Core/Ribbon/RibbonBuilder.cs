@@ -1036,8 +1036,9 @@ internal static class RibbonBuilder
                 break;
 
             case ButtonType.Separator:
-                Log.Debug("Skipping top-level Separator in {PanelName} — use separators inside pulldown items only",
-                    ctx.PanelName);
+                // Drawn only once the panel has an item before it (Revit's AddSeparator remark). It has no name, so it
+                // can never be hidden: removing one takes a restart (TASK-362).
+                ribbonPanel.AddSeparator();
                 break;
 
             default:
