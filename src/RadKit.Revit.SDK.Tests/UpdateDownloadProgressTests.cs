@@ -209,18 +209,19 @@ public sealed class UpdateDownloadProgressTests
     [Fact]
     public async Task ASlowGitHubDownloadThatNeverStalls_Completes_StreamedWithItsLength()
     {
-        // 20 reads of 50 KB, one every 100 ms: about 2 s in all, twice the 1 s bound, never 1 s without data (the
-        // slack keeps it steady under full-suite load). It completes only because the bound is per read, not in
-        // total, and only if the GitHub source streams the body: buffered inside the source, the whole transfer would
-        // happen before the first byte reached the loop, and that wait would trip the bound.
+        // 40 reads of 25 KB, one every 100 ms: about 4 s in all, more than the 3 s bound, never 3 s without data. It
+        // completes only because the bound is per read, not in total, and only if the GitHub source streams the body:
+        // buffered inside the source, the whole transfer would happen before the first byte reached the loop, and that
+        // wait would trip the bound. The 2.9 s slack per read is for a full suite on a two-core CI runner, where a
+        // 100 ms delay's continuation waited past a 1 s bound twice (TASK-377).
         const int length = 1_000_000;
         var source = new GitHubReleasesSource("GitHub", "owner/repo", cacheFilePath: null,
-            new StreamHandler(() => new TrickleStream(length, 50_000, TimeSpan.FromMilliseconds(100)), length));
+            new StreamHandler(() => new TrickleStream(length, 25_000, TimeSpan.FromMilliseconds(100)), length));
         var items = new[] { UpdateDownloads.Item(Entry("acme.large", source)) };
         var recorder = new Recorder();
 
         var results = await UpdateDownloads.DownloadAllAsync(items, recorder, TestContext.Current.CancellationToken,
-            TimeSpan.FromSeconds(1));
+            TimeSpan.FromSeconds(3));
 
         Assert.Null(results[0].Error);
         Assert.Equal(Pattern(length), results[0].Content!.ToArray());
