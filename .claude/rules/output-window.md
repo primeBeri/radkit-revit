@@ -22,6 +22,9 @@ DataGrid/ComboBox templates in `wpf-templates.md`. Story behind these rules: `.c
   own write only and leaves later ones behind input (TASK-294; `OutputStateDispatchTests`).
 - Keep a posted drain bounded (`MaxDrainBatch`, `DrainBudget`) and its re-post behind input, and keep `_drainPosted` set
   until the batch ends: a drain per write at normal priority starves Revit's input (TASK-213).
+- Queue every write that can change which block the next write lands in (begin, end, a clear) through
+  `InvokeChangingTheOpenBlock`: a worker's write to a full command block is counted at enqueue, sound only while no
+  such change is queued (TASK-338).
 - Carry element-link ids as raw `long`; resolve to Revit only on click
   (`RevitElementSelection.SelectAndShow`), so no Revit object is captured or retained by history.
 

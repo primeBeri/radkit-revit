@@ -25,6 +25,37 @@ public class OutputHistoryTests
         history.EndCommand("completed successfully", start.AddSeconds(1));
     }
 
+    // ---- TASK-338: the block a worker's write may be counted against -----------------------------
+
+    [Fact]
+    public void DroppingCommandBlock_IsTheOpenCommandBlock_OnlyOnceItHasDropped_AndNoStartIsArmed()
+    {
+        var history = new OutputHistory(entryCap: 2);
+        history.BeginCommand("mod", "Cmd", "Cmd", T0);
+        history.AppendEntry(new OutputEntry("mod", "Cmd", "a", OutputEntryKind.Line));
+        history.AppendEntry(new OutputEntry("mod", "Cmd", "b", OutputEntryKind.Line));
+        Assert.Null(history.DroppingCommandBlock); // full, but nothing dropped yet: the first drop goes through Add
+
+        history.AppendEntry(new OutputEntry("mod", "Cmd", "c", OutputEntryKind.Line));
+        var full = Assert.Single(history.Blocks);
+        Assert.Same(full, history.DroppingCommandBlock);
+
+        // A command begun while that block is open changes where the next write lands, though Current stays.
+        history.BeginCommand("mod", "Next", "Next", T0);
+        Assert.Same(full, history.Current);
+        Assert.Null(history.DroppingCommandBlock);
+    }
+
+    [Fact]
+    public void DroppingCommandBlock_IsNeverAnAdHocBlock_WhichRollsOverInstead()
+    {
+        var history = new OutputHistory(entryCap: 1);
+        history.AppendEntry(new OutputEntry("mod", "", "a", OutputEntryKind.Line));
+        history.AppendEntry(new OutputEntry("mod", "", "b", OutputEntryKind.Line));
+
+        Assert.Null(history.DroppingCommandBlock);
+    }
+
     // ---- AC #1: block carries name/start/outcome/elapsed/ordered entries -------------------------
 
     [Fact]

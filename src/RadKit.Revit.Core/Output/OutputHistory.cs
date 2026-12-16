@@ -66,6 +66,13 @@ internal sealed class OutputHistory
     /// <summary>The clamped per-command entry soft cap.</summary>
     public int EntryCap { get; }
 
+    /// <summary>
+    /// The open command block when it has dropped an entry and no begun command waits to open its own, so the next
+    /// write lands in it and is dropped; else null (TASK-338). An ad hoc block rolls over instead of dropping.
+    /// </summary>
+    internal OutputCommandBlock? DroppingCommandBlock =>
+        !_pending.IsStartPending && Current is { IsAdHoc: false, TruncatedCount: > 0 } block ? block : null;
+
     /// <summary>The retained command blocks, oldest first, including the open <see cref="Current"/> block.</summary>
     public IReadOnlyList<OutputCommandBlock> Blocks => _blocks;
 
