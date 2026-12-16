@@ -93,6 +93,9 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
    `Window`) is updated in session by Install from file. **Expect:** the `312-1` row and the `year` row `PASS` on each year.
 5. Run it with `-LegFile tools/smoke/legs/task-039.ps1`: About › Copy Diagnostics saves and copies the support report.
    **Expect:** the `039-1` row and the `year` row `PASS` on each year.
+6. Run it with `-LegFile tools/smoke/legs/task-346.ps1`: Module Management's Update all says when nothing is offered,
+   opens Update Modules with the offer ticked, and Reload all reloads every module with the window open.
+   **Expect:** the `346-1` row and the `year` row `PASS` on each year.
 
 #### RC-04 · Bug bar (V1-31)
 *Runs:* Claude · *Code:* landed (TASK-149) · *Tasks:* TASK-149 AC#4
@@ -549,6 +552,7 @@ task merges, and again on each candidate through its step. The *Window* column i
 | TASK-325 | the same with module event handlers run in that window (Refresh clicked), leg 312-1 | RC-03 | 1 |
 | TASK-327 | the same with rows bound to a module view model that implements `INotifyPropertyChanged`, leg 312-1 | RC-03 | 1 |
 | TASK-039 | About shows the versions; Copy Diagnostics saves and copies the report, leg 039-1 | RC-03 | 1 |
+| TASK-346 | AC#4 Module Management's Update all and Reload all, leg 346-1 | RC-03 | 1 |
 | TASK-105 | AC#6 Error, fix and rebuild, prompt, Active; the theme switch after it | RC-51 | 1 |
 | TASK-214 | AC#2 a refused panel's note on the Active row | RC-21 | 1 |
 | TASK-216 | AC#2-3 Core's panel on Add-Ins when the 20 tabs are taken | RC-21 step 6 | 1 |

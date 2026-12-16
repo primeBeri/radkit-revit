@@ -88,8 +88,8 @@ internal sealed class ModuleManagementDialog : Window
         // DockPanel — sort bar at top, scroll area fills remainder
         var dock = new DockPanel();
 
-        // Sort bar
-        var sortBar = new StackPanel
+        // Sort bar: wraps, so its buttons stay reachable at the window's minimum width
+        var sortBar = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
         };
@@ -135,10 +135,29 @@ internal sealed class ModuleManagementDialog : Window
         };
         availableBtn.Click += (_, _) => InstallAvailable();
 
+        // Reload all and Update all (TASK-346): the ribbon's Reload Modules and Update Modules, where modules are managed.
+        var reloadAllBtn = new Button
+        {
+            Content = "Reload all",
+            ToolTip = "Unload every module, rescan the modules folder and load them again. Save your model first.",
+            Margin = new Thickness(16, 0, 8, 8),
+        };
+        reloadAllBtn.Click += (_, _) => ReloadAll();
+
+        var updateAllBtn = new Button
+        {
+            Content = "Update all…",
+            ToolTip = "Open Update Modules with every available update ticked",
+            Margin = new Thickness(0, 0, 8, 8),
+        };
+        updateAllBtn.Click += (_, _) => OpenUpdates(onlyModule: null);
+
         sortBar.Children.Add(sortByNameBtn);
         sortBar.Children.Add(sortByStateBtn);
         sortBar.Children.Add(installBtn);
         sortBar.Children.Add(availableBtn);
+        sortBar.Children.Add(reloadAllBtn);
+        sortBar.Children.Add(updateAllBtn);
         dock.Children.Add(sortBar);
 
         // Scroll area
@@ -381,7 +400,7 @@ internal sealed class ModuleManagementDialog : Window
                 Margin = new Thickness(2, 0, 2, 0),
             };
             DialogChrome.SetAppearance(updateBtn, Wpf.Ui.Controls.ControlAppearance.Success); // never Primary: unreadable in Revit (wpf.md)
-            updateBtn.Click += (_, _) => UpdateOne(model.Guid);
+            updateBtn.Click += (_, _) => OpenUpdates(model.Guid);
             panel.Children.Add(updateBtn);
         }
 
@@ -560,8 +579,12 @@ internal sealed class ModuleManagementDialog : Window
             TaskDialog.Show(ModuleRemovalText.Title, $"{model.Title} was not removed: {result.Message}");
     }
 
-    /// <summary>Opens the Updates window with only <paramref name="moduleGuid"/> checked (TASK-168 AC#9).</summary>
-    private void UpdateOne(Guid moduleGuid)
+    /// <summary>
+    /// Opens the Updates window: with only <paramref name="onlyModule"/> checked, a row's Update (TASK-168 AC#9), or with
+    /// every available update checked, Update all (TASK-346), as the ribbon's Update Modules opens it. The flow says when
+    /// there is nothing to update or updates are turned off, and opens nothing then.
+    /// </summary>
+    private void OpenUpdates(Guid? onlyModule)
     {
         if (_operationInProgress)
             return;
@@ -569,14 +592,43 @@ internal sealed class ModuleManagementDialog : Window
         _operationInProgress = true;
         try
         {
-            Commands.UpdateModulesFlow.Run(App.Current!, _uiApp, onlyModule: moduleGuid);
+            Commands.UpdateModulesFlow.Run(App.Current!, _uiApp, onlyModule);
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "ModuleManagementDialog: Update failed for module {Guid}", moduleGuid);
+            Log.Error(ex, "ModuleManagementDialog: Update failed for {Modules}", onlyModule?.ToString() ?? "every module");
         }
         finally
         {
+            _operationInProgress = false;
+            ReloadModules();
+        }
+    }
+
+    /// <summary>
+    /// Reload all (TASK-346): the ribbon's Reload Modules, which asks the user to save first. Holds
+    /// <see cref="App.IsOperationInProgress"/> while it runs, as <see cref="RunOperation"/> does, then rebuilds every row:
+    /// any module may have changed state, and the reload replaces them all.
+    /// </summary>
+    private void ReloadAll()
+    {
+        if (_operationInProgress || App.Current is not { } app)
+            return;
+
+        _operationInProgress = true;
+        app.IsOperationInProgress = true;
+        try
+        {
+            Commands.ReloadAllFlow.Run(app, _uiApp);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "ModuleManagementDialog: Reload all failed");
+            TaskDialog.Show(Commands.ReloadAllFlow.Title, $"Reload all stopped: {ex.Message}");
+        }
+        finally
+        {
+            app.IsOperationInProgress = false;
             _operationInProgress = false;
             ReloadModules();
         }
