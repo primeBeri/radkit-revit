@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using RadKit.Revit.Core.Versioning;
 using Serilog;
 
 namespace RadKit.Revit.Core.Updates;
@@ -384,6 +385,14 @@ internal sealed class GitHubReleasesSource : IModuleSource
                 ? body.GetString()
                 : null;
 
+            // The years marker beside a bundle in its own release (TASK-321): its name carries the years, so the check
+            // leaves out a bundle without the running year with no download.
+            var markers = new List<(SemVersion Version, IReadOnlyCollection<int> Years)>();
+            foreach (var asset in assets.EnumerateArray())
+                if (asset.TryGetProperty("name", out var markerName) && markerName.GetString() is { } marker &&
+                    CoreBundleAssetName.TryParseYearsMarker(marker, out var markerVersion, out var markerYears))
+                    markers.Add((markerVersion!, markerYears!));
+
             foreach (var asset in assets.EnumerateArray())
             {
                 var assetName = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
@@ -399,6 +408,7 @@ internal sealed class GitHubReleasesSource : IModuleSource
                     AssetRef = downloadUrl,
                     SourceName = Name,
                     Notes = string.IsNullOrWhiteSpace(notes) ? null : notes,
+                    RevitYears = markers.FirstOrDefault(m => m.Version.CompareTo(version!) == 0).Years,
                 });
             }
         }

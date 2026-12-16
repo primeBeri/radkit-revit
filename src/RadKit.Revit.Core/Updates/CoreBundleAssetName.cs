@@ -24,7 +24,8 @@ internal sealed record CoreBundleEntry
 
     /// <summary>
     /// The Revit years whose <c>Contents/{year}/</c> payload the bundle carries, read from the zip where the source can
-    /// without downloading it (a <c>path</c> source); null when not known (GitHub, or a zip that cannot be read). The
+    /// without downloading it (a <c>path</c> source), or from the years marker beside it in its GitHub release (TASK-321);
+    /// null when not known (a release with no marker, or a zip that cannot be read). The
     /// check leaves out a bundle known not to carry the running year (TASK-245); one of unknown years is offered, and a
     /// staging refusal for a missing payload is remembered (<see cref="CoreUpdateHistory.RecordUnsupported"/>).
     /// </summary>
@@ -93,6 +94,43 @@ internal static class CoreBundleAssetName
 
     private const string Prefix = "RADkit.bundle-";
     private const string ZipExtension = ".zip";
+    private const string YearsToken = "-revit";
+    private const string YearsExtension = ".years";
+
+    /// <summary>
+    /// The name of the years marker published beside a bundle (TASK-321): <c>RADkit.bundle-{version}-revit{y1}-{y2}….years</c>,
+    /// years ascending. The years are in the name, so a GitHub check reads them from the release listing it already
+    /// fetched, with no request. Older Cores pass over it: it is no <c>.zip</c>.
+    /// </summary>
+    public static string YearsMarkerName(SemVersion version, IEnumerable<int> years)
+        => $"{Prefix}{version}{YearsToken}{string.Join('-', years.Order())}{YearsExtension}";
+
+    /// <summary>Parses a <see cref="YearsMarkerName"/>; false for any other name, or one with no year or a year that is
+    /// not four digits.</summary>
+    public static bool TryParseYearsMarker(string assetName, out SemVersion? version, out IReadOnlyCollection<int>? years)
+    {
+        (version, years) = (null, null);
+        if (string.IsNullOrWhiteSpace(assetName))
+            return false;
+        var name = Path.GetFileName(assetName.Trim());
+        if (!name.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) ||
+            !name.EndsWith(YearsExtension, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var body = name[Prefix.Length..^YearsExtension.Length];
+        var token = body.LastIndexOf(YearsToken, StringComparison.OrdinalIgnoreCase);
+        if (token <= 0 || !SemVersion.TryParse(body[..token], out var parsed))
+            return false;
+        var parsedYears = new SortedSet<int>();
+        foreach (var part in body[(token + YearsToken.Length)..].Split('-'))
+        {
+            if (part.Length != 4 || !part.All(char.IsAsciiDigit))
+                return false;
+            parsedYears.Add(int.Parse(part, CultureInfo.InvariantCulture));
+        }
+        (version, years) = (parsed, parsedYears.ToArray());
+        return true;
+    }
 
     public static bool TryParse(string assetName, out SemVersion? version)
     {

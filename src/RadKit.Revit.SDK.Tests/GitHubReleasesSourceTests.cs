@@ -193,6 +193,53 @@ public sealed class GitHubReleasesSourceTests : IDisposable
       }
     """;
 
+    // ---------------------------------------------------------------- TASK-321
+
+    private static string BundleRelease(string version, params string[] markers) => $$"""
+      {
+        "tag_name": "v{{version}}", "draft": false, "prerelease": false, "body": "",
+        "assets": [
+          { "name": "RADkit.bundle-{{version}}.zip", "browser_download_url": "https://example.test/dl/core-{{version}}.zip" }{{string.Concat(markers.Select(m =>
+              $$""", { "name": "{{m}}", "browser_download_url": "https://example.test/dl/{{m}}" }"""))}}
+        ]
+      }
+    """;
+
+    [Fact]
+    public async Task ListCoreBundles_AYearsMarkerInItsRelease_GivesTheBundlesYears()
+    {
+        _handler.Respond = _ => JsonResponse($"[{BundleRelease("1.3.0", "RADkit.bundle-1.3.0-revit2026-2027.years")}]");
+
+        var bundle = Assert.Single(await CreateSource().ListCoreBundlesAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal([2026, 2027], bundle.RevitYears);
+    }
+
+    [Fact]
+    public async Task ListCoreBundles_NoMarker_OrAnotherVersionsMarker_LeavesTheYearsUnknown()
+    {
+        _handler.Respond = _ => JsonResponse(
+            $"[{BundleRelease("1.3.0", "RADkit.bundle-1.2.0-revit2026.years")},{BundleRelease("1.2.0")}]");
+
+        var bundles = await CreateSource().ListCoreBundlesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, bundles.Count);
+        Assert.All(bundles, b => Assert.Null(b.RevitYears)); // a marker counts only beside its own bundle
+    }
+
+    [Fact]
+    public async Task Check_ABundleWhoseMarkerLacksTheRunningYear_IsNotOffered()
+    {
+        // Without the marker a 2025 user downloaded it to find out, and saw one Failed Core row (TASK-245).
+        _handler.Respond = _ => JsonResponse($"[{BundleRelease("1.3.0", "RADkit.bundle-1.3.0-revit2026-2027.years")}]");
+
+        var check = await UpdateCatalogue.CheckAsync([CreateSource()], runningRevitYear: 2025, installedCoreVersion: null,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Empty(check.CoreBundles);
+        Assert.Single(_handler.Requests);
+    }
+
     private static HttpResponseMessage WithNextPage(HttpResponseMessage response, int page)
     {
         response.Headers.TryAddWithoutValidation("Link",
