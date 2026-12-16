@@ -171,5 +171,5 @@ it at each update check). The rule is frozen for 1.x: [`compatibility.md`](compa
 ## Related references
 
 - Manifest reference (every field and how it fails): [module-manifest.md](module-manifest.md)
-- Design spec (Module Identity section): [`docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md`](../superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md)
+- Design spec (Module Identity section): [`docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md`](https://github.com/primeBeri/radkit-revit/blob/master/docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md)
 - First family implementation: TASK-4 — PyRevit Tools repo setup

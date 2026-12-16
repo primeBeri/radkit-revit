@@ -59,7 +59,7 @@ the `.deps.json`. Packing fails, with these diagnostics, rather than ship a brok
 | `RADKIT011` | A file in the zip holds this machine's path (project folder, `obj`, user profile). Pack from a git repository. For a file from a NuGet package it is a warning naming the package. |
 
 `RADKIT000` to `RADKIT004` are build-time checks of the Revit and SDK references, listed in
-[module-csproj.md](module-csproj.md#what-radkitmoduletrueradkitmodule-gives-you).
+[module-csproj.md](module-csproj.md#what-radkitmodule-set-to-true-gives-you).
 
 ## Private dependencies
 

@@ -4,7 +4,7 @@ title: 'Core ribbon redesign: Output Log, Modules split, About, Links'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:16Z'
-updated_date: '2026-12-15T20:08:44Z'
+updated_date: '2026-12-16T01:23:29Z'
 labels:
   - ribbon
   - icons
@@ -64,4 +64,6 @@ It replaces today's Reload Modules, Update Modules and Open Folders buttons, and
 
 <!-- SECTION:NOTES:BEGIN -->
 Found at TASK-344 (2026-12-15): Core's about_32.png and reload_32.png are 1x1 px images, so About and Reload show no icon; folder_16.png and modules_16.png are hand-made (not the Icon Helper). TASK-344 regenerated only the Icon Helper's glyphs; this redesign should give these buttons real icons.
+
+From TASK-348 (2026-12-16): the Links menu's two documentation items point at https://primeberi.github.io/radkit-revit/help/ (RAD·kit Help Documentation) and https://primeberi.github.io/radkit-revit/developer/ (RAD·kit Developer Documentation). Both are section index pages (docs/help/index.md, docs/developer/index.md), so the URLs stay put when pages are added.
 <!-- SECTION:NOTES:END -->

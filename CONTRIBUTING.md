@@ -76,6 +76,14 @@ dotnet format RadKit.Revit.sln --verify-no-changes
 Run `dotnet format RadKit.Revit.sln` before pushing to auto-fix. Note that
 `TreatWarningsAsErrors` is on solution-wide.
 
+## Documentation site
+
+`docs/` is published to GitHub Pages by `.github/workflows/docs.yml`; `mkdocs.yml` lists the pages and leaves out the
+internal ones (the audit, plans, decisions, the release checklist, the roadmap). Every PR builds it strictly: a link to
+a page or an anchor that does not exist fails the check. Link to a file outside the published pages with its GitHub
+URL (`https://github.com/primeBeri/radkit-revit/blob/master/...`), not a relative path. Preview it with
+`pwsh tools/docs/Build-Docs.ps1 -Serve` (Python 3.10 or later), or build it once as CI does without `-Serve`.
+
 ## Pull requests
 
 1. Fork/branch from `master`.

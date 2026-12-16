@@ -1,11 +1,11 @@
 # Core configuration — `config.huml`
 
 **Path:** `%APPDATA%\RadKit\Revit\config.huml`
-**POCO:** [`src/RadKit.Revit.Core/Config/CoreConfig.cs`](../../src/RadKit.Revit.Core/Config/CoreConfig.cs)
-**Loader:** [`src/RadKit.Revit.Core/Config/ConfigLoader.cs`](../../src/RadKit.Revit.Core/Config/ConfigLoader.cs)
+**POCO:** [`src/RadKit.Revit.Core/Config/CoreConfig.cs`](https://github.com/primeBeri/radkit-revit/blob/master/src/RadKit.Revit.Core/Config/CoreConfig.cs)
+**Loader:** [`src/RadKit.Revit.Core/Config/ConfigLoader.cs`](https://github.com/primeBeri/radkit-revit/blob/master/src/RadKit.Revit.Core/Config/ConfigLoader.cs)
 
 The file is auto-generated with defaults on first run. Keys are kebab-case (HUML convention —
-see [`.claude/rules/huml.md`](../../.claude/rules/huml.md) for HUML syntax).
+see [`.claude/rules/huml.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/huml.md) for HUML syntax).
 
 ## Schema
 
@@ -13,7 +13,7 @@ see [`.claude/rules/huml.md`](../../.claude/rules/huml.md) for HUML syntax).
 |-----|------|---------|---------|
 | `modules-directory` | string (path) | `%APPDATA%\RadKit\Revit\{year}\Modules` | Directory scanned for modules at startup. Environment variables and the `{year}` token are expanded after parse, then the path is made canonical: a full path with backslashes, no `.`, `..` or doubled separator, no trailing separator (TASK-235). Created automatically if missing. |
 | `check-for-updates` | bool | `true` | Checks the configured `sources` for module/core updates at startup (async, fail-silent, never blocks Revit). Governs only the automatic check. A user may turn it off; only the [machine config](#machine-config)'s `updates:` can turn it off for everyone. |
-| `sources` | list | `[]` | Update sources (RV1-F). Each entry: `type: "github-repo"` with `repo: "owner/name"`, or `type: "path"` with `location:` (a fully qualified local or UNC dir; env vars expanded, **no** `{year}` token — the per-year filter is the asset name). Optional `name:` label. Invalid entries are skipped with a warning. **Every source listed is trusted** to install modules and replace Core ([trust model](../trust-model.md)). Design: [docs/decisions/2026-07-05-update-sources-model.md](../decisions/2026-07-05-update-sources-model.md). |
+| `sources` | list | `[]` | Update sources (RV1-F). Each entry: `type: "github-repo"` with `repo: "owner/name"`, or `type: "path"` with `location:` (a fully qualified local or UNC dir; env vars expanded, **no** `{year}` token — the per-year filter is the asset name). Optional `name:` label. Invalid entries are skipped with a warning. **Every source listed is trusted** to install modules and replace Core ([trust model](../trust-model.md)). Design: [docs/decisions/2026-07-05-update-sources-model.md](https://github.com/primeBeri/radkit-revit/blob/master/docs/decisions/2026-07-05-update-sources-model.md). |
 | `developer-mode` | bool | `false` | Enables the dev-mode file watcher (DLL hot-reload prompts, silent icon refresh). A rebuilt module in Error prompts too, and accepting retries it (TASK-105). Zero overhead when off. |
 | `log-buffer-size` | int | `10000` | Maximum log entries buffered in memory for the Output window's Log pane. |
 | `log-to-file` | bool | `true` | Writes structured Serilog output to a rolling file sink. |
@@ -84,7 +84,7 @@ Validation lives in `CoreConfig.Validate()` (pure report) / `CoreConfig.ApplyFal
 ## Machine config
 
 **Path:** `%PROGRAMDATA%\RadKit\Revit\config.huml` (TASK-175, decision-007)
-**POCO:** [`src/RadKit.Revit.Core/Config/MachineConfig.cs`](../../src/RadKit.Revit.Core/Config/MachineConfig.cs)
+**POCO:** [`src/RadKit.Revit.Core/Config/MachineConfig.cs`](https://github.com/primeBeri/radkit-revit/blob/master/src/RadKit.Revit.Core/Config/MachineConfig.cs)
 
 An administrator sets update sources and an update policy for every user of a computer in this file. RAD·kit reads it
 at each Revit start and never writes it. One file serves every Revit year. It has three keys; any other key is skipped.

@@ -1,0 +1,22 @@
+/* RAD·kit's brand on the documentation site (TASK-348); the colours and marks are docs/assets/README.md's. */
+
+/* Light: links and accents in amber, 4.5:1 or more on white. Signal Yellow is never text on a light background. */
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color: #7A5800;
+  --md-typeset-a-color: #7A5800;
+}
+
+/* Dark: Signal Yellow links, and the dark mark (light lines, yellow pads) in place of the ink one in the header.
+   The swap is a background, not content: url() on the img, which not every browser applies to an element. */
+[data-md-color-scheme="slate"] {
+  --md-accent-fg-color: #FFC933;
+  --md-typeset-a-color: #FFC933;
+}
+
+[data-md-color-scheme="slate"] .md-header__button.md-logo img {
+  visibility: hidden;
+}
+
+[data-md-color-scheme="slate"] .md-header__button.md-logo {
+  background: url("../assets/radkit-mark-dark.svg") center / 1.2rem no-repeat;
+}

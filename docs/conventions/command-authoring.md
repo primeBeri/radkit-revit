@@ -4,9 +4,9 @@ This guide is for **module authors** writing RAD·kit commands. It explains how 
 command so its logic can be unit-tested headless (no running Revit), using the thin
 `IRevitCommandContext` the framework injects.
 
-> Maintainer-facing design rationale lives in [`.claude/rules/commands.md`](../../.claude/rules/commands.md).
+> Maintainer-facing design rationale lives in [`.claude/rules/commands.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/commands.md).
 > Module identity/naming lives in [`module-naming.md`](module-naming.md). UI/threading rules live in
-> [`.claude/rules/wpf.md`](../../.claude/rules/wpf.md).
+> [`.claude/rules/wpf.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/wpf.md).
 
 ## The two layers
 
@@ -190,12 +190,12 @@ the return value. Worked example: `src/RadKit.Revit.SDK.Tests/Examples/`.
 **integration-tier only**: it constructs headless, but every member that names a Revit type (`ActiveDocument`,
 `SelectedIds`, `RunTransaction`, the `Set*` helpers) runs only inside Revit. Keep `IRevitCommandContext` out of
 your headless-tested core; pass primitives instead. The full headless-testing constraints are in
-[`.claude/rules/testing.md`](../../.claude/rules/testing.md).
+[`.claude/rules/testing.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/testing.md).
 
 To test the imperative shell itself, run the command inside Revit with `RevitCommandRunner.Run`: it
 initialises the command with these fakes, as the proxy would, and returns its result, message, output and
 log. See [`integration-testing.md`](integration-testing.md) › *In-Revit tests in a module repository*. Worked
 examples: the module template's `HelloCommandTests` (`dotnet new radkit-family`), and RAD·kit's own
-[`CommandRunnerIntegrationTests`](../../src/RadKit.Revit.SDK.IntegrationTests/CommandRunnerIntegrationTests.cs),
+[`CommandRunnerIntegrationTests`](https://github.com/primeBeri/radkit-revit/blob/master/src/RadKit.Revit.SDK.IntegrationTests/CommandRunnerIntegrationTests.cs),
 which link an element through `Output` and drive a command through the context's `SetSelectedIds` and
 `SetTransactionResult`.
