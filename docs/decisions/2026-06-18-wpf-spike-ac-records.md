@@ -65,7 +65,11 @@ its chrome — so the lookup resolves to OS light-mode white rather than the Rad
 This was **not** caused by the DataGrid or by any per-element ControlsDictionary merge: the
 sibling-scope merge (grid alongside combos under the same `DockPanel`) is safe. The regression only
 reproduced when a ControlsDictionary was merged at an **ancestor** scope of the plain
-`ComboBox`/`TextBox` — the constraint that still governs Pattern A vs Pattern B scope choice today.
+`ComboBox`/`TextBox` — the constraint that governed Pattern A vs Pattern B scope choice.
+
+*Update, 2026-12-16 (TASK-299):* the cause was WPF-UI's `DefaultIconFontSize` missing at app scope, not the templates'
+`StaticResource` lookups. Seeded (TASK-298), a window-scope merge over plain `ComboBox`/`TextBox`/`DataGrid` lays out in
+Revit 2025, 2026 and 2027, so Pattern B is now a look choice.
 
 Fixed by `ApplyComboBoxTheme`, which replaces the Aero2 template with a code-only template bound
 entirely to `Rad*Brush` keys, eliminating the `SystemColors` dependency.

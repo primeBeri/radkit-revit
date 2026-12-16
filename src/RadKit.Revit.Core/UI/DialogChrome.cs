@@ -256,7 +256,7 @@ internal static class DialogChrome
 
     // -----------------------------------------------------------------------
     // Dark-mode-safe ScrollBar (TASK-277). Aero2's scrollbar paints from SystemColors, so it stays light in Revit's dark
-    // theme. A Pattern B window can't take WPF-UI's at window scope (wpf.md), so its scrollbars get this implicit style.
+    // theme. A Pattern B window doesn't take WPF-UI's at window scope (wpf.md), so its scrollbars get this implicit style.
     // It is parsed from XAML because a Track's Thumb and RepeatButtons are property values, which a
     // FrameworkElementFactory cannot express; it names no type outside PresentationFramework and resolves every brush
     // with DynamicResource, so it follows a theme switch.

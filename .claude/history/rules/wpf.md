@@ -246,9 +246,20 @@ inside layout. A short window never scrolled, which is why six modules never sho
 Fix: seed that one key (16.0, WPF-UI's own value, pinned by a test) at app scope, only when absent. It carries no
 style, so Revit's own controls are untouched. Headless test: with the theme merged at app scope and the key removed, a
 scrolling window throws; seeded, it lays out. In-Revit test seen failing without the seeding, passing with it.
-Rejected: replacing the ScrollBar style per window (other icon-bearing templates would still crash). Not yet decided:
-whether Pattern B's "plain ComboBox/TextBox under the dictionary crashes" had the same cause (both laid out once seeded,
-in the diagnostic Revit); a draft tracks it.
+Rejected: replacing the ScrollBar style per window (other icon-bearing templates would still crash). Whether Pattern
+B's crash had the same cause was left open; TASK-299 settled it (next entry).
+
+## Pattern B's crash was the missing icon size (TASK-299)
+
+Pattern B's rule said a plain ComboBox, TextBox or DataGrid under a window-scope ControlsDictionary crashes Revit on
+first measure (`XamlParseException`, `0xe0434352`), and blamed `StaticResource` lookups in WPF-UI's templates. TASK-299
+tested it in Revit: a window with the dictionary at window scope and those three controls, laid out on a tab switch and
+a drop-down. With the key removed and the dictionary merged by hand (no seeding), Revit 2026 threw at the ComboBox and
+TextBox tab: `XamlParseException` from `SymbolIcon`'s constructor, inner `ArgumentException: '' is not a valid value for
+property 'FontSize'`, TASK-298's signature. With the window's own set-up seeding it (`ApplyWpfUiControls`), the same
+window laid out on 2025.5, 2026.5 and 2027.3. The rule now says Pattern B is a look choice: WPF-UI would restyle the
+plain controls. Moving the Pattern B windows to Pattern A is left to the owner (an Ideas draft). Untested, so unchanged:
+`Wpf.Ui.Controls.DataGrid`'s own templates (`wpf-templates.md`).
 
 ## A module's own WPF class pins its ALC for the session (TASK-312)
 
