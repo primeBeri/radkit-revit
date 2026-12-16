@@ -22,8 +22,9 @@ Background: `.claude/history/rules/wpf.md` and
   `_coreCache` (embedded, never evicted). Only `_moduleCache` is ever cleared.
 - Check the cache **before** any `File.Exists`/`GetManifestResourceStream` — a hit must be zero-I/O.
 - Cache only successful loads, never misses — a miss must keep returning the unchanged fallback (the RAD·kit mark)
-  and pick up an icon file added later in the session. The once-per-file missing-file warning set
-  (`_warnedMissing`) is keyed like `_moduleCache`, and `ClearModuleCache` clears both by the same prefix.
+  and pick up an icon file added or fixed later in the session. The once-per-file warning set for missing files and
+  files that are not a PNG (`_warnedFiles`) is keyed like `_moduleCache`, and `ClearModuleCache` clears both by the
+  same prefix.
 - Every cached `BitmapImage` must be frozen (`LoadFromStream` freezes) — instances are shared across
   buttons and threads.
 - Evict through `ThemeManager.ClearModule` (which calls `IconResolver.ClearModuleCache`); don't add
