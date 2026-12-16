@@ -46,7 +46,7 @@ Every start opens a model, so Revit must be signed in to an Autodesk account; si
 | 162-2 | Happy 1.0.3 installed, the Throwing fixture staged as Happy 1.0.4 | rolled back before the ribbon, which is built once; 1.0.3 loads |
 | 162-3 | Happy 1.0.0 installed, 1.0.3 staged | applied, 1.0.3 installed, nothing quarantined or left |
 | 162-4 | Happy 1.0.3 installed, 1.0.4 staged with `fail-fast-on-startup` | start 1 dies, keeping its journal and backup; start 2 restores 1.0.3 |
-| 162-5 | Happy 1.0.3 with a panel installed, 1.0.4 without it staged, with `throw-on-startup` | start 1 says the panel waits for a restart, and the panel is absent; start 2 shows it |
+| 162-5 | Happy 1.0.3 with a panel installed, 1.0.4 without it staged, with `throw-on-startup` | start 1 builds the panel and asks for no restart (TASK-310); start 2 shows it too |
 | 207-1 | the Throwing fixture installed (OnLoad throws) | its failure logged once; its ALC released or, pinned, kept tracked; notes the start-up time the release took |
 | 110-A | the built bundle copied to `ApplicationPlugins`, the dev `RadKit.addin` held aside | Core runs from `RADkit.bundle\Contents\{year}`; the year's Modules scanned; the Core panel; add-in back, bundle gone |
 | 110-B | `config.huml` held aside; another installed year started beside it | the config rewritten with `{year}`; each year scans its own Modules into its own log; the user's config as before |

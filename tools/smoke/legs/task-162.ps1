@@ -117,17 +117,19 @@ ribbon::
     }
     @{
         Id    = '162-5'
-        Title = 'The restored version has a panel the failed one lacked: it waits for a restart, then appears'
+        Title = 'The restored version has a panel the failed one lacked: the rollback builds it at once'
         Run   = {
             param($Paths, $Configuration, $Result)
             Install-SmokeFixture -Paths $Paths -Configuration $Configuration -Fixture Happy -Version '1.0.3' -Ribbon $restoredRibbon | Out-Null
             Publish-SmokeStagedUpdate -Paths $Paths -Configuration $Configuration -Fixture Happy -Version '1.0.4' -Marker 'throw-on-startup' | Out-Null
 
+            # The rollback runs during OnStartup, when panels can still be created (TASK-310).
             $run1 = Invoke-SmokeSession -Paths $Paths -Result $Result -Label 'start 1' -ReadTab 'RAD·kit'
-            Test-SmokeLog -Result $Result -Log $run1.Log -Name 'start 1: rolled back, the panel waits for a restart' `
-                -Pattern "$happy from 1\.0\.3 to 1\.0\.4 was rolled back.*Part of its ribbon appears only after a Revit restart: Smoke Restored"
+            Test-SmokeLog -Result $Result -Log $run1.Log -Name 'start 1: rolled back' `
+                -Pattern "$happy from 1\.0\.3 to 1\.0\.4 was rolled back"
+            Test-SmokeLog -Result $Result -Log $run1.Log -Name 'start 1: no restart is asked for' -Pattern 'appears only after a Revit restart' -Absent
             Add-SmokeCheck -Result $Result -Name 'start 1: the ribbon is readable (Core panel present)' -Passed (@($run1.Panels) -contains 'Core') -Seen "panels: $(@($run1.Panels) -join ', ')"
-            Add-SmokeCheck -Result $Result -Name 'start 1: the restored panel is absent' -Passed (@($run1.Panels) -notcontains 'Smoke Restored') -Seen "panels: $(@($run1.Panels) -join ', ')"
+            Add-SmokeCheck -Result $Result -Name 'start 1: the restored panel is present' -Passed (@($run1.Panels) -contains 'Smoke Restored') -Seen "panels: $(@($run1.Panels) -join ', ')"
 
             $run2 = Invoke-SmokeSession -Paths $Paths -Result $Result -Label 'start 2' -ReadTab 'RAD·kit'
             Add-SmokeCheck -Result $Result -Name 'start 2: the restored panel is present' -Passed (@($run2.Panels) -contains 'Smoke Restored') -Seen "panels: $(@($run2.Panels) -join ', ')"
