@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -64,7 +65,7 @@ internal sealed class OutputWindow : Window
         {
             if (showOutputTab)
                 _instance.SwitchTab(0);
-            WindowRecovery.Surface(_instance, activate: true); // minimised included (TASK-133)
+            _instance.Surface(activate: true); // minimised or rolled up included (TASK-133, TASK-343)
         }
     }
 
@@ -98,8 +99,8 @@ internal sealed class OutputWindow : Window
     {
         if (_instance is not null && _instance.IsLoaded)
         {
-            // Already open: restore it if minimised, never activate it, so Revit keeps focus (TASK-133).
-            WindowRecovery.Surface(_instance, activate: false);
+            // Already open: restore it if minimised or rolled up, never activate it, so Revit keeps focus (TASK-133).
+            _instance.Surface(activate: false);
             return;
         }
 
@@ -129,6 +130,79 @@ internal sealed class OutputWindow : Window
     /// <summary>The Log tab content — owns the Log DataGrid, filter bar and its subscription (TASK-49).</summary>
     private readonly LogPane _logPane;
 
+    // -----------------------------------------------------------------------
+    // Roll-up (TASK-343): collapsed to the title bar in place, in Minimise's stead
+    // -----------------------------------------------------------------------
+
+    /// <summary>The rolled-up window's height: the 32 px title bar inside the 1 px outer border.</summary>
+    internal const double RolledUpHeight = 34;
+
+    private const double NormalMinHeight = 320;
+
+    /// <summary>The title-bar toggle that rolls the window up and down.</summary>
+    private ToggleButton? _rollToggle;
+
+    /// <summary>The tab strip, its rule and the tab content: hidden while rolled up.</summary>
+    private readonly List<UIElement> _body = [];
+
+    /// <summary>The height to roll back down to.</summary>
+    private double _unrolledHeight;
+
+    /// <summary>True while the window shows only its title bar.</summary>
+    internal bool IsRolledUp { get; private set; }
+
+    /// <summary>
+    /// Collapses the window to its title bar where it stands (a maximised one is restored first), so it stays on screen
+    /// and one click away; it cannot be resized until it is rolled down.
+    /// </summary>
+    private void RollUp()
+    {
+        if (IsRolledUp) return;
+        if (WindowState == WindowState.Maximized)
+            WindowState = WindowState.Normal;
+        _unrolledHeight = Height;
+        IsRolledUp = true;
+        foreach (var element in _body)
+            element.Visibility = Visibility.Collapsed;
+        MinHeight = 0;
+        ResizeMode = ResizeMode.NoResize;
+        Height = RolledUpHeight;
+        SetRollGlyph();
+    }
+
+    /// <summary>Brings back the body at the height the window had before it rolled up.</summary>
+    private void RollDown()
+    {
+        if (!IsRolledUp) return;
+        IsRolledUp = false;
+        foreach (var element in _body)
+            element.Visibility = Visibility.Visible;
+        ResizeMode = ResizeMode.CanResize;
+        MinHeight = NormalMinHeight;
+        Height = _unrolledHeight;
+        if (_rollToggle is not null)
+            _rollToggle.IsChecked = false;
+        SetRollGlyph();
+    }
+
+    private void SetRollGlyph()
+    {
+        if (_rollToggle is null) return;
+        _rollToggle.Content = DialogChrome.Icon(IsRolledUp ? MaterialIconKind.ChevronDown : MaterialIconKind.ChevronUp, 14);
+        _rollToggle.ToolTip = IsRolledUp ? "Roll down" : "Roll up";
+    }
+
+    /// <summary>
+    /// Makes the window visible as every path that surfaces it wants (TASK-133): rolled down, restored if minimised, and,
+    /// with <paramref name="activate"/>, activated (the ribbon button, a command's traceback); without, Revit keeps focus
+    /// (new output).
+    /// </summary>
+    internal void Surface(bool activate)
+    {
+        RollDown();
+        WindowRecovery.Surface(this, activate);
+    }
+
     /// <summary>The custom title bar's maximise/restore button (glyph swaps on window state).</summary>
     private Button? _maxButton;
 
@@ -156,7 +230,7 @@ internal sealed class OutputWindow : Window
         Width = _savedWidth;
         Height = _savedHeight;
         MinWidth = 460;
-        MinHeight = 320;
+        MinHeight = NormalMinHeight;
         ShowInTaskbar = false;
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
 
@@ -220,6 +294,7 @@ internal sealed class OutputWindow : Window
         DockPanel.SetDock(stripSep, Dock.Top);
         mainDock.Children.Add(stripSep);
         mainDock.Children.Add(_tabContent);
+        _body.AddRange([tabStrip, stripSep, _tabContent]);
 
         outerBorder.Child = mainDock;
         Content = outerBorder;
@@ -275,11 +350,21 @@ internal sealed class OutputWindow : Window
 
         // No Minimise button (TASK-133, owner decision A): an owned tool window with no taskbar entry is easily lost
         // once minimised, and Revit's own modeless palettes don't minimise. Win+Down still can; WindowRecovery brings
-        // it back. A roll-up to the title bar is TASK-343.
+        // it back. The roll-up below takes its place (TASK-343).
+
+        // Roll-up (TASK-343) where Minimise was: the window stays where it is, down to its title bar.
+        _rollToggle = MakeCaptionToggle(MaterialIconKind.ChevronUp, "Roll up");
+        System.Windows.Automation.AutomationProperties.SetName(_rollToggle, "Roll up");
+        _rollToggle.Checked += (_, _) => RollUp();
+        _rollToggle.Unchecked += (_, _) => RollDown();
+        buttons.Children.Add(_rollToggle);
 
         _maxButton = MakeCaptionButton(MaterialIconKind.WindowMaximize, "Maximise / Restore");
         _maxButton.Click += (_, _) =>
+        {
+            RollDown(); // a rolled-up window maximises to its whole self
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        };
         buttons.Children.Add(_maxButton);
 
         var close = MakeCaptionButton(MaterialIconKind.WindowClose, "Close", isClose: true);
@@ -399,7 +484,8 @@ internal sealed class OutputWindow : Window
         _savedLeft = Left;
         _savedTop = Top;
         _savedWidth = Width;
-        _savedHeight = Height;
+        if (!IsRolledUp)
+            _savedHeight = Height; // a window reopened this session comes back at its rolled-down height
     }
 
     private void OnClosed(object? sender, EventArgs e)
