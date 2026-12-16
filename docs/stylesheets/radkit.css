@@ -9,8 +9,8 @@
 /* Dark: Signal Yellow links, and the dark mark (light lines, yellow pads) in place of the ink one in the header.
    The swap is a background, not content: url() on the img, which not every browser applies to an element. */
 [data-md-color-scheme="slate"] {
-  --md-accent-fg-color: #FFC933;
-  --md-typeset-a-color: #FFC933;
+  --md-accent-fg-color: #F9A800;
+  --md-typeset-a-color: #F9A800;
 }
 
 [data-md-color-scheme="slate"] .md-header__button.md-logo img {
