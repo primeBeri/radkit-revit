@@ -79,6 +79,37 @@ and give every hashtable each key the leg reads.
   In an interactive Claude session, rvt-mcp gives the same read in-process (`revit-manual-test-checklist` › *Running it
   yourself*, step 4): `Autodesk.Windows.ComponentManager.Ribbon`, tabs → panels → `Source.Items`, read only.
 
+## Ribbon images in each theme (TASK-356)
+
+`Save-RibbonImage.ps1` saves a ribbon tab as a PNG on one year, in the light and the dark theme, for a visual check of
+icons. TASK-345, TASK-347 and TASK-349 use it for their checks. It runs the deployed build, so build the year first,
+along with any sample module the check needs:
+
+```powershell
+dotnet build RadKit.Revit.sln -c "Release R26"
+pwsh tools\smoke\Save-RibbonImage.ps1 -Year 2026 -Tab 'RAD·kit Test' -OutDirectory $env:TEMP\ribbon   # ribbon-2026-light.png, ribbon-2026-dark.png
+```
+
+- **Theme.** The theme lives in `%APPDATA%\Autodesk\Revit\Autodesk Revit {year}\Revit.ini`, under `[AppFrame]`:
+  - `Theme=1` is light and `Theme=0` is dark.
+  - 2026 and later also have `FollowSystemColorTheme`, which is set to 0 so Windows' theme doesn't win.
+- **Encoding.** The file is UTF-16 LE with a BOM, so `Set-SmokeRevitTheme` writes it in its own encoding. `Set-Content`
+  would change the encoding.
+- **Restoring the file.**
+  - The user's file is held aside with `Save-SmokeHeld`. `Restore-SmokeHeld` puts it back byte for byte after Revit
+    has exited, whether the run passed or failed: Revit rewrites the file on exit.
+  - If a run is killed, the next smoke run restores the file.
+- **Capture.** No real input is used: the tab is selected through UI Automation, and the window is captured with
+  `PrintWindow` (`PW_RENDERFULLCONTENT`). The image keeps the top `-Height` pixels (230 by default, the ribbon at 100%
+  scaling).
+- **Result.** Each theme's line reads OK when all three hold, and the exit code is 1 otherwise:
+  - the image was saved;
+  - the tab has panels;
+  - the image shows the theme asked for, judged by its mean brightness (`Get-SmokeImageTheme`).
+
+  The session's RAD·kit warnings and errors follow the line.
+- **In a leg.** Call `Save-SmokeRibbonImage -Paths -Tab -Theme -Path`, which returns the same result.
+
 ## Driving Revit unattended (TASK-110)
 
 - **TaskDialogs:**
@@ -108,7 +139,7 @@ The legs touch only the fixtures' own GUIDs, the `a026…` series:
 - Your own modules stay installed and load as usual during the run.
 - TASK-110's legs change your own files: the `RadKit.addin` of the year and `config.huml`. Each moves the file into
   `%TEMP%\radkit-smoke-held\` with a note of its path (`Save-SmokeHeld`) and puts it back when the leg ends
-  (`Restore-SmokeHeld`). Every run first restores anything a killed run left held, and says so. 110-A refuses
+  (`Restore-SmokeHeld`). `Save-RibbonImage.ps1` does the same with the year's `Revit.ini`. Every run first restores anything a killed run left held, and says so. 110-A refuses
   when you already have a `RADkit.bundle` in `ApplicationPlugins`: it never moves your install.
 - Outside the harness's reach: Revit's recent-files list gains the `%TEMP%\radkit-smoke-*.rvt` paths, and each
   leg-4 crash adds a Windows Error Reporting entry.

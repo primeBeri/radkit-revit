@@ -184,6 +184,53 @@ try {
     Assert-Usage 'a reading from before the reset' 1 '^stop: the usage reading is from before the weekly reset' (Write-Meter old-week.json 10 $reset.AddHours(-1)) $reset.AddHours(1)
     $garbled = Join-Path $work 'garbled-meter.json'; Set-Content -LiteralPath $garbled -Value '{ not json'
     Assert-Usage 'an unreadable reading' 1 '^stop: the usage reading in .* cannot be read' $garbled $wednesday
+
+    # TASK-356: the smoke helper's theme switch and theme reading. Revit.ini is UTF-16 LE with a BOM, and the user's
+    # file must come back byte for byte. Each case imports the module in its own pwsh with TEMP in the work folder, so
+    # its held items are not the real ones. Each asserts what the case printed.
+    $smokeModule = Join-Path $PSScriptRoot '..' 'smoke' 'RadKitSmoke.psm1'
+    function Assert-Smoke([string]$Case, [string]$Pattern, [scriptblock]$Body, [object[]]$Data = @()) {
+        $dir = Join-Path $work "smoke-$([guid]::NewGuid().ToString('N'))"
+        New-Item -ItemType Directory $dir | Out-Null
+        $output = pwsh -NoProfile -Command $Body -args (@($smokeModule, $dir) + $Data) 2>&1 | Out-String
+        if ($output -match $Pattern) { Write-Host "PASS  Smoke theme: $Case" }
+        else { $script:failures++; Write-Host "::error::CI guard self-test 'Smoke theme: $Case' printed no match for '$Pattern'. Output: $output" }
+    }
+    $iniCase = {
+        param($module, $dir, $original, $theme)
+        $env:TEMP = $dir; Import-Module $module
+        $ini = Join-Path $dir 'Revit.ini'
+        [IO.File]::WriteAllText($ini, $original, [Text.Encoding]::Unicode)
+        $before = [IO.File]::ReadAllBytes($ini)
+        try { Set-SmokeRevitTheme -IniPath $ini -Theme $theme } catch { "error: $_" }
+        $bytes = [IO.File]::ReadAllBytes($ini)
+        "untouched=$([Linq.Enumerable]::SequenceEqual([byte[]]$before, [byte[]]$bytes)) held=$(@(Get-ChildItem (Join-Path $dir 'radkit-smoke-held') -Directory -ErrorAction SilentlyContinue).Count)"
+        $text = [Text.Encoding]::Unicode.GetString($bytes, 2, $bytes.Length - 2)
+        $frame = [regex]::Match($text, '(?ms)^\[AppFrame\][^\[]*')
+        $follow = [regex]::Match($frame.Value, '(?m)^FollowSystemColorTheme=(\d)')
+        "bom=$('{0:X2}{1:X2}' -f $bytes[0], $bytes[1]) frame=$([regex]::Match($frame.Value, '(?m)^Theme=(\d)').Groups[1].Value) follow=$(if ($follow.Success) { $follow.Groups[1].Value } else { 'none' }) colors=$([regex]::Match($text, '(?ms)^\[Colors\][^\[]*?^Theme=(\d)').Groups[1].Value)"
+        [IO.File]::WriteAllText($ini, 'Revit rewrote it on exit', [Text.Encoding]::UTF8)
+        [void](Restore-SmokeHeld)
+        "restored=$([Linq.Enumerable]::SequenceEqual([byte[]]$before, [byte[]][IO.File]::ReadAllBytes($ini)))"
+    }
+    $ini2026 = "[Colors]`r`nTheme=7`r`n[AppFrame]`r`nFollowSystemColorTheme=1`r`nTheme=1`r`n[Other]`r`nX=1`r`n"
+    $ini2025 = "[AppFrame]`r`nTheme=0`r`n"
+    Assert-Smoke 'dark on a 2026 ini: [AppFrame] only, Windows theme off, UTF-16 kept, restored byte for byte' `
+        '(?s)bom=FFFE frame=0 follow=0 colors=7.*restored=True' $iniCase $ini2026, Dark
+    Assert-Smoke 'light on a 2025 ini: no FollowSystemColorTheme added' `
+        '(?s)bom=FFFE frame=1 follow=none .*restored=True' $iniCase $ini2025, Light
+    Assert-Smoke 'an ini without [AppFrame] Theme: refused, file untouched, nothing held' `
+        '(?s)error: .*no \[AppFrame\] Theme.*untouched=True held=0' $iniCase "[Colors]`r`nTheme=7`r`n", Dark
+    Assert-Smoke 'a ribbon image reads dark or light by its brightness' '(?s)dark=Dark.*light=Light' {
+        param($module, $dir)
+        Import-Module $module; Add-Type -AssemblyName System.Drawing
+        foreach ($shade in @{ Name = 'dark'; Colour = [System.Drawing.Color]::FromArgb(59, 68, 83) }, @{ Name = 'light'; Colour = [System.Drawing.Color]::FromArgb(238, 238, 238) }) {
+            $bmp = [System.Drawing.Bitmap]::new(64, 32)
+            $g = [System.Drawing.Graphics]::FromImage($bmp); $g.Clear($shade.Colour); $g.Dispose()
+            "$($shade.Name)=$(Get-SmokeImageTheme -Image $bmp)"
+            $bmp.Dispose()
+        }
+    }
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }
