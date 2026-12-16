@@ -8,7 +8,7 @@ namespace RadKit.Revit.SDK.Tests;
 
 /// <summary>
 /// TASK-349: Core's own ribbon panel (the RAD·kit tab, or the Add-Ins fallback) is four large buttons, Output Log, Modules
-/// (a split button), About and Links (a pulldown), built from <see cref="CorePanelLayout"/>. The layout is Revit-free, so
+/// (a split button), Links (a pulldown) and About, built from <see cref="CorePanelLayout"/>. The layout is Revit-free, so
 /// its order, icons, commands and links are pinned here; App only turns it into ribbon items.
 /// </summary>
 public class CorePanelLayoutTests
@@ -16,12 +16,13 @@ public class CorePanelLayoutTests
     private const string Commands = "RadKit.Revit.Core.Commands.";
 
     [Fact]
-    public void ThePanel_IsOutputLog_Modules_About_Links_InThatOrder()
+    public void ThePanel_IsOutputLog_Modules_Links_About_InThatOrder()
     {
+        // TASK-367: About, the panel's one coloured button, closes it as a visual anchor (the owner's call).
         Assert.Equal(
-            [("Output\nLog", CoreItemKind.Push), ("Modules", CoreItemKind.Split), ("About", CoreItemKind.Push), ("Links", CoreItemKind.Pulldown)],
+            [("Output\nLog", CoreItemKind.Push), ("Modules", CoreItemKind.Split), ("Links", CoreItemKind.Pulldown), ("About", CoreItemKind.Push)],
             CorePanelLayout.Items.Select(i => (i.Text, i.Kind)));
-        Assert.Equal(["console", "puzzle", "about", "link"], CorePanelLayout.Items.Select(i => i.Icon));
+        Assert.Equal(["console", "puzzle", "link", "about"], CorePanelLayout.Items.Select(i => i.Icon));
     }
 
     [Fact]

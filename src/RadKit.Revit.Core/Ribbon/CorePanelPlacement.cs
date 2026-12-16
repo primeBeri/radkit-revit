@@ -5,7 +5,7 @@ namespace RadKit.Revit.Core.Ribbon;
 
 /// <summary>
 /// Where Core's own panel goes (TASK-216). Revit allows 20 custom tabs per session, shared by every add-in; when the
-/// others have taken them, Revit refuses the RAD·kit tab and Core's buttons (Output Log, Modules, About, Links)
+/// others have taken them, Revit refuses the RAD·kit tab and Core's buttons (Output Log, Modules, Links, About)
 /// go in a <see cref="FallbackPanelName"/> panel on the Add-Ins tab instead of disappearing.
 /// </summary>
 internal static class CorePanelPlacement

@@ -1,4 +1,4 @@
-# TASK-349's leg: Core's redesigned panel (Output Log, Modules split button, About, Links pulldown), driven through
+# TASK-349's leg: Core's redesigned panel (Output Log, Modules split button, Links pulldown, About), driven through
 # Revit's UI on one year.
 # Run: pwsh tools\smoke\Invoke-RadKitSmoke.ps1 -LegFile tools\smoke\legs\task-349.ps1 -Year 2026 (two legs, a Revit session each)
 # Each leg: Id, Title, and Run { param($Paths, $Configuration, $Result) }; see task-162.ps1.
@@ -116,15 +116,15 @@ function Test-Smoke349Face($Main, [uint32]$RevitPid, $Result, [string]$After) {
 @(
     @{
         Id    = '349-1'
-        Title = "Core's panel is Output Log, Modules, About and Links; Modules' menu; Reload all asks first; then the face still opens Module Management"
+        Title = "Core's panel is Output Log, Modules, Links and About; Modules' menu; Reload all asks first; then the face still opens Module Management"
         Run   = {
             param($Paths, $Configuration, $Result)
             Invoke-Smoke349Session $Paths $Result {
                 param($Session, $Main, $RevitPid, $Result)
                 $items = (Find-Smoke349ById $Main ('^' + [regex]::Escape($smoke349Panel) + '([A-Za-z]+)_RibbonItemControl$') |
                         ForEach-Object { $_.Current.Name -replace '\s+', ' ' }) -join ', '
-                Add-SmokeCheck -Result $Result -Name "Core's panel is Output Log, Modules, About, Links" `
-                    -Passed ($items -eq 'Output Log, Modules, About, Links') -Seen $items
+                Add-SmokeCheck -Result $Result -Name "Core's panel is Output Log, Modules, Links, About" `
+                    -Passed ($items -eq 'Output Log, Modules, Links, About') -Seen $items
 
                 $menu = Open-Smoke349Menu $Main $Session.Process.Id 'Modules_FlyoutButtonShowFlyout'
                 $names = ($menu | ForEach-Object { $_.Current.Name }) -join ', '
