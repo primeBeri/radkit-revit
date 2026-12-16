@@ -94,6 +94,20 @@ public class MarkRendererTests
         Assert.Contains(colour, error.Message);
     }
 
+    // Only translate and scale are drawn: any other transform, or text the transform parser would skip, is refused.
+    [Theory]
+    [InlineData("skewX(10)")]
+    [InlineData("rotate(45)")]
+    [InlineData("translate(1 2) junk")]
+    public void ATransformTheRendererDoesNotRead_IsRefused(string transform)
+    {
+        var svg = $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><g transform="{transform}"><circle cx="64" cy="64" r="40"/></g></svg>""";
+
+        var error = Assert.Throws<InvalidDataException>(() => MarkRenderer.RenderToPng(svg, 32));
+
+        Assert.Contains(transform.Split('(')[0], error.Message);
+    }
+
     [Theory]
     [InlineData("""<circle cx="64" cy="64" r="40" stroke="#16191D" stroke-width="6.5px"/>""")]
     [InlineData("""<g transform="scale()"><circle cx="64" cy="64" r="40"/></g>""")]

@@ -816,7 +816,7 @@ internal static class RibbonBuilder
     /// (TASK-058). Shares <see cref="RibbonLeafWalker"/> with <see cref="BuildProxyNameToIconMap"/>,
     /// so the command/url presence gates are identical to the build path's (TASK-064, QC-03) —
     /// a soft-skipped button has no live Revit item to badge and must not reserve a proxy slot.
-    /// Like the icon map, every buildable leaf gets an entry, because an
+    /// Every buildable leaf gets an entry (as in the icon map); here it is needed because an
     /// explicit <see cref="ModuleHighlightMode.None"/> override must be distinguishable downstream
     /// from "inherits the module default". Composite Pulldown/SplitButton parent faces are NOT
     /// individually addressable (their live item name uses a different naming scheme — see

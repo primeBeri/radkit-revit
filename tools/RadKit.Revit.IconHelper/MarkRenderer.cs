@@ -116,53 +116,50 @@ internal static partial class MarkRenderer
         return bitmap;
     }
 
+    /// <summary>The elements the renderer draws, each with the attributes of its own it reads.</summary>
+    private static readonly Dictionary<string, string[]> ElementAttributes = new()
+    {
+        ["g"] = ["transform"],
+        ["circle"] = ["cx", "cy", "r"],
+        ["path"] = ["d"],
+    };
+
+    /// <summary>The attributes any element may carry: the presentation attributes <see cref="Style.With"/> reads, and id.</summary>
+    private static readonly string[] CommonAttributes = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "id"];
+
     private static void DrawChildren(SKCanvas canvas, XElement parent, Style style)
     {
         foreach (var element in parent.Elements())
         {
-            switch (element.Name.LocalName)
-            {
-                case "title":
-                case "desc":
-                    continue;
-                case "g":
-                    CheckAttributes(element, "transform");
-                    break;
-                case "circle":
-                    CheckAttributes(element, "cx", "cy", "r");
-                    break;
-                case "path":
-                    CheckAttributes(element, "d");
-                    break;
-                default:
-                    throw new InvalidDataException(
-                        $"The mark renderer draws only g, circle and path elements, not '{element.Name.LocalName}': extend MarkRenderer for it.");
-            }
+            var name = element.Name.LocalName;
+            if (name is "title" or "desc")
+                continue;
+            if (!ElementAttributes.TryGetValue(name, out var own))
+                throw new InvalidDataException(
+                    $"The mark renderer draws only {string.Join(", ", ElementAttributes.Keys)} elements, not '{name}': extend MarkRenderer for it.");
+            CheckAttributes(element, own);
 
-            var own = style.With(element);
-            switch (element.Name.LocalName)
+            var inherited = style.With(element);
+            switch (name)
             {
                 case "g":
                     canvas.Save();
                     ApplyTransform(canvas, element.Attribute("transform")?.Value);
-                    DrawChildren(canvas, element, own);
+                    DrawChildren(canvas, element, inherited);
                     canvas.Restore();
                     break;
                 case "circle":
                     float cx = Number(element, "cx"), cy = Number(element, "cy"), r = Number(element, "r");
-                    Paint(canvas, own, (c, paint) => c.DrawCircle(cx, cy, r, paint));
+                    Paint(inherited, paint => canvas.DrawCircle(cx, cy, r, paint));
                     break;
                 case "path":
                     using (var path = SKPath.ParseSvgPathData(element.Attribute("d")?.Value ?? "")
                                       ?? throw new InvalidDataException($"A path's d '{element.Attribute("d")?.Value}' cannot be read."))
-                        Paint(canvas, own, (c, paint) => c.DrawPath(path, paint));
+                        Paint(inherited, paint => canvas.DrawPath(path, paint));
                     break;
             }
         }
     }
-
-    /// <summary>The presentation attributes every element may carry, which <see cref="Style.With"/> reads.</summary>
-    private static readonly string[] PresentationAttributes = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "id"];
 
     /// <summary>Refuses, by name, any attribute the renderer does not read: ignored, it could make the mark render wrong.
     /// Namespace declarations and aria-* (accessibility only) draw nothing.</summary>
@@ -172,19 +169,20 @@ internal static partial class MarkRenderer
         {
             var name = attribute.Name.LocalName;
             if (attribute.IsNamespaceDeclaration || name.StartsWith("aria-", StringComparison.Ordinal)
-                || (attribute.Name.Namespace == XNamespace.None && (own.Contains(name) || PresentationAttributes.Contains(name))))
+                || (attribute.Name.Namespace == XNamespace.None && (own.Contains(name) || CommonAttributes.Contains(name))))
                 continue;
             throw new InvalidDataException(
                 $"The mark renderer does not read the attribute '{attribute.Name}' on a {element.Name.LocalName} element: extend MarkRenderer for it.");
         }
     }
 
-    private static void Paint(SKCanvas canvas, Style style, Action<SKCanvas, SKPaint> draw)
+    /// <summary>Fills, then strokes, as SVG paints.</summary>
+    private static void Paint(Style style, Action<SKPaint> draw)
     {
         if (style.Fill is { } fill)
         {
             using var paint = new SKPaint { Color = fill, Style = SKPaintStyle.Fill, IsAntialias = true };
-            draw(canvas, paint);
+            draw(paint);
         }
         if (style.Stroke is { } stroke)
         {
@@ -197,13 +195,16 @@ internal static partial class MarkRenderer
                 StrokeCap = style.LineCap,
                 StrokeJoin = style.LineJoin,
             };
-            draw(canvas, paint);
+            draw(paint);
         }
     }
 
+    /// <summary>translate and scale, in order; any other transform, or text between the steps, is refused.</summary>
     private static void ApplyTransform(SKCanvas canvas, string? transform)
     {
         if (string.IsNullOrWhiteSpace(transform)) return;
+        if (TransformStep().Replace(transform, "").Any(c => !char.IsWhiteSpace(c) && c != ','))
+            throw new InvalidDataException($"The mark renderer cannot read the transform '{transform}'.");
         foreach (Match step in TransformStep().Matches(transform))
         {
             var args = Numbers(step.Groups["args"].Value);
@@ -246,7 +247,7 @@ internal static partial class MarkRenderer
             ? value
             : throw new InvalidDataException($"The mark renderer cannot read the number '{text}'.");
 
-    [GeneratedRegex(@"(?<name>[a-z]+)\s*\((?<args>[^)]*)\)")]
+    [GeneratedRegex(@"(?<name>[A-Za-z]+)\s*\((?<args>[^)]*)\)")]
     private static partial Regex TransformStep();
 
     [GeneratedRegex("^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
@@ -262,8 +263,22 @@ internal static partial class MarkRenderer
             Fill = element.Attribute("fill") is { } fill ? Colour(fill.Value) : Fill,
             Stroke = element.Attribute("stroke") is { } stroke ? Colour(stroke.Value) : Stroke,
             StrokeWidth = element.Attribute("stroke-width") is { } width ? Parse(width.Value) : StrokeWidth,
-            LineCap = element.Attribute("stroke-linecap")?.Value switch { "round" => SKStrokeCap.Round, "square" => SKStrokeCap.Square, "butt" => SKStrokeCap.Butt, null => LineCap, var v => throw Unknown("stroke-linecap", v) },
-            LineJoin = element.Attribute("stroke-linejoin")?.Value switch { "round" => SKStrokeJoin.Round, "bevel" => SKStrokeJoin.Bevel, "miter" => SKStrokeJoin.Miter, null => LineJoin, var v => throw Unknown("stroke-linejoin", v) },
+            LineCap = element.Attribute("stroke-linecap")?.Value switch
+            {
+                "round" => SKStrokeCap.Round,
+                "square" => SKStrokeCap.Square,
+                "butt" => SKStrokeCap.Butt,
+                null => LineCap,
+                var v => throw Unknown("stroke-linecap", v),
+            },
+            LineJoin = element.Attribute("stroke-linejoin")?.Value switch
+            {
+                "round" => SKStrokeJoin.Round,
+                "bevel" => SKStrokeJoin.Bevel,
+                "miter" => SKStrokeJoin.Miter,
+                null => LineJoin,
+                var v => throw Unknown("stroke-linejoin", v),
+            },
         };
 
         /// <summary>none, #RGB or #RRGGBB. SVG reads #RRGGBBAA alpha last and SkiaSharp alpha first, so it is refused.</summary>
