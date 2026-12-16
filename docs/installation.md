@@ -122,9 +122,15 @@ the other: remove `Addins\{year}\RadKit.addin` while testing the bundle (moving 
 `Addins\{year}\` is shared with other add-ins, so the dev deploy cannot simply mirror it. Instead it
 keeps `Addins\{year}\RadKit.deployed-files.txt`, the names of the files it placed there, and on each
 deploy deletes the listed files Core no longer produces (TASK-112). It never touches a file it did not
-list. A file Revit holds open is reported as a build warning and retried on the next deploy, so build
-once more after closing Revit. The first deploy with this list only starts it: remove anything older
-by hand, once.
+list, and it deletes only plain `.dll`, `.json` and `.addin` names, never a short 8.3 name or one ending in a dot,
+which Windows would resolve to another file (TASK-281). A file Revit holds open is reported as a build warning and
+retried on the next deploy, so build once more after closing Revit. The first deploy with this list only starts it:
+remove anything older by hand, once.
+
+One clash the list cannot see: if another add-in keeps a file directly in `Addins\{year}\` under the same name as
+one of Core's (a shared dependency such as `Wpf.Ui.dll`), the dev deploy overwrites it and lists it as RAD·kit's,
+and a later deploy that no longer produces that file deletes it. This affects dev deploys only; an installed bundle
+has a folder of its own. Keep such an add-in's dependencies in its own subfolder.
 
 ## Enterprise / all-user deployment (guidance only)
 
