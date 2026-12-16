@@ -107,7 +107,8 @@ Exhausted placeholders resolve through `ResolveLeafProxyName`, so the diff can h
 
 - Classify every sync outcome as `Applied`, `ApproximatelyPlaced` (works now, appended at panel end or
   in the slideout — never call it restart-required) or `RestartRequired` (partial composites, new stack
-  children, failed adds or changes, a new panel Revit refuses or that has no `UIApplication`, an added slideout).
+  children, failed adds or changes, a new panel Revit refuses or that has no `UIApplication`, an added slideout,
+  a removed separator or slideout). Key markers by type and occurrence: they share the blank name.
   Plan nothing for what is never built: a report claims a change. A top-level separator has no name or API item
   (`AddSeparator` returns nothing), so it can never be hidden: one removed in session stays until a restart.
 - Never present from the ribbon layer and never show per-button dialogs. Publish through

@@ -67,8 +67,10 @@ public class RibbonSyncPlannerTests
     [Fact]
     public void RemovedKey_ThatOwnsNoLiveItem_IsLeftAlone()
     {
-        // A marker, a gate-failed button or an unbuildable stack materialised nothing, so there is nothing to hide.
-        var plan = Plan(Built(Panel("P", Push("A"), Marker(ButtonType.Separator))), Ribbon(Panel("P", Push("A"))), "P/A");
+        // A gate-failed button or an unbuildable stack materialised nothing, so there is nothing to hide (this fake's
+        // Names gives a resource link none, as the real one does for a button its gate refused).
+        var gated = new ButtonConfig { Type = ButtonType.ResourceLink, Name = "L" };
+        var plan = Plan(Built(Panel("P", Push("A"), gated)), Ribbon(Panel("P", Push("A"))), "P/A");
 
         Assert.Empty(plan.Buttons);
     }
@@ -298,13 +300,70 @@ public class RibbonSyncPlannerTests
         Assert.Empty(plan.Buttons);
     }
 
+    // ---- TASK-361: markers are keyed by type and occurrence, not by the blank name they share ----
+
     [Fact]
-    public void SeparatorsShareTheBlankName_SoAddingOrRemovingOneIsNoChange()
+    public void ASecondSeparator_IsBuilt_ThoughOneWasThereAlready()
     {
         var plan = Plan(Built(Panel("P", Push("A"), Marker(ButtonType.Separator))),
             Ribbon(Panel("P", Marker(ButtonType.Separator), Push("A"), Marker(ButtonType.Separator))), "P/A");
 
-        Assert.Empty(plan.Buttons);
+        var build = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.Build, ButtonType.Separator), (build.Kind, build.Button.Type));
+    }
+
+    [Fact]
+    public void ARemovedSeparator_IsReportedForTheNextRestart()
+    {
+        // It has no name or API item, so it cannot be hidden: it stays drawn until a restart.
+        var plan = Plan(Built(Panel("P", Push("A"), Marker(ButtonType.Separator), Push("B"))),
+            Ribbon(Panel("P", Push("A"), Push("B"))), "P/A", "P/B");
+
+        var removed = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.AfterRestart, RibbonSyncTier.RestartRequired, "a separator was removed — it goes after a restart"),
+            (removed.Kind, removed.Tier, removed.Reason));
+        Assert.Empty(removed.ItemNames);
+    }
+
+    [Fact]
+    public void ASlideoutAdded_ToAPanelWithASeparator_IsReportedForTheNextRestart()
+    {
+        var plan = Plan(Built(Panel("P", Push("A"), Marker(ButtonType.Separator), Push("B"))),
+            Ribbon(Panel("P", Push("A"), Marker(ButtonType.Separator), Push("B"), Marker(ButtonType.Slideout))), "P/A", "P/B");
+
+        var added = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.AfterRestart, "a slideout was added"), (added.Kind, added.Reason));
+    }
+
+    [Fact]
+    public void ARemovedSlideout_IsReportedForTheNextRestart()
+    {
+        // Its buttons stay behind the panel's expand arrow until the panel is built again.
+        var plan = Plan(Built(Panel("P", Push("A"), Marker(ButtonType.Slideout), Push("B"))),
+            Ribbon(Panel("P", Push("A"), Push("B"))), "P/A", "P/B");
+
+        var removed = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.AfterRestart, RibbonSyncTier.RestartRequired,
+            "the slideout was removed — its buttons leave it after a restart"), (removed.Kind, removed.Tier, removed.Reason));
+    }
+
+    [Fact]
+    public void ASlideoutSwappedForASeparator_ReportsBoth()
+    {
+        var plan = Plan(Built(Panel("P", Push("A"), Marker(ButtonType.Slideout), Push("B"))),
+            Ribbon(Panel("P", Push("A"), Marker(ButtonType.Separator), Push("B"))), "P/A", "P/B");
+
+        Assert.Equal([(ButtonSyncKind.AfterRestart, ButtonType.Slideout), (ButtonSyncKind.Build, ButtonType.Separator)],
+            plan.Buttons.Select(a => (a.Kind, a.Button.Type)));
+    }
+
+    [Fact]
+    public void UnchangedMarkers_PlanNothing()
+    {
+        var panel = Panel("P", Push("A"), Marker(ButtonType.Separator), Push("B"), Marker(ButtonType.Separator),
+            Marker(ButtonType.Slideout), Push("C"));
+
+        Assert.Empty(Plan(Built(panel), Ribbon(panel), "P/A", "P/B", "P/C").Buttons);
     }
 
     [Fact]
