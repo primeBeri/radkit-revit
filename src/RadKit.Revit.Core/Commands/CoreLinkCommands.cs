@@ -11,61 +11,62 @@ namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
 /// A Links menu item (TASK-349): opens its page in the default browser. Revit needs a class per button, so each link is a
-/// subclass naming its <see cref="CoreLinks"/> URL. The URLs are Core's own constants, so no scheme check is needed, unlike
-/// a module's resource link (<see cref="ResourceLinkCommand"/>).
+/// subclass; its URL is the one <see cref="CorePanelLayout"/> gives its item, where <c>CorePanelLayoutTests</c> pins it.
+/// The URLs are Core's own constants, so no scheme check is needed, unlike a module's resource link
+/// (<see cref="ResourceLinkCommand"/>). Each subclass carries its own <see cref="TransactionAttribute"/>, as every
+/// command Revit binds directly does.
 /// </summary>
-[Transaction(TransactionMode.Manual)]
-[Regeneration(RegenerationOption.Manual)]
 public abstract class CoreLinkCommand : IExternalCommand
 {
-    /// <summary>The page this item opens.</summary>
-    protected abstract string Url { get; }
-
     /// <inheritdoc/>
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
+        var url = CorePanelLayout.UrlFor(GetType().FullName!);
+        if (url is null)
+        {
+            Log.Error("Links: {Command} has no page in Core's panel layout", GetType().FullName);
+            message = "RAD·kit: this link has no page.";
+            return Result.Failed;
+        }
+
         try
         {
-            // UseShellExecute: without it .NET does not hand a URL to the default browser (G-01).
-            Process.Start(new ProcessStartInfo(Url) { UseShellExecute = true });
-            Log.Information("Links: opened {Url}", Url);
+            // UseShellExecute: without it .NET does not hand a URL to the default browser (G-01). The shell hands the URL
+            // off, so the Process returned, when there is one, is only released.
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+            Log.Information("Links: opened {Url}", url);
             return Result.Succeeded;
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            Log.Warning(ex, "Links: could not open {Url}", Url);
-            message = $"RAD·kit could not open {Url}: {ex.Message}";
+            Log.Warning(ex, "Links: could not open {Url}", url);
+            message = $"RAD·kit could not open {url}: {ex.Message}";
             return Result.Failed;
         }
     }
 }
 
 /// <summary>Links › RAD·kit Repo.</summary>
-public sealed class RepositoryLinkCommand : CoreLinkCommand
-{
-    protected override string Url => CoreLinks.Repository;
-}
+[Transaction(TransactionMode.Manual)]
+[Regeneration(RegenerationOption.Manual)]
+public sealed class RepositoryLinkCommand : CoreLinkCommand;
 
 /// <summary>Links › RAD·kit Help Documentation.</summary>
-public sealed class HelpDocumentationLinkCommand : CoreLinkCommand
-{
-    protected override string Url => CoreLinks.HelpDocumentation;
-}
+[Transaction(TransactionMode.Manual)]
+[Regeneration(RegenerationOption.Manual)]
+public sealed class HelpDocumentationLinkCommand : CoreLinkCommand;
 
 /// <summary>Links › RAD·kit Developer Documentation.</summary>
-public sealed class DeveloperDocumentationLinkCommand : CoreLinkCommand
-{
-    protected override string Url => CoreLinks.DeveloperDocumentation;
-}
+[Transaction(TransactionMode.Manual)]
+[Regeneration(RegenerationOption.Manual)]
+public sealed class DeveloperDocumentationLinkCommand : CoreLinkCommand;
 
 /// <summary>Links › Report Bugs.</summary>
-public sealed class ReportBugsLinkCommand : CoreLinkCommand
-{
-    protected override string Url => CoreLinks.ReportBugs;
-}
+[Transaction(TransactionMode.Manual)]
+[Regeneration(RegenerationOption.Manual)]
+public sealed class ReportBugsLinkCommand : CoreLinkCommand;
 
 /// <summary>Links › About HUML.</summary>
-public sealed class HumlLinkCommand : CoreLinkCommand
-{
-    protected override string Url => CoreLinks.Huml;
-}
+[Transaction(TransactionMode.Manual)]
+[Regeneration(RegenerationOption.Manual)]
+public sealed class HumlLinkCommand : CoreLinkCommand;

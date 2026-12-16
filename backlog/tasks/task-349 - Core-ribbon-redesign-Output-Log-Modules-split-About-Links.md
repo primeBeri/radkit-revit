@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:07:16Z'
-updated_date: '2026-12-16T02:12:04Z'
+updated_date: '2026-12-16T02:58:17Z'
 labels:
   - ribbon
   - icons
@@ -158,4 +158,6 @@ It replaces today's Reload Modules, Update Modules and Open Folders buttons, and
 Found at TASK-344 (2026-12-15): Core's about_32.png and reload_32.png are 1x1 px images, so About and Reload show no icon; folder_16.png and modules_16.png are hand-made (not the Icon Helper). TASK-344 regenerated only the Icon Helper's glyphs; this redesign should give these buttons real icons.
 
 From TASK-348 (2026-12-16): the Links menu's two documentation items point at https://primeberi.github.io/radkit-revit/help/ (RAD·kit Help Documentation) and https://primeberi.github.io/radkit-revit/developer/ (RAD·kit Developer Documentation). Both are section index pages (docs/help/index.md, docs/developer/index.md), so the URLs stay put when pages are added.
+
+Pass 1 (Radberi-ProductionReadiness): no Critical, two Important, five Minor. Fixed: I1, [Transaction]/[Regeneration] on each sealed link command (not inherited from the abstract base), and leg 349-2 now runs Links › RAD·kit Help Documentation and checks 'Links: opened …/help/' with no External Command Failure dialog. I2, the split's IsSynchronizedWithCurrentItem and the face's theme tracking are set right after AddItem, each menu item is added in its own try (warning 'Core ribbon: the {Button} item of {Menu} could not be added'), and a split whose first item fails adds no others. M1, each link's URL is on its layout item (CoreItem.Link) and CoreLinkCommand reads it by class name; a new test pins text → URL. M2, the Process from Process.Start is disposed. M3, a negative run on 2026 with the flag flipped to true: 349-1 FAILed with 'face runs ReloadModules; window: False' (the face check now reads the item from the face's automation id, and clicks the face only when it runs Module Management). M4, MarkRenderer's nested loops braced. M5, rebase before the PR. Out of scope, a draft: OpenModulesFolder/OpenLogsFolder have no try/catch around Process.Start. TASK-115: the Update all tooltip now names RAD·kit Core and module updates.
 <!-- SECTION:NOTES:END -->

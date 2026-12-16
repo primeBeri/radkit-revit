@@ -790,17 +790,31 @@ public class App : ExternalApplication, ICoreStartupHost
         // A pulldown's items are added after AddItem returns: a cast of the data before it gives null (G-03).
         if (panel.AddItem(data) is not PulldownButton menu)
             return;
-        foreach (var child in item.Items)
-        {
-            if (menu.AddPushButton(CorePushData(child, assemblyPath, isDark)) is { } button)
-                Icons.ThemeManager.TrackCore(button, child.Icon);
-        }
 
         // The Modules face always opens Module Management (its first item), never the item run last: a face that changed
-        // to Reload all after one use would reload every module on the next plain click.
+        // to Reload all after one use would reload every module on the next plain click. Set before any item is added, so
+        // an item that fails cannot leave the face synchronised.
         if (menu is SplitButton split)
             split.IsSynchronizedWithCurrentItem = false;
         Icons.ThemeManager.TrackCore(menu, item.Icon);
+
+        // One item that fails does not take the rest of its menu with it, as RibbonBuilder isolates a module's dropdown items.
+        // A split button's face is its first item: if that fails, the rest are not added, so the face never runs another.
+        for (var i = 0; i < item.Items.Count; i++)
+        {
+            var child = item.Items[i];
+            try
+            {
+                if (menu.AddPushButton(CorePushData(child, assemblyPath, isDark)) is { } button)
+                    Icons.ThemeManager.TrackCore(button, child.Icon);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Core ribbon: the {Button} item of {Menu} could not be added", child.Name, item.Name);
+                if (i == 0 && item.Kind == Ribbon.CoreItemKind.Split)
+                    return;
+            }
+        }
     }
 
     private static PushButtonData CorePushData(Ribbon.CoreItem item, string assemblyPath, bool isDark) =>

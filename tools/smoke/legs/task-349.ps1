@@ -99,13 +99,17 @@ sources::
 
 function Test-Smoke349Face($Main, [uint32]$RevitPid, $Result, [string]$After) {
     # The Modules face, after a menu item ran: still Module Management (IsSynchronizedWithCurrentItem = false).
-    $face = Find-Smoke349ById $Main ('%Core%Modules%ModuleManagement_FlyoutButtonExecute$') | Select-Object -First 1
-    $faceName = $face.Current.Name
-    Invoke-Smoke349Async $face
+    # The face's automation id names the item it runs; a synchronised face takes the last item run's. Only a face that
+    # runs Module Management is clicked: another could be Reload all.
+    $face = Find-Smoke349ById $Main ('%Core%Modules%[A-Za-z]+_FlyoutButtonExecute$') | Select-Object -First 1
+    $faceItem = if ($face) { [regex]::Match($face.Current.AutomationId, '%([A-Za-z]+)_FlyoutButtonExecute$').Groups[1].Value } else { '(none)' }
     $management = $null
-    try { $management = Wait-Smoke346Window $RevitPid 'Module Management' -Seconds 30 } catch { }
+    if ($faceItem -eq 'ModuleManagement') {
+        Invoke-Smoke349Async $face
+        try { $management = Wait-Smoke346Window $RevitPid 'Module Management' -Seconds 30 } catch { }
+    }
     Add-SmokeCheck -Result $Result -Name "after $After, the face still opens Module Management" `
-        -Passed ($null -ne $management -and $faceName -eq 'Modules') -Seen "face '$faceName'; window: $([bool]$management)"
+        -Passed ($null -ne $management) -Seen "face runs '$faceItem'; window: $([bool]$management)"
     if ($management) { [RadKitSmoke346]::Close($management); Start-Sleep -Seconds 3 }
 }
 
@@ -143,7 +147,7 @@ function Test-Smoke349Face($Main, [uint32]$RevitPid, $Result, [string]$After) {
     }
     @{
         Id    = '349-2'
-        Title = 'Update all answers from the sources, then the Modules face still opens Module Management; Links lists its seven items'
+        Title = 'Update all answers from the sources, then the Modules face still opens Module Management; Links lists its seven items, and Help opens'
         Run   = {
             param($Paths, $Configuration, $Result)
             Invoke-Smoke349Session $Paths $Result {
@@ -161,14 +165,22 @@ function Test-Smoke349Face($Main, [uint32]$RevitPid, $Result, [string]$After) {
 
                 Test-Smoke349Face $Main $RevitPid $Result 'Update all'
 
-                # Links lists its items. None is run: each opens a browser or Explorer.
+                # Links lists its items, and one runs: the Help documentation opens in the default browser (a tab is left open).
                 $links = Open-Smoke349Menu $Main $Session.Process.Id 'Links'
                 $names = ($links | ForEach-Object { $_.Current.Name }) -join ', '
                 $expected = 'RAD·kit Repo, RAD·kit Help Documentation, RAD·kit Developer Documentation, Report Bugs, Open Modules Folder, Open Logs Folder, About HUML'
                 Add-SmokeCheck -Result $Result -Name 'Links lists the repo, the documentation, bug reports, the folders and HUML' `
                     -Passed ($names -eq $expected) -Seen $names
-                $arrow = Find-Smoke349ById $Main ('^' + [regex]::Escape($smoke349Panel + 'Links') + '$') | Select-Object -First 1
-                if ($arrow) { $arrow.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+                $before = @(Get-SmokeSessionLog $Session).Count
+                Invoke-Smoke349Async ($links | Where-Object { $_.Current.Name -eq 'RAD·kit Help Documentation' } | Select-Object -First 1)
+                $deadline = (Get-Date).AddSeconds(20)
+                do { Start-Sleep -Seconds 1; $opened = @(Get-SmokeSessionLog $Session | Select-Object -Skip $before) -match 'Links: opened' }
+                until ($opened.Count -gt 0 -or (Get-Date) -gt $deadline)
+                $failure = [RadKitSmoke346]::FindAll($RevitPid, 'External Command Failure', $false)
+                foreach ($h in $failure) { [RadKitSmoke346]::Close($h) }
+                Add-SmokeCheck -Result $Result -Name 'Links › RAD·kit Help Documentation runs and opens the Help section' `
+                    -Passed ($opened.Count -gt 0 -and "$opened" -match 'radkit-revit/help/' -and @($failure).Count -eq 0) `
+                    -Seen "$(($opened | ForEach-Object { $_.Trim() }) -join ' ') (failure dialogs: $(@($failure).Count))"
             }
         }
     }

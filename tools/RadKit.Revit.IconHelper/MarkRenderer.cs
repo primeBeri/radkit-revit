@@ -53,20 +53,24 @@ internal static partial class MarkRenderer
             ((size, _) => TileSourceName(size), TileOutputName),
         };
         foreach (var (sourceName, outputName) in sets)
-        foreach (var size in Sizes)
-            foreach (var isDark in new[] { false, true })
+        {
+            foreach (var size in Sizes)
             {
-                var source = Path.Combine(assets.FullName, sourceName(size, isDark));
-                try
+                foreach (var isDark in new[] { false, true })
                 {
-                    icons.Add((source, Path.Combine(output.FullName, outputName(size, isDark)), RenderToPng(File.ReadAllText(source), size)));
-                }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or XmlException)
-                {
-                    Console.Error.WriteLine($"[radkit-icons] ERROR: {source}: {ex.Message} No icon was written.");
-                    return 1;
+                    var source = Path.Combine(assets.FullName, sourceName(size, isDark));
+                    try
+                    {
+                        icons.Add((source, Path.Combine(output.FullName, outputName(size, isDark)), RenderToPng(File.ReadAllText(source), size)));
+                    }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or XmlException)
+                    {
+                        Console.Error.WriteLine($"[radkit-icons] ERROR: {source}: {ex.Message} No icon was written.");
+                        return 1;
+                    }
                 }
             }
+        }
 
         try
         {

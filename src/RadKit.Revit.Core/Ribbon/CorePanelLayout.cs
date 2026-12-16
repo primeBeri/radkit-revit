@@ -19,12 +19,17 @@ internal enum CoreItemKind
 /// One item of Core's panel. <paramref name="Icon"/> names Core's embedded icon
 /// (<c>RadKit.Revit.Core.Resources.{Icon}_{16|32}_{D|L}.png</c>); <paramref name="Command"/> is the full name of a push
 /// button's command class, and null for a split button or a pulldown, whose <paramref name="Items"/> are push buttons.
+/// <paramref name="Url"/> is the page a Links item opens (<c>CoreLinkCommand</c> reads it here), and null otherwise.
 /// </summary>
 internal sealed record CoreItem(
-    string Name, string Text, string Tooltip, string Icon, CoreItemKind Kind, string? Command, IReadOnlyList<CoreItem> Items)
+    string Name, string Text, string Tooltip, string Icon, CoreItemKind Kind, string? Command, IReadOnlyList<CoreItem> Items,
+    string? Url = null)
 {
     public static CoreItem Push(string name, string text, string tooltip, string icon, string command) =>
         new(name, text, tooltip, icon, CoreItemKind.Push, command, []);
+
+    public static CoreItem Link(string name, string text, string tooltip, string icon, string command, string url) =>
+        new(name, text, tooltip, icon, CoreItemKind.Push, command, [], url);
 
     public static CoreItem Menu(CoreItemKind kind, string name, string text, string tooltip, string icon, params CoreItem[] items) =>
         new(name, text, tooltip, icon, kind, null, items);
@@ -53,7 +58,7 @@ internal static class CorePanelLayout
                 "Unload every module, re-scan the modules folder and load them again. Save your model first.", "refresh",
                 Commands + nameof(Core.Commands.ReloadModulesCommand)),
             CoreItem.Push("UpdateModules", "Update all…",
-                "Check the update sources and list every update found, each one ticked. Nothing installs until you choose Update.",
+                "Check the update sources for RAD·kit Core and module updates, and list every one found, ticked. Nothing installs until you choose Update.",
                 "trayarrowdown", Commands + nameof(Core.Commands.UpdateModulesCommand))),
 
         CoreItem.Push("About", "About",
@@ -62,24 +67,34 @@ internal static class CorePanelLayout
 
         CoreItem.Menu(CoreItemKind.Pulldown, "Links", "Links",
             "RAD·kit's repository, documentation and bug reports, and its folders.", "link",
-            CoreItem.Push("RepositoryLink", "RAD·kit Repo", "Open RAD·kit's source repository on GitHub.", "cubeoutline",
-                Commands + nameof(Core.Commands.RepositoryLinkCommand)),
-            CoreItem.Push("HelpDocumentationLink", "RAD·kit Help Documentation",
+            CoreItem.Link("RepositoryLink", "RAD·kit Repo", "Open RAD·kit's source repository on GitHub.", "cubeoutline",
+                Commands + nameof(Core.Commands.RepositoryLinkCommand), CoreLinks.Repository),
+            CoreItem.Link("HelpDocumentationLink", "RAD·kit Help Documentation",
                 "Open RAD·kit's help: installing, distributing and configuring it.", "filedocumentoutline",
-                Commands + nameof(Core.Commands.HelpDocumentationLinkCommand)),
-            CoreItem.Push("DeveloperDocumentationLink", "RAD·kit Developer Documentation",
+                Commands + nameof(Core.Commands.HelpDocumentationLinkCommand), CoreLinks.HelpDocumentation),
+            CoreItem.Link("DeveloperDocumentationLink", "RAD·kit Developer Documentation",
                 "Open RAD·kit's developer documentation: writing, testing and publishing modules.", "filedocumentoutline",
-                Commands + nameof(Core.Commands.DeveloperDocumentationLinkCommand)),
-            CoreItem.Push("ReportBugsLink", "Report Bugs", "Report a bug in RAD·kit's GitHub Issues.", "bug",
-                Commands + nameof(Core.Commands.ReportBugsLinkCommand)),
+                Commands + nameof(Core.Commands.DeveloperDocumentationLinkCommand), CoreLinks.DeveloperDocumentation),
+            CoreItem.Link("ReportBugsLink", "Report Bugs", "Report a bug in RAD·kit's GitHub Issues.", "bug",
+                Commands + nameof(Core.Commands.ReportBugsLinkCommand), CoreLinks.ReportBugs),
             CoreItem.Push("OpenModulesFolder", "Open Modules Folder", "Open the Modules folder in Explorer.", "folderopen",
                 Commands + nameof(Core.Commands.OpenModulesFolderCommand)),
             CoreItem.Push("OpenLogsFolder", "Open Logs Folder", "Open the Logs folder in Explorer.", "folderopen",
                 Commands + nameof(Core.Commands.OpenLogsFolderCommand)),
-            CoreItem.Push("HumlLink", "About HUML",
+            CoreItem.Link("HumlLink", "About HUML",
                 "Open huml.io: HUML is the format module.huml and config.huml are written in.", "link",
-                Commands + nameof(Core.Commands.HumlLinkCommand))),
+                Commands + nameof(Core.Commands.HumlLinkCommand), CoreLinks.Huml)),
     ];
+
+    /// <summary>The page the Links item whose command class is <paramref name="commandTypeFullName"/> opens, or null.</summary>
+    public static string? UrlFor(string commandTypeFullName)
+    {
+        foreach (var item in Items)
+            foreach (var child in item.Items)
+                if (child.Command == commandTypeFullName)
+                    return child.Url;
+        return null;
+    }
 }
 
 /// <summary>The pages Core's Links menu opens (TASK-349). The documentation is the GitHub Pages site (TASK-348): its Help

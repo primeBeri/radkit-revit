@@ -112,6 +112,25 @@ public class CorePanelLayoutTests
         Assert.True(File.Exists(Path.Combine(TestAssets.RepoRoot, "docs", "developer", "index.md")));
     }
 
+    // Which page each Links item opens: CoreLinkCommand reads it from the layout by its class, so this pins it (review M1).
+    [Fact]
+    public void EachLinksItem_OpensItsOwnPage_ThroughItsCommandClass()
+    {
+        var links = CorePanelLayout.Items.Single(i => i.Kind == CoreItemKind.Pulldown).Items.Where(i => i.Url is not null).ToList();
+
+        Assert.Equal(
+            [
+                ("RAD·kit Repo", CoreLinks.Repository),
+                ("RAD·kit Help Documentation", CoreLinks.HelpDocumentation),
+                ("RAD·kit Developer Documentation", CoreLinks.DeveloperDocumentation),
+                ("Report Bugs", CoreLinks.ReportBugs),
+                ("About HUML", CoreLinks.Huml),
+            ],
+            links.Select(i => (i.Text, i.Url!)));
+        Assert.All(links, i => Assert.Equal(i.Url, CorePanelLayout.UrlFor(i.Command!)));
+        Assert.Null(CorePanelLayout.UrlFor(Commands + "OpenModulesFolderCommand"));
+    }
+
     [Fact]
     public void EveryLink_IsHttps()
     {
