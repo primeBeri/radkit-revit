@@ -19,6 +19,8 @@
       RadKitPackageOutputPath    where zips go; defaults to $(MSBuildProjectDirectory)\bin\RadKitPackages\
       RadKitPackYears            the years RadKitPack builds; defaults to the supported years within module.huml's range
       RadKitPackConfiguration    the configuration RadKitPack builds each year with; defaults to Release
+      RadKitPackReleaseNotes     a text file of release notes: each zip gets a {id}-{version}-revit{year}.huml sidecar
+                                 beside it, which a path source reads (TASK-249); relative to the project folder
 
     One command packs every year: dotnet build MyModule.csproj -t:RadKitPack
 
@@ -90,15 +92,17 @@
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <ManifestPath ParameterType="System.String" Required="true" />
+      <Guid ParameterType="System.String" Output="true" />
       <Id ParameterType="System.String" Output="true" />
       <Version ParameterType="System.String" Output="true" />
+      <MinCoreVersion ParameterType="System.String" Output="true" />
       <MinRevitVersion ParameterType="System.String" Output="true" />
       <MaxRevitVersion ParameterType="System.String" Output="true" />
       <Problem ParameterType="System.String" Output="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Fragment" Language="cs"><![CDATA[
-        Id = Version = MinRevitVersion = MaxRevitVersion = Problem = "";
+        Guid = Id = Version = MinCoreVersion = MinRevitVersion = MaxRevitVersion = Problem = "";
         if (!System.IO.File.Exists(ManifestPath))
         {
             Problem = "there is no module.huml at " + ManifestPath;
@@ -115,8 +119,10 @@
             }
             return "";
         }
+        Guid = Read("guid");
         Id = Read("id");
         Version = Read("version");
+        MinCoreVersion = Read("min-core-version");
         MinRevitVersion = Read("min-revit-version");
         MaxRevitVersion = Read("max-revit-version");
 
@@ -163,6 +169,65 @@
                           "' (sources read " + (parsedVersion == null ? "no version" : "id '" + parsedId + "', version '" + parsedVersion + "'") +
                           "). Use a semantic version such as 1.2.0 or 1.2.0-beta.1";
         }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- The release-notes sidecar beside a zip (TASK-249): what a path source reads as UpdateSidecar (FileSystemSource).
+       The notes are one double-quoted string with HUML's escapes, not a """ block, so no tab, trailing space or """ in
+       them can break the file; a control character HUML cannot escape is dropped. -->
+  <UsingTask TaskName="RadKitWritePackSidecar" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <SidecarPath ParameterType="System.String" Required="true" />
+      <NotesPath ParameterType="System.String" Required="true" />
+      <Guid ParameterType="System.String" />
+      <Id ParameterType="System.String" Required="true" />
+      <Version ParameterType="System.String" Required="true" />
+      <MinCoreVersion ParameterType="System.String" />
+      <MinRevitVersion ParameterType="System.String" />
+      <MaxRevitVersion ParameterType="System.String" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        string Quote(string text)
+        {
+            var quoted = new System.Text.StringBuilder("\"");
+            foreach (var c in text)
+            {
+                switch (c)
+                {
+                    case '\\': quoted.Append("\\\\"); break;
+                    case '"': quoted.Append("\\\""); break;
+                    case '\n': quoted.Append("\\n"); break;
+                    case '\t': quoted.Append("\\t"); break;
+                    case '\b': quoted.Append("\\b"); break;
+                    case '\f': quoted.Append("\\f"); break;
+                    case '\v': quoted.Append("\\v"); break;
+                    default: if (c >= ' ') quoted.Append(c); break;
+                }
+            }
+            return quoted.Append('"').ToString();
+        }
+        bool IsYear(string text) => !string.IsNullOrEmpty(text) && text.Length <= 9 && System.Linq.Enumerable.All(text, char.IsDigit);
+
+        string notes;
+        try { notes = System.IO.File.ReadAllText(NotesPath).Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd(); }
+        catch (System.Exception ex) when (ex is System.IO.IOException || ex is System.UnauthorizedAccessException)
+        {
+            Log.LogError(null, "RADKIT013", null, NotesPath, 0, 0, 0, 0, "{0}",
+                "RAD\u00B7kit: cannot read the release notes at " + NotesPath + ": " + ex.Message);
+            return false;
+        }
+        var lines = new System.Collections.Generic.List<string> { "%HUML v0.2.0" };
+        if (!string.IsNullOrEmpty(Guid)) lines.Add("guid: " + Quote(Guid));
+        lines.Add("id: " + Quote(Id));
+        lines.Add("version: " + Quote(Version));
+        if (!string.IsNullOrEmpty(MinCoreVersion)) lines.Add("min-core-version: " + Quote(MinCoreVersion));
+        if (IsYear(MinRevitVersion)) lines.Add("min-revit-version: " + MinRevitVersion);
+        if (IsYear(MaxRevitVersion)) lines.Add("max-revit-version: " + MaxRevitVersion);
+        lines.Add("release-notes: " + Quote(notes));
+        System.IO.File.WriteAllText(SidecarPath, string.Join("\n", lines) + "\n", new System.Text.UTF8Encoding(false));
       ]]></Code>
     </Task>
   </UsingTask>
@@ -399,8 +464,10 @@
   <!-- module.huml read once for both pack targets, with the one RADKIT009 for a manifest that cannot name the zip. -->
   <Target Name="_RadKitReadPackManifest">
     <RadKitReadModuleManifest ManifestPath="$(ProjectDir)module.huml">
+      <Output TaskParameter="Guid" PropertyName="_RadKitPackGuid" />
       <Output TaskParameter="Id" PropertyName="_RadKitPackId" />
       <Output TaskParameter="Version" PropertyName="_RadKitPackVersion" />
+      <Output TaskParameter="MinCoreVersion" PropertyName="_RadKitPackMinCoreVersion" />
       <Output TaskParameter="MinRevitVersion" PropertyName="_RadKitPackMinYear" />
       <Output TaskParameter="MaxRevitVersion" PropertyName="_RadKitPackMaxYear" />
       <Output TaskParameter="Problem" PropertyName="_RadKitPackProblem" />
@@ -432,7 +499,7 @@
   <!-- Packs this year's zip, {id}-{version}-revit{year}.zip with id and version from module.huml, from the same
        @(RadKitModulePayload) the deploy mirrors, so the zip and the deployed folder cannot differ (TASK-182). Runs after
        the build when RadKitPackModule=true; RadKitPack sets it for each year. -->
-  <Target Name="RadKitPackModuleZip" AfterTargets="Build" DependsOnTargets="RadKitResolveModulePayload;_RadKitReadPackManifest;_RadKitCheckMachinePaths"
+  <Target Name="RadKitPackModuleZip" AfterTargets="Build" DependsOnTargets="_RadKitCheckPackReleaseNotes;RadKitResolveModulePayload;_RadKitReadPackManifest;_RadKitCheckMachinePaths"
           Condition="'$(RadKitModule)'=='true' and '$(RadKitPackModule)'=='true'">
     <!-- The pack-bundle.ps1 check for modules: every DLL in the zip that references RevitAPI or RevitAPIUI must reference
          this year's major, or Revit would load it against an API it was not built for. -->
@@ -460,6 +527,39 @@
     <Message Text="[RadKit] Packed $(AssemblyName) → $(_RadKitPackZip)" Importance="high" />
   </Target>
 
+  <!-- TASK-249: the notes file the sidecar is written from. RadKitPack's resolution (passed to each year through the
+       environment) wins over the project's own value, so a -p: given to RadKitPack reaches the years even when the
+       project sets the knob too: an environment variable alone would lose to the project. -->
+  <PropertyGroup>
+    <_RadKitPackNotesPath Condition="'$(_RadKitPackReleaseNotesFromPack)'!=''">$(_RadKitPackReleaseNotesFromPack)</_RadKitPackNotesPath>
+    <_RadKitPackNotesPath Condition="'$(_RadKitPackReleaseNotesFromPack)'=='' and '$(RadKitPackReleaseNotes)'!=''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(RadKitPackReleaseNotes)'))</_RadKitPackNotesPath>
+  </PropertyGroup>
+
+  <!-- RADKIT013: the knob names no file (nothing there, or a folder). Checked before RadKitPack starts any year and before
+       a year's zip is written, so a failed pack never leaves a zip without its sidecar. -->
+  <Target Name="_RadKitCheckPackReleaseNotes" Condition="'$(_RadKitPackNotesPath)'!=''">
+    <PropertyGroup>
+      <_RadKitPackNotesIsFolder>$([System.IO.Directory]::Exists('$(_RadKitPackNotesPath)'))</_RadKitPackNotesIsFolder>
+    </PropertyGroup>
+    <Error Code="RADKIT013" Condition="!Exists('$(_RadKitPackNotesPath)') or '$(_RadKitPackNotesIsFolder)'=='True'"
+           Text="RAD·kit: cannot pack module '$(AssemblyName)': RadKitPackReleaseNotes names $(_RadKitPackNotesPath), which is not a file. Name a text file of release notes, or leave RadKitPackReleaseNotes unset." />
+  </Target>
+
+  <!-- TASK-249: with RadKitPackReleaseNotes, the zip gets a sidecar beside it, {id}-{version}-revit{year}.huml: the notes
+       and module.huml's guid, id, version and compatibility fields, as a path source reads them. Without the knob nothing
+       is written, and a sidecar written by hand is left alone. -->
+  <Target Name="_RadKitWritePackSidecar" AfterTargets="RadKitPackModuleZip" DependsOnTargets="_RadKitCheckPackReleaseNotes;_RadKitReadPackManifest"
+          Condition="'$(RadKitModule)'=='true' and '$(RadKitPackModule)'=='true' and '$(_RadKitPackNotesPath)'!=''">
+    <PropertyGroup>
+      <_RadKitPackSidecar>$(_RadKitPackageOutputDir)$(_RadKitPackId)-$(_RadKitPackVersion)-revit$(RadKitModuleRevitYear).huml</_RadKitPackSidecar>
+    </PropertyGroup>
+    <MakeDir Directories="$(_RadKitPackageOutputDir)" />
+    <RadKitWritePackSidecar SidecarPath="$(_RadKitPackSidecar)" NotesPath="$(_RadKitPackNotesPath)" Guid="$(_RadKitPackGuid)"
+                            Id="$(_RadKitPackId)" Version="$(_RadKitPackVersion)" MinCoreVersion="$(_RadKitPackMinCoreVersion)"
+                            MinRevitVersion="$(_RadKitPackMinYear)" MaxRevitVersion="$(_RadKitPackMaxYear)" />
+    <Message Text="[RadKit] Wrote the release-notes sidecar → $(_RadKitPackSidecar)" Importance="high" />
+  </Target>
+
   <!-- The one command (TASK-182): dotnet build MyModule.csproj -t:RadKitPack. Each year is a separate build process
        (its own restore and evaluation; an in-process restore can leave a stale import) that receives only
        -c $(RadKitPackConfiguration) -p:RevitYear={year} -p:RadKitPackModule=true -p:RadKitDeployModule=false, plus a
@@ -468,7 +568,7 @@
        in a folder name (TASK-182, TASK-319). cmd expands the quoted %RadKitPackProject% once and never rescans its value;
        the child reads RadKitPackageOutputPath as a property, which the props only default when it is empty. Years outside module.huml's
        min-/max-revit-version are skipped. -->
-  <Target Name="RadKitPack" DependsOnTargets="_RadKitPackRequireModule;_RadKitReadPackManifest">
+  <Target Name="RadKitPack" DependsOnTargets="_RadKitPackRequireModule;_RadKitReadPackManifest;_RadKitCheckPackReleaseNotes">
     <ItemGroup>
       <_RadKitPackYear Include="$(RadKitPackYears)" />
       <_RadKitPackYear Remove="@(_RadKitPackYear)" Condition="'$(_RadKitPackMinYear)'!='' and %(Identity) &lt; $(_RadKitPackMinYear)" />
@@ -483,7 +583,7 @@
       <_RadKitPackRestoreArgs Condition="'$(RestoreLockedMode)'=='true'">-p:RestoreLockedMode=true</_RadKitPackRestoreArgs>
     </PropertyGroup>
     <Exec Command="&quot;$(_RadKitDotnet)&quot; build &quot;%25RadKitPackProject%25&quot; -nologo --no-incremental -c &quot;$(RadKitPackConfiguration)&quot; -p:RevitYear=%(_RadKitPackYear.Identity) -p:ContinuousIntegrationBuild=true -p:RadKitPackModule=true -p:RadKitDeployModule=false $(_RadKitPackRestoreArgs)"
-          EnvironmentVariables="RadKitPackProject=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'));RadKitPackageOutputPath=$([MSBuild]::Escape('$(_RadKitPackageOutputDir)'))" />
+          EnvironmentVariables="RadKitPackProject=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'));RadKitPackageOutputPath=$([MSBuild]::Escape('$(_RadKitPackageOutputDir)'));_RadKitPackReleaseNotesFromPack=$([MSBuild]::Escape('$(_RadKitPackNotesPath)'))" />
     <Message Text="[RadKit] RadKitPack: $(AssemblyName) packed for @(_RadKitPackYear->'%(Identity)', ', ') in $(_RadKitPackageOutputDir)" Importance="high" />
   </Target>
 </Project>

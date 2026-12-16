@@ -106,6 +106,12 @@ A same-name `.huml` beside a zip (`survey-export-1.2.0-revit2026.huml`) is an op
 comes from the file name alone, and Core reads the rest from the zip after download. A sidecar that does not parse is
 logged and ignored; it never drops the asset. A `path` source does not exclude prerelease versions.
 
+`RadKitPack` writes the sidecar for you when the project names a notes file: `<RadKitPackReleaseNotes>RELEASE-NOTES.md</RadKitPackReleaseNotes>`
+in the `.csproj`, or `-p:RadKitPackReleaseNotes="RELEASE-NOTES.md"` on the command (quoted: `-p:` splits a value at a
+comma). The file is read as UTF-8; line endings become `\n`, trailing white space is trimmed, and a control character
+other than tab or new line is dropped. The other fields come from `module.huml`. It never deletes a sidecar, so one you
+wrote by hand stays when the knob is unset. A missing notes file stops the pack before any zip (`RADKIT013`).
+
 ### A GitHub release
 
 Create a release and upload the per-year zips as its assets. Nothing else is needed:

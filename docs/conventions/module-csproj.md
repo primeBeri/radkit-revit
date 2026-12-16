@@ -189,6 +189,7 @@ a library that keeps process-wide state across loads needs a Revit restart to pi
 | `RadKitPackageOutputPath` | `{project}\bin\RadKitPackages\` | Where the zips go. |
 | `RadKitPackYears` | the supported years | The years `RadKitPack` builds, within `min-`/`max-revit-version`. |
 | `RadKitPackConfiguration` | `Release` | The configuration `RadKitPack` builds each year with. |
+| `RadKitPackReleaseNotes` | unset | A text file of release notes, relative to the project folder: each zip gets a same-name `.huml` sidecar for a `path` source ([publishing](module-publishing.md)). A missing file fails the pack (`RADKIT013`). |
 
 Multi-year module repos can mirror RAD·kit's own build configurations (`Debug R25`, `Release R26`,
 …, deriving `RevitYear` in their `Directory.Build.props` only when it isn't already set, as RAD·kit does, so
