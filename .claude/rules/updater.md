@@ -15,7 +15,7 @@ headless-tested end to end.
 
 ## Staging and crash-safe reconciliation (`UpdateStaging`)
 
-Layout: `%APPDATA%\RadKit\Revit\{year}\Staging\` — `{guid}\` staged, `{guid}.journal` in-flight,
+Layout: `%APPDATA%\RadKit\Revit\{year}\Staging\` — `{guid}\` staged, `{guid}.journal` in-flight, `{guid}.target` its folder,
 `.tmp-*` extractions and consumed sources, `quarantine\` rejects. Both the module updater and core self-update ride on it.
 
 - Run `Reconcile(modulesDirectory)` **before** the module scan, as its own `StartupStep`
@@ -71,8 +71,10 @@ Layout: `%APPDATA%\RadKit\Revit\{year}\Staging\` — `{guid}\` staged, `{guid}.j
 - Keep backups in the staging root, **never in the modules directory**. Its only transient folders are
   `.radkit-incoming-*` and `.radkit-consumed-*`, swept at the start of every reconcile; one can outlive it, so the
   scan and `FindInstalledDirectoryByGuid` skip every `.radkit-*` folder (`IsTransientModulesFolder`).
-- Match installed modules by GUID (`FindInstalledDirectoryByGuid`), never by directory name; no match →
-  fresh install under the manifest `id`, still contained.
+- Match installed modules by GUID (`FindInstalledDirectoryByGuid`), never by directory name; no match → the folder
+  an in-session update recorded (`{guid}.target`, TASK-265) if it is still a broken module directly in Modules, else a
+  fresh install under the manifest `id`, still contained. Record the folder as soon as the update finds its record,
+  before any exit that leaves it staged; keep it while the staged copy is (a skipped apply retries).
 - Parse `module.huml` only with `ManifestHuml.Options`; add manifest converters there, not at a call
   site.
 - Never add a second staging path: in session, stage first, then attempt the live swap.

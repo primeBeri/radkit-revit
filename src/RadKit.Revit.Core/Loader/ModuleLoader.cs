@@ -608,6 +608,8 @@ internal sealed class ModuleLoader
         }
 
         var moduleId = record.Manifest!.Id;
+        // Before anything can leave it staged for the next start, whose reconcile may not read the folder's GUID (TASK-265).
+        staging.RememberInstalledFolder(moduleGuid, record.DirectoryPath);
 
         // TASK-172: another same-year Revit may be applying or settling updates in this staging root. Wait for it
         // before checking the staged files (so no one re-stages them after the check) and before touching the running
@@ -811,6 +813,7 @@ internal sealed class ModuleLoader
 
         var moduleId = record.Manifest!.Id;
         var state = record.State;
+        staging.RememberInstalledFolder(moduleGuid, record.DirectoryPath); // as UpdateModule does (TASK-265)
         // An instance in Error still held (a backstop since TASK-329) is owed OnUnload, and its files are free once it is
         // released (TASK-271); that waits until the staged files have been checked, below.
         var releasable = state == ModuleState.Error && HoldsLoadContext(record);

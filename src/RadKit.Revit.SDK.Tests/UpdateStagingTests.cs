@@ -1045,6 +1045,101 @@ public sealed class UpdateStagingTests : IDisposable
         Assert.Equal("repaired", File.ReadAllText(Path.Combine(broken, "marker.txt")));
     }
 
+    // TASK-265: the folder an in-session update meant (RememberInstalledFolder) is used when no folder shows the GUID,
+    // but only for a folder of the modules directory whose module.huml does not read: the module it was, broken since.
+    [Fact]
+    public void Reconcile_TheRememberedFolder_OfAModuleWhoseManifestBroke_IsWhereTheUpdateLands()
+    {
+        var handCopied = Path.Combine(_modulesDir, "HandCopied");
+        Directory.CreateDirectory(handCopied);
+        File.WriteAllText(Path.Combine(handCopied, "module.huml"), "not huml at all {{{");
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.1.0", marker: "repaired");
+        _staging.StageFromZip(ModuleGuid, zip);
+        _staging.RememberInstalledFolder(ModuleGuid, handCopied);
+
+        var result = Assert.Single(_staging.Reconcile(_modulesDir));
+
+        Assert.Equal(StagedUpdateOutcome.Applied, result.Outcome);
+        Assert.Equal("repaired", File.ReadAllText(Path.Combine(handCopied, "marker.txt")));
+        Assert.False(Directory.Exists(Path.Combine(_modulesDir, "rad.test.staged")));
+        Assert.Empty(Directory.EnumerateFiles(_stagingRoot, "*.target"));
+    }
+
+    [Theory]
+    [InlineData("another module")]
+    [InlineData("no manifest")]
+    [InlineData("outside")]
+    [InlineData("nested")]
+    [InlineData("missing")]
+    [InlineData("transient")]
+    public void Reconcile_ARememberedFolderThatIsNotTheBrokenModule_IsNotUsed(string what)
+    {
+        var remembered = what switch
+        {
+            "outside" => Path.Combine(_tempRoot, "Elsewhere"),
+            "nested" => Path.Combine(_modulesDir, "Outer", "Inner"),
+            "transient" => Path.Combine(_modulesDir, ".radkit-incoming-1"),
+            _ => Path.Combine(_modulesDir, "Remembered"),
+        };
+        if (what != "missing")
+            Directory.CreateDirectory(remembered);
+        if (what == "another module")
+            WriteModuleContent(remembered, OtherGuid, "rad.test.other", "1.0.0", marker: "other");
+        else if (what is "outside" or "nested" or "transient")
+            File.WriteAllText(Path.Combine(remembered, "module.huml"), "not huml at all {{{");
+        // A transient folder is the reconcile's own to sweep (TASK-284): only the install's place is asserted for it.
+        var before = Directory.Exists(remembered) && what != "transient" ? Snapshot(remembered) : null;
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.1.0", marker: "new");
+        _staging.StageFromZip(ModuleGuid, zip);
+        _staging.RememberInstalledFolder(ModuleGuid, remembered);
+
+        var result = Assert.Single(_staging.Reconcile(_modulesDir));
+
+        Assert.Equal(StagedUpdateOutcome.Applied, result.Outcome);
+        Assert.Equal("new", File.ReadAllText(Path.Combine(_modulesDir, "rad.test.staged", "marker.txt")));
+        if (before is not null)
+            Assert.Equal(before, Snapshot(remembered));
+        Assert.Empty(Directory.EnumerateFiles(_stagingRoot, "*.target"));
+    }
+
+    // Review I1: an apply skipped because the folder is in use keeps its staged copy for the next start, and so its
+    // remembered folder: else the retry finds no GUID and installs beside the broken module after all.
+    [Fact]
+    public void Reconcile_AnApplySkippedForAFolderInUse_KeepsTheRememberedFolder_ForTheRetry()
+    {
+        var handCopied = Path.Combine(_modulesDir, "HandCopied");
+        Directory.CreateDirectory(handCopied);
+        File.WriteAllText(Path.Combine(handCopied, "module.huml"), "not huml at all {{{");
+        var held = Path.Combine(handCopied, "held.txt");
+        File.WriteAllText(held, "open in another program");
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.1.0", marker: "repaired");
+        _staging.StageFromZip(ModuleGuid, zip);
+        _staging.RememberInstalledFolder(ModuleGuid, handCopied);
+
+        using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Equal(StagedUpdateOutcome.Skipped, Assert.Single(_staging.Reconcile(_modulesDir)).Outcome);
+        Assert.Single(Directory.EnumerateFiles(_stagingRoot, "*.target"));
+
+        Assert.Equal(StagedUpdateOutcome.Applied, Assert.Single(_staging.Reconcile(_modulesDir)).Outcome);
+        Assert.Equal("repaired", File.ReadAllText(Path.Combine(handCopied, "marker.txt")));
+        Assert.Equal(new[] { handCopied }, Directory.EnumerateDirectories(_modulesDir));
+    }
+
+    [Fact]
+    public void ARememberedFolder_GoesWithItsStagedUpdate_WhenItIsDiscarded_OrOutlivesIt()
+    {
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.1.0");
+        _staging.StageFromZip(ModuleGuid, zip);
+        _staging.RememberInstalledFolder(ModuleGuid, Path.Combine(_modulesDir, "Somewhere"));
+        _staging.DiscardStaged(ModuleGuid);
+        Assert.Empty(Directory.EnumerateFiles(_stagingRoot, "*.target"));
+
+        // One left by an update applied in session (no staged copy left): the next start removes it.
+        _staging.RememberInstalledFolder(OtherGuid, Path.Combine(_modulesDir, "Elsewhere"));
+        _staging.Reconcile(_modulesDir);
+        Assert.Empty(Directory.EnumerateFiles(_stagingRoot, "*.target"));
+    }
+
     [Fact]
     public void Reconcile_ExistingModule_ReplacesContentInPlace()
     {
