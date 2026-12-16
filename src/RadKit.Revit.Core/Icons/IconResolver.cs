@@ -9,15 +9,14 @@ namespace RadKit.Revit.Core.Icons;
 
 /// <summary>
 /// Resolves an icon name + size + theme to a frozen BitmapImage.
-/// Falls back to an embedded placeholder PNG when the module icon file is missing.
+/// Falls back to the RAD·kit mark (<see cref="Fallback"/>) for a button with no icon or a missing icon file (TASK-345).
 /// Phase 4 — file-based icons only; custom path prefix support deferred to future phase.
 /// Resolved bitmaps are cached (TASK-037) — see .claude/rules/icons.md for the cache design.
 /// </summary>
 internal static class IconResolver
 {
-    // Placeholders loaded once at startup from embedded Core resources.
-    // These are the fallback shown when a module's icon file is missing.
-    // Static initialiser — class loaded on first use.
+    // The fallback, loaded once from embedded Core resources: the RAD·kit mark per size and theme, which the Icon Helper
+    // renders (radkit-icons mark; the resource names predate it). Static initialiser — class loaded on first use.
     private static readonly BitmapImage? _placeholder16D = LoadEmbeddedPlaceholder("placeholder_16_D.png");
     private static readonly BitmapImage? _placeholder16L = LoadEmbeddedPlaceholder("placeholder_16_L.png");
     private static readonly BitmapImage? _placeholder32D = LoadEmbeddedPlaceholder("placeholder_32_D.png");
@@ -31,6 +30,9 @@ internal static class IconResolver
     private static readonly ConcurrentDictionary<string, BitmapImage> _moduleCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, BitmapImage> _coreCache = new(StringComparer.OrdinalIgnoreCase);
 
+    // TASK-345: the missing icon files already warned about, so a theme switch or a reload doesn't repeat the warning.
+    private static readonly ConcurrentDictionary<string, byte> _warnedMissing = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>
     /// Test-only: clears BOTH process-wide caches so <c>IconResolverTests</c> are order-independent
     /// (TASK-075, QC-22). Never called in production — module eviction goes through
@@ -40,6 +42,7 @@ internal static class IconResolver
     {
         _moduleCache.Clear();
         _coreCache.Clear();
+        _warnedMissing.Clear();
     }
 
     /// <summary>
@@ -75,13 +78,15 @@ internal static class IconResolver
     }
 
     /// <summary>
-    /// Resolves an icon to a BitmapImage.
-    /// Looks for {iconName}_{size}_{D|L}.png in moduleIconDir.
-    /// Falls back to embedded placeholder on any failure.
-    /// Never throws — missing icons are non-fatal (ribbon button shows without icon).
+    /// Resolves a module icon: {iconName}_{size}_{D|L}.png in moduleIconDir. A button with no icon (a null or blank
+    /// name), a name that is not a plain file name, and a file that is missing or unreadable get <see cref="Fallback"/>,
+    /// the RAD·kit mark; a missing file is logged once, until the module's cache is cleared (TASK-345). Never throws.
     /// </summary>
-    public static BitmapImage? Resolve(string iconName, int size, bool isDark, string moduleIconDir)
+    public static BitmapImage? Resolve(string? iconName, int size, bool isDark, string moduleIconDir)
     {
+        if (string.IsNullOrWhiteSpace(iconName))
+            return GetPlaceholder(size, isDark);
+
         // Reject path separators / traversal in the icon name so it cannot read outside moduleIconDir.
         if (iconName != Path.GetFileName(iconName))
             return GetPlaceholder(size, isDark);
@@ -108,8 +113,12 @@ internal static class IconResolver
                 Log.Warning(ex, "IconResolver: failed to load icon {FilePath}", fullPath);
             }
         }
+        else if (_warnedMissing.TryAdd(fullPath, 0))
+        {
+            Log.Warning("IconResolver: icon file {FilePath} is missing, so the button shows the RAD·kit mark", fullPath);
+        }
 
-        // Fallback: embedded placeholder — always available, never null if csproj is correct
+        // Fallback: the embedded RAD·kit mark — always available, never null if csproj is correct
         return GetPlaceholder(size, isDark);
     }
 
@@ -128,7 +137,21 @@ internal static class IconResolver
             if (key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 _moduleCache.TryRemove(key, out _);
         }
+
+        // A reload reports the module's still-missing icon files again, in that reload's log.
+        var dir = Path.TrimEndingDirectorySeparator(moduleIconDir);
+        foreach (var file in _warnedMissing.Keys)
+        {
+            if (string.Equals(Path.GetDirectoryName(file), dir, StringComparison.OrdinalIgnoreCase))
+                _warnedMissing.TryRemove(file, out _);
+        }
     }
+
+    /// <summary>
+    /// The image a button shows with no icon or a missing icon file: the RAD·kit mark for this size and theme, the heavy
+    /// cut at 16 px (TASK-345). Null only if Core's embedded resources are missing.
+    /// </summary>
+    internal static BitmapImage? Fallback(int size, bool isDark) => GetPlaceholder(size, isDark);
 
     private static BitmapImage? GetPlaceholder(int size, bool isDark) => (size, isDark) switch
     {
