@@ -30,9 +30,10 @@ internal static class IconResolver
     private static readonly ConcurrentDictionary<string, BitmapImage> _moduleCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, BitmapImage> _coreCache = new(StringComparer.OrdinalIgnoreCase);
 
-    // TASK-345: the missing icon files already warned about, so a theme switch doesn't repeat the warning. Keyed like
+    // TASK-345, TASK-357: the icon files already warned about (missing, or not a PNG), so a theme switch doesn't repeat the
+    // warning. Keyed like
     // _moduleCache, dir|file, so ClearModuleCache re-arms them by the same prefix.
-    private static readonly ConcurrentDictionary<string, byte> _warnedMissing = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, byte> _warnedFiles = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Test-only: clears BOTH process-wide caches so <c>IconResolverTests</c> are order-independent
@@ -43,7 +44,7 @@ internal static class IconResolver
     {
         _moduleCache.Clear();
         _coreCache.Clear();
-        _warnedMissing.Clear();
+        _warnedFiles.Clear();
     }
 
     /// <summary>
@@ -81,7 +82,8 @@ internal static class IconResolver
     /// <summary>
     /// Resolves a module icon: {iconName}_{size}_{D|L}.png in moduleIconDir. A button with no icon (a null or blank
     /// name), a name that is not a plain file name, and a file that is missing or unreadable get <see cref="Fallback"/>,
-    /// the RAD·kit mark; a missing file is logged once, until the module's cache is cleared (TASK-345). Never throws.
+    /// the RAD·kit mark; a missing file (TASK-345) or one that is not a PNG (TASK-357) is logged once, until the module's
+    /// cache is cleared. Never throws.
     /// </summary>
     public static BitmapImage? Resolve(string? iconName, int size, bool isDark, string moduleIconDir)
     {
@@ -103,18 +105,24 @@ internal static class IconResolver
 
         if (File.Exists(fullPath))
         {
+            Exception? failure = null;
             try
             {
                 using var stream = File.OpenRead(fullPath);
-                var bmp = LoadFromStream(stream);
-                if (bmp is not null) return _moduleCache[cacheKey] = bmp;
+                if (LoadFromStream(stream) is { } bmp) return _moduleCache[cacheKey] = bmp;
             }
             catch (Exception ex)
             {
-                Log.Warning(ex, "IconResolver: failed to load icon {FilePath}", fullPath);
+                failure = ex;
             }
+
+            // Not a PNG (corrupt, empty) or unreadable (TASK-357): said once, until a reload clears the module's cache. Not
+            // cached, as no miss is (icons.md): the file is read again at the next resolve, so a fixed one shows then.
+            if (_warnedFiles.TryAdd(DirKey(moduleIconDir) + fileName, 0))
+                Log.Warning(failure, "IconResolver: icon file {FilePath} could not be read as a PNG, so the button shows " +
+                    "the RAD·kit mark", fullPath);
         }
-        else if (_warnedMissing.TryAdd(DirKey(moduleIconDir) + fileName, 0))
+        else if (_warnedFiles.TryAdd(DirKey(moduleIconDir) + fileName, 0))
         {
             Log.Warning("IconResolver: icon file {FilePath} is missing, so the button shows the RAD·kit mark", fullPath);
         }
@@ -135,10 +143,10 @@ internal static class IconResolver
     {
         var prefix = DirKey(moduleIconDir);
         RemoveByPrefix(_moduleCache, prefix);
-        RemoveByPrefix(_warnedMissing, prefix);
+        RemoveByPrefix(_warnedFiles, prefix);
     }
 
-    /// <summary>The key prefix of a module icon directory's entries in both <c>_moduleCache</c> and <c>_warnedMissing</c>:
+    /// <summary>The key prefix of a module icon directory's entries in both <c>_moduleCache</c> and <c>_warnedFiles</c>:
     /// one helper, so <see cref="ClearModuleCache"/> always clears what the two maps hold.</summary>
     private static string DirKey(string moduleIconDir) => $"{moduleIconDir.ToLowerInvariant()}|";
 
@@ -161,7 +169,7 @@ internal static class IconResolver
         (16, false) => _mark16L,
         (32, true) => _mark32D,
         (32, false) => _mark32L,
-        _ => _mark32D, // safe default for unexpected sizes
+        _ => isDark ? _mark32D : _mark32L, // an unexpected size: the large mark of its theme (TASK-357)
     };
 
     private static BitmapImage? LoadEmbeddedMark(string resourceFileName)

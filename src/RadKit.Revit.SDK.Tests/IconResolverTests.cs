@@ -168,6 +168,66 @@ public sealed class IconResolverTests : IDisposable
         }
     }
 
+    // TASK-357: a file that exists but is not a PNG (corrupt, or empty) shows the fallback and says so, once per file.
+    [StaTheory]
+    [InlineData(new byte[0])]
+    [InlineData(new byte[] { 0x6E, 0x6F, 0x74, 0x20, 0x61, 0x20, 0x70, 0x6E, 0x67 })]
+    public void Resolve_AFileThatIsNotAPng_ReturnsTheFallback_AndWarnsOnce_NamingTheFile(byte[] content)
+    {
+        LogCapture.Install();
+        var dir = CreateModuleIconDir();
+        try
+        {
+            var path = Path.Combine(dir, "broken_32_D.png");
+            File.WriteAllBytes(path, content);
+
+            var first = IconResolver.Resolve("broken", 32, true, dir);
+            var again = IconResolver.Resolve("broken", 32, true, dir);
+
+            Assert.Same(IconResolver.Fallback(32, true), first);
+            Assert.Same(first, again);
+            var logged = Assert.Single(LogCapture.Matching("FilePath", path));
+            Assert.Equal(Serilog.Events.LogEventLevel.Warning, logged.Level);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // TASK-357: like a missing file, a file that is not a PNG is never cached as a miss (icons.md), so once fixed it shows
+    // at the next resolve; a reload (ClearModuleCache) reports a still-broken one again in its own log.
+    [StaFact]
+    public void Resolve_AFileThatIsNotAPng_ShowsOnceFixed_AndAReloadReportsItAgain()
+    {
+        LogCapture.Install();
+        var dir = CreateModuleIconDir();
+        try
+        {
+            var path = Path.Combine(dir, "broken_16_L.png");
+            File.WriteAllBytes(path, [1, 2, 3]);
+            IconResolver.Resolve("broken", 16, false, dir);
+            IconResolver.ClearModuleCache(dir);
+            IconResolver.Resolve("broken", 16, false, dir);
+            Assert.Equal(2, LogCapture.Matching("FilePath", path).Count);
+
+            File.WriteAllBytes(path, OnePixelPng);
+            Assert.NotSame(IconResolver.Fallback(16, false), IconResolver.Resolve("broken", 16, false, dir));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // TASK-357 (O2): a size no caller passes today still gets the mark of its theme.
+    [StaFact]
+    public void Fallback_ForAnUnexpectedSize_FollowsTheTheme()
+    {
+        Assert.Same(IconResolver.Fallback(32, true), IconResolver.Fallback(24, true));
+        Assert.Same(IconResolver.Fallback(32, false), IconResolver.Fallback(24, false));
+    }
+
     // TASK-345: a reload clears the module's cache, and its still-missing files are reported again in that reload's log.
     [StaFact]
     public void ClearModuleCache_ReportsAStillMissingFileAgain()
