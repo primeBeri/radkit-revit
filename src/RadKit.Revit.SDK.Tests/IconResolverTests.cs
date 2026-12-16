@@ -188,6 +188,28 @@ public sealed class IconResolverTests : IDisposable
         }
     }
 
+    // TASK-345: the warnings are cleared by the same key as the bitmaps, so any directory string the cache clears by
+    // (here with forward slashes) also re-arms its missing-file warnings.
+    [StaFact]
+    public void ClearModuleCache_ReArmsTheWarnings_ForTheDirectoryStringItCachesBy()
+    {
+        LogCapture.Install();
+        var dir = CreateModuleIconDir();
+        var slashed = dir.Replace('\\', '/');
+        try
+        {
+            IconResolver.Resolve("does-not-exist", 16, false, slashed);
+            IconResolver.ClearModuleCache(slashed);
+            IconResolver.Resolve("does-not-exist", 16, false, slashed);
+
+            Assert.Equal(2, LogCapture.Matching("FilePath", Path.Combine(slashed, "does-not-exist_16_L.png")).Count);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     // AC #4b — a placeholder fallback is never cached: once the real file appears, it is picked up.
     [StaFact]
     public void Resolve_MissingThenFileAppears_ReturnsRealIconNotStalePlaceholder()

@@ -17,10 +17,11 @@ internal static class IconResolver
 {
     // The fallback, loaded once from embedded Core resources: the RAD·kit mark per size and theme, which the Icon Helper
     // renders (radkit-icons mark; the resource names predate it). Static initialiser — class loaded on first use.
-    private static readonly BitmapImage? _placeholder16D = LoadEmbeddedPlaceholder("placeholder_16_D.png");
-    private static readonly BitmapImage? _placeholder16L = LoadEmbeddedPlaceholder("placeholder_16_L.png");
-    private static readonly BitmapImage? _placeholder32D = LoadEmbeddedPlaceholder("placeholder_32_D.png");
-    private static readonly BitmapImage? _placeholder32L = LoadEmbeddedPlaceholder("placeholder_32_L.png");
+    // The RAD·kit mark (TASK-345), drawn by the Icon Helper's mark command; the resource names predate it.
+    private static readonly BitmapImage? _mark16D = LoadEmbeddedPlaceholder("placeholder_16_D.png");
+    private static readonly BitmapImage? _mark16L = LoadEmbeddedPlaceholder("placeholder_16_L.png");
+    private static readonly BitmapImage? _mark32D = LoadEmbeddedPlaceholder("placeholder_32_D.png");
+    private static readonly BitmapImage? _mark32L = LoadEmbeddedPlaceholder("placeholder_32_L.png");
 
     // TASK-037: resolved-icon cache, keyed by (dir|)name|size|variant. Only successful loads are
     // cached — misses keep falling through to the static placeholders so a file added later in a
@@ -30,7 +31,8 @@ internal static class IconResolver
     private static readonly ConcurrentDictionary<string, BitmapImage> _moduleCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, BitmapImage> _coreCache = new(StringComparer.OrdinalIgnoreCase);
 
-    // TASK-345: the missing icon files already warned about, so a theme switch or a reload doesn't repeat the warning.
+    // TASK-345: the missing icon files already warned about, so a theme switch doesn't repeat the warning. Keyed like
+    // _moduleCache, dir|file, so ClearModuleCache re-arms them by the same prefix.
     private static readonly ConcurrentDictionary<string, byte> _warnedMissing = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -74,7 +76,7 @@ internal static class IconResolver
         {
             Log.Warning(ex, "IconResolver: failed to load embedded Core icon {ResourceName}", resourceName);
         }
-        return GetPlaceholder(size, isDark);
+        return Fallback(size, isDark);
     }
 
     /// <summary>
@@ -85,11 +87,11 @@ internal static class IconResolver
     public static BitmapImage? Resolve(string? iconName, int size, bool isDark, string moduleIconDir)
     {
         if (string.IsNullOrWhiteSpace(iconName))
-            return GetPlaceholder(size, isDark);
+            return Fallback(size, isDark);
 
         // Reject path separators / traversal in the icon name so it cannot read outside moduleIconDir.
         if (iconName != Path.GetFileName(iconName))
-            return GetPlaceholder(size, isDark);
+            return Fallback(size, isDark);
 
         var variant = isDark ? "D" : "L";
         var cacheKey = $"{moduleIconDir.ToLowerInvariant()}|{iconName.ToLowerInvariant()}|{size}|{variant}";
@@ -113,17 +115,18 @@ internal static class IconResolver
                 Log.Warning(ex, "IconResolver: failed to load icon {FilePath}", fullPath);
             }
         }
-        else if (_warnedMissing.TryAdd(fullPath, 0))
+        else if (_warnedMissing.TryAdd($"{moduleIconDir.ToLowerInvariant()}|{fileName}", 0))
         {
             Log.Warning("IconResolver: icon file {FilePath} is missing, so the button shows the RAD·kit mark", fullPath);
         }
 
         // Fallback: the embedded RAD·kit mark — always available, never null if csproj is correct
-        return GetPlaceholder(size, isDark);
+        return Fallback(size, isDark);
     }
 
     /// <summary>
-    /// Evicts all cached bitmaps for a module's icon directory.
+    /// Evicts all cached bitmaps for a module's icon directory, and re-arms its missing-file warnings, so a reload reports
+    /// a still-missing file again in its own log.
     /// Call before re-resolving that module's icons from disk (hot-reload) so an edited PNG is
     /// picked up rather than serving a stale cached frozen BitmapImage.
     /// Call from ThemeManager.ClearModule, which already runs at both reload call sites
@@ -132,18 +135,16 @@ internal static class IconResolver
     public static void ClearModuleCache(string moduleIconDir)
     {
         var prefix = $"{moduleIconDir.ToLowerInvariant()}|";
-        foreach (var key in _moduleCache.Keys)
+        RemoveByPrefix(_moduleCache, prefix);
+        RemoveByPrefix(_warnedMissing, prefix);
+    }
+
+    private static void RemoveByPrefix<T>(ConcurrentDictionary<string, T> entries, string prefix)
+    {
+        foreach (var key in entries.Keys)
         {
             if (key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                _moduleCache.TryRemove(key, out _);
-        }
-
-        // A reload reports the module's still-missing icon files again, in that reload's log.
-        var dir = Path.TrimEndingDirectorySeparator(moduleIconDir);
-        foreach (var file in _warnedMissing.Keys)
-        {
-            if (string.Equals(Path.GetDirectoryName(file), dir, StringComparison.OrdinalIgnoreCase))
-                _warnedMissing.TryRemove(file, out _);
+                entries.TryRemove(key, out _);
         }
     }
 
@@ -151,15 +152,13 @@ internal static class IconResolver
     /// The image a button shows with no icon or a missing icon file: the RAD·kit mark for this size and theme, the heavy
     /// cut at 16 px (TASK-345). Null only if Core's embedded resources are missing.
     /// </summary>
-    internal static BitmapImage? Fallback(int size, bool isDark) => GetPlaceholder(size, isDark);
-
-    private static BitmapImage? GetPlaceholder(int size, bool isDark) => (size, isDark) switch
+    internal static BitmapImage? Fallback(int size, bool isDark) => (size, isDark) switch
     {
-        (16, true) => _placeholder16D,
-        (16, false) => _placeholder16L,
-        (32, true) => _placeholder32D,
-        (32, false) => _placeholder32L,
-        _ => _placeholder32D, // safe default for unexpected sizes
+        (16, true) => _mark16D,
+        (16, false) => _mark16L,
+        (32, true) => _mark32D,
+        (32, false) => _mark32L,
+        _ => _mark32D, // safe default for unexpected sizes
     };
 
     private static BitmapImage? LoadEmbeddedPlaceholder(string resourceFileName)

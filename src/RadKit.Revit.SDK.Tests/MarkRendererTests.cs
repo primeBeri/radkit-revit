@@ -63,6 +63,105 @@ public class MarkRendererTests
         Assert.Contains("rect", error.Message);
     }
 
+    // An attribute the renderer would ignore could make a re-exported mark render wrong while the drift test passes,
+    // since that test compares the renderer with itself: every attribute it does not read is refused, by name.
+    [Theory]
+    [InlineData("""<path d="M0 0H10V10Z" transform="translate(5,5)"/>""", "transform")]
+    [InlineData("""<circle r="10" style="fill:#16191D"/>""", "style")]
+    [InlineData("""<g opacity="0.5"><circle r="10"/></g>""", "opacity")]
+    [InlineData("""<circle r="10" fill-opacity="0.5"/>""", "fill-opacity")]
+    [InlineData("""<path d="M0 0H10" stroke="#16191D" stroke-dasharray="2"/>""", "stroke-dasharray")]
+    public void AnSvgAttributeTheRendererDoesNotRead_IsRefused_ByName(string element, string attribute)
+    {
+        var svg = $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">{element}</svg>""";
+
+        var error = Assert.Throws<InvalidDataException>(() => MarkRenderer.RenderToPng(svg, 32));
+
+        Assert.Contains($"'{attribute}'", error.Message);
+    }
+
+    // SVG reads #RRGGBBAA as red, green, blue, alpha; SkiaSharp would read it as alpha first. Only #RGB and #RRGGBB pass.
+    [Theory]
+    [InlineData("#16191D80")]
+    [InlineData("#1619")]
+    [InlineData("16191D")]
+    public void AColourOtherThanRgbHex_IsRefused(string colour)
+    {
+        var svg = $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><circle cx="64" cy="64" r="40" fill="{colour}"/></svg>""";
+
+        var error = Assert.Throws<InvalidDataException>(() => MarkRenderer.RenderToPng(svg, 32));
+
+        Assert.Contains(colour, error.Message);
+    }
+
+    [Theory]
+    [InlineData("""<circle cx="64" cy="64" r="40" stroke="#16191D" stroke-width="6.5px"/>""")]
+    [InlineData("""<g transform="scale()"><circle cx="64" cy="64" r="40"/></g>""")]
+    [InlineData("""<circle cx="64" cy="64" r="forty"/>""")]
+    public void ANumberThatCannotBeRead_IsInvalidData(string element)
+    {
+        var svg = $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">{element}</svg>""";
+
+        Assert.Throws<InvalidDataException>(() => MarkRenderer.RenderToPng(svg, 32));
+    }
+
+    // SVG clips to the viewBox: ink outside it is not part of the mark, so it neither sizes nor spills into the icon.
+    [Fact]
+    public void InkOutsideTheViewBox_IsClipped()
+    {
+        // A small mark against the viewBox's left edge, and a dot just past that edge: scaled up to the icon's size, the
+        // dot would land on the canvas unless it is clipped.
+        const string inside = """<circle cx="2" cy="10" r="2"/>""";
+        static byte[] Png(string body) =>
+            MarkRenderer.RenderToPng($"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">{body}</svg>""", 32);
+
+        Assert.Equal(Png(inside), Png(inside + """<circle cx="-1" cy="10" r="0.9"/>"""));
+    }
+
+    // Core's four icons are replaced together or not at all, and nothing is created when a source is missing.
+    [Fact]
+    public void Run_WhenAMarkCannotBeRead_WritesNoIcon()
+    {
+        var work = Directory.CreateTempSubdirectory("RadKitMarkRun_");
+        try
+        {
+            var assets = work.CreateSubdirectory("assets");
+            foreach (var name in new[] { "radkit-mark.svg", "radkit-mark-dark.svg", "radkit-mark-16.svg", "radkit-mark-16-dark.svg" })
+                File.Copy(Path.Combine(TestAssets.RepoRoot, "docs", "assets", name), Path.Combine(assets.FullName, name));
+            File.WriteAllText(Path.Combine(assets.FullName, "radkit-mark-dark.svg"), "<svg viewBox=\"0 0 128 128\"><rect/></svg>");
+            var output = work.CreateSubdirectory("out");
+            var before = Path.Combine(output.FullName, MarkRenderer.OutputName(16, isDark: false));
+            File.WriteAllText(before, "the old icon");
+
+            Assert.Equal(1, MarkRenderer.Run(assets, output));
+
+            Assert.Equal("the old icon", File.ReadAllText(before)); // the 16 px light mark renders first, and is not written
+            Assert.Single(output.GetFiles());
+        }
+        finally
+        {
+            work.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Run_WithAMarkMissing_CreatesNoOutputFolder()
+    {
+        var work = Directory.CreateTempSubdirectory("RadKitMarkRun_");
+        try
+        {
+            var output = new DirectoryInfo(Path.Combine(work.FullName, "src", "Resources"));
+
+            Assert.Equal(1, MarkRenderer.Run(work, output));
+
+            Assert.False(output.Exists || Directory.Exists(Path.Combine(work.FullName, "src")));
+        }
+        finally
+        {
+            work.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(16, false)]
     [InlineData(16, true)]

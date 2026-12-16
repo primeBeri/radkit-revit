@@ -52,6 +52,12 @@ public class RibbonIntegrationTests
     // TASK-345: the fixture's buttons that declare no icon show the RAD·kit mark.
     private static readonly Guid MarkGuid = Guid.Parse("a0270000-0000-0000-0000-000000000120");
     private const string MarkPanel = "RAD·kit IntegMark";
+    private static readonly Guid UnIconGuid = Guid.Parse("a0270000-0000-0000-0000-000000000121");
+    private const string UnIconPanel = "RAD·kit IntegUnIcon";
+
+    // A 1x1 PNG: any image that is not the mark.
+    private static readonly byte[] OnePixelPng = Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
 
     private UIApplication _uiapp = null!;
 
@@ -237,6 +243,46 @@ public class RibbonIntegrationTests
 
             loader.ReloadModule(MarkGuid, _uiapp);
             AssertMarked(record, "after reload");
+        }
+        finally { CleanUp(loader, dir); }
+    }
+
+    [Test]
+    public void Reload_AnIconRemovedFromTheManifest_ShowsTheMark_NotTheOldImage()
+    {
+        // TASK-345: a reload re-resolves every surviving button from the new manifest. A button whose icon: was removed
+        // kept its last image before; it now shows the mark and stays tracked for the theme.
+        AssertCoreTabPresent();
+
+        var dir = RetargetedRibbonFixture(UnIconGuid, UnIconPanel);
+        var huml = Path.Combine(dir, "RibbonFixtureModule", "module.huml");
+        var original = File.ReadAllText(huml);
+        var nl = original.Contains("\r\n") ? "\r\n" : "\n";
+        const string pingTooltip = "tooltip: \"Integration-test ping command\"";
+        Assert.That(original.Split(pingTooltip).Length, Is.EqualTo(2), "the fixture's Ping button changed shape: update this test");
+        File.WriteAllText(huml, original.Replace(pingTooltip, $"{pingTooltip}{nl}            icon: \"ping-icon\""));
+        var icons = Directory.CreateDirectory(Path.Combine(dir, "RibbonFixtureModule", "icons")).FullName;
+        foreach (var variant in new[] { "16_D", "16_L", "32_D", "32_L" })
+            File.WriteAllBytes(Path.Combine(icons, $"ping-icon_{variant}.png"), OnePixelPng);
+
+        var loader = new ModuleLoader();
+        try
+        {
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            var record = loader.SnapshotModules().Single();
+            Assert.That(record.State, Is.EqualTo(ModuleState.Active), record.ErrorMessage);
+            RibbonBuilder.BuildModuleRibbon(record, _uiapp);
+            var isDark = UIThemeManager.CurrentTheme == UITheme.Dark;
+            var slot = ProxyTypePool.AssignCommandSlot(UnIconGuid, UnIconPanel, Button)!.FullName;
+            PushButton Ping() => (PushButton)PanelOn(CoreTab, UnIconPanel).GetItems().Single(i => i.Name == slot);
+            Assert.That(Ping().Image, Is.Not.Null.And.Not.SameAs(IconResolver.Fallback(16, isDark)), "precondition: Ping shows its own icon");
+
+            File.WriteAllText(huml, original);
+            loader.ReloadModule(UnIconGuid, _uiapp);
+
+            Assert.That(Ping().Image, Is.SameAs(IconResolver.Fallback(16, isDark)), "after reload: Ping's icon was removed, so it shows the mark");
+            Assert.That(Ping().LargeImage, Is.SameAs(IconResolver.Fallback(32, isDark)), "after reload: and the 32 px mark");
+            Assert.That(TrackedButtonNames(record), Does.Contain(slot), "after reload: Ping is still tracked, so a theme switch repaints its mark");
         }
         finally { CleanUp(loader, dir); }
     }
