@@ -1,13 +1,19 @@
 ---
-id: DRAFT-003
+id: TASK-358
 title: >-
   Save-SmokeRibbonImage: Issues lists only each warning's header line, not its
   message
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-16T00:52:28Z'
-labels: []
+updated_date: '2026-12-16T01:02:17Z'
+labels:
+  - smoke
+  - post-v1
+milestone: m-20
 dependencies: []
+priority: low
+ordinal: 90380
 ---
 
 ## Description

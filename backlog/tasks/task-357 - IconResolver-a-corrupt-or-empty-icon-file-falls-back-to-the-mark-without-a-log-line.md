@@ -1,13 +1,21 @@
 ---
-id: DRAFT-002
+id: TASK-357
 title: >-
   IconResolver: a corrupt or empty icon file falls back to the mark without a
   log line
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-16T00:46:35Z'
-labels: []
+updated_date: '2026-12-16T01:02:16Z'
+labels:
+  - bug
+  - ribbon
+  - post-v1
+milestone: m-19
 dependencies: []
+priority: low
+type: bug
+ordinal: 90370
 ---
 
 ## Description
