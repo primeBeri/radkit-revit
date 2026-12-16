@@ -285,7 +285,7 @@ internal sealed class SelectFromListWindow : Window
 
     private FrameworkElement BuildRow(Row row)
     {
-        var rowBorder = new Border { Padding = new Thickness(6, 3, 6, 3), DataContext = row, Style = RowStyle };
+        var rowBorder = new Border { Padding = new Thickness(6, 3, 6, 3), DataContext = row, Style = _rowStyle };
         var content = new DockPanel { LastChildFill = true };
 
         if (_multiSelect)
@@ -329,8 +329,9 @@ internal sealed class SelectFromListWindow : Window
         return rowBorder;
     }
 
-    /// <summary>A row's border: transparent, so the whole row takes a click; highlighted while it is the chosen row.</summary>
-    private static readonly Style RowStyle = BuildRowStyle();
+    /// <summary>A row's border: transparent, so the whole row takes a click; highlighted while it is the chosen row. One
+    /// per window, not static: a Style belongs to the thread that made it until first use seals it (TASK-371).</summary>
+    private readonly Style _rowStyle = BuildRowStyle();
 
     private static Style BuildRowStyle()
     {
