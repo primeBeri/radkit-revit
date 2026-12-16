@@ -21,6 +21,22 @@ namespace RadKit.Revit.Core.UI;
 /// </remarks>
 internal sealed class RadKitUiService : IRadKitUiService
 {
+    /// <summary>What <see cref="SelectFromList{T}"/> shows: the rows and the window's settings.</summary>
+    internal sealed record ListRequest(SelectionListModel Model, string Title, string? Prompt, string ButtonText,
+        bool MultiSelect, bool ShowFilter, string? GroupSelectorTitle, string? DefaultGroup);
+
+    private readonly Func<ListRequest, IReadOnlyList<SelectionListModel.Row>?> _showList;
+
+    public RadKitUiService() : this(showList: null) { }
+
+    /// <summary>
+    /// A service whose list dialogs go to <paramref name="showList"/> instead of the modal window, which returns the
+    /// chosen rows or <see langword="null"/> for a cancel. The in-Revit tests read through it the rows the typed
+    /// wrappers build from a real model (TASK-048).
+    /// </summary>
+    internal RadKitUiService(Func<ListRequest, IReadOnlyList<SelectionListModel.Row>?>? showList)
+        => _showList = showList ?? ShowListWindow;
+
     /// <inheritdoc/>
     public IReadOnlyList<T>? SelectFromList<T>(SelectFromListOptions<T> options)
     {
@@ -34,17 +50,17 @@ internal sealed class RadKitUiService : IRadKitUiService
             options.ElementIdSelector?.Invoke(item)?.Value,
             options.GroupSelector?.Invoke(item)));
 
-        var window = new SelectFromListWindow(
-            new SelectionListModel(rows),
-            options.Title, options.Prompt, options.ButtonText,
-            options.MultiSelect, options.ShowFilter,
-            options.GroupSelectorTitle, options.DefaultGroup);
+        var chosen = _showList(new ListRequest(new SelectionListModel(rows), options.Title, options.Prompt,
+            options.ButtonText, options.MultiSelect, options.ShowFilter, options.GroupSelectorTitle, options.DefaultGroup));
+        return chosen?.Select(r => (T)r.Item).ToList();
+    }
+
+    private static IReadOnlyList<SelectionListModel.Row>? ShowListWindow(ListRequest request)
+    {
+        var window = new SelectFromListWindow(request.Model, request.Title, request.Prompt, request.ButtonText,
+            request.MultiSelect, request.ShowFilter, request.GroupSelectorTitle, request.DefaultGroup);
         SetOwner(window);
-
-        if (window.ShowDialog() != true)
-            return null;
-
-        return window.SelectedRows.Select(r => (T)r.Item).ToList();
+        return window.ShowDialog() == true ? window.SelectedRows : null;
     }
 
     /// <inheritdoc/>
@@ -134,16 +150,14 @@ internal sealed class RadKitUiService : IRadKitUiService
         });
 
     /// <summary>
-    /// Formats a level's elevation in the active document's length display units. Falls back to the
-    /// raw internal value (feet) when no document is available (e.g. called outside a command).
+    /// Formats a level's elevation in its own model's length display units: not the active document's, which may be
+    /// another model or none (TASK-048). Falls back to the raw internal value (feet) if formatting fails.
     /// </summary>
     private static string? FormatElevation(Level level)
     {
         try
         {
-            var doc = Ribbon.CommandRegistry.CurrentUiApplication?.ActiveUIDocument?.Document;
-            if (doc is not null)
-                return UnitFormatUtils.Format(doc.GetUnits(), SpecTypeId.Length, level.Elevation, forEditing: false);
+            return UnitFormatUtils.Format(level.Document.GetUnits(), SpecTypeId.Length, level.Elevation, forEditing: false);
         }
         catch
         {

@@ -36,6 +36,26 @@ public sealed class SelectFromListWindowTests
         return window;
     }
 
+    [StaFact]
+    public void TheNoFilterEntry_IsDistinctFromAGroupNamedAll()
+    {
+        // TASK-048: the drop-down reserved "All" at index 0, so a real group named "All" appeared twice.
+        var model = new SelectionListModel(new[] { "All", "Doors" }.Select((g, i) =>
+            new SelectionListModel.Row(i, $"Row {i}", subLabel: null, isChecked: false, elementIdValue: null, group: g)));
+        var w = new SelectFromListWindow(model, "Test", prompt: null, buttonText: "OK", multiSelect: true, showFilter: true,
+            groupSelectorTitle: "Group:")
+        { ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual };
+        w.Show();
+        Idle();
+        try
+        {
+            var combo = Descendants<ComboBox>(w).Single();
+            Assert.Equal(["(All groups)", "All", "Doors"], combo.Items.Cast<object>().Select(i => i.ToString()));
+            Assert.Equal(0, combo.SelectedIndex);
+        }
+        finally { w.Close(); }
+    }
+
     private static void Idle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject

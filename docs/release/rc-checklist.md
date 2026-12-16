@@ -434,9 +434,14 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 ### UI and should-v1 legs (run those that have landed)
 
 #### RC-80 · SelectFromList wrappers and dark templates
-*Runs:* owner (look and feel), Claude (rows through UIA) · *Code:* landed; the decision is TASK-048's · *Tasks:* TASK-048 AC#4
-1. Run a command using each typed `SelectFromList` wrapper. **Expect:** labels, groups and the default group are
-   right; the group drop-down filters; a group named "All" is distinguishable from the no-filter entry.
+*Runs:* owner (look and feel), Claude (opens the dialogs) · *Code:* landed · *Tasks:* TASK-048 AC#4
+The rows each wrapper builds are automated in the in-Revit tier (`SelectFromListWrapperIntegrationTests`, RC-02). The
+window is not: a modal dialog can't be driven there (TASK-048's decision).
+1. *Claude:* with the sample model open, call Core's `SelectViews`, `SelectSheets` and `SelectLevels` through an rvt-mcp
+   script (Core's `RadKitUiService`, by reflection), and then a `SelectFromList` with groups `All` and `Doors` and
+   `DefaultGroup = "Doors"`. *Owner:* look at each. **Expect:** sheets read `{number} — {name}`; levels show the
+   elevation in the model's units; the grouped list opens on Doors; its drop-down reads `(All groups)`, `All`, `Doors`,
+   and filters.
 2. Toggle the Revit theme. **Expect:** TextBox and ComboBox templates are readable in dark and light.
 
 #### RC-81 · Output window recovery

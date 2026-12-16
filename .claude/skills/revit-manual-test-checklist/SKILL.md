@@ -102,6 +102,8 @@ Logs: `%APPDATA%\RadKit\Revit\Logs`.
    test expects it (e.g. a module built for the other year is rejected with "Incompatible module").
 5. **Command**: run at least one module command from the ribbon; it completes, and its Output appears;
    an element link in the Output selects and zooms to the element.
+5a. **Dialogs** (a change to `UI/` or `IRadKitUiService`): the RC checklist's RC-80 — the typed SelectFromList
+   wrappers, the group drop-down with its `(All groups)` entry, and the dark TextBox/ComboBox templates in both themes.
 6. **Unload/reload**: in Modules, **Reload** a module (or disable/enable it); its buttons return and its
    command still runs. With `developer-mode: true` in `config.huml`, rebuild the module while Revit runs and
    confirm the reload prompt and the hot-reload.
