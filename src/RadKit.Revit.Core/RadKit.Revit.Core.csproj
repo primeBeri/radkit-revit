@@ -182,35 +182,6 @@
              Condition="'$(MSBuildLastTaskResult)' != 'true'" />
   </Target>
 
-  <!-- TASK-112: Addins\{year} is shared with other add-ins, so it cannot be mirrored like a module
-       folder. Instead the deploy records the file names it placed there (RadKit.deployed-files.txt)
-       and, on the next deploy, deletes only names on that list it no longer produces: a file RAD·kit
-       never listed is never touched. A listed name that is not a bare file name is ignored. A delete
-       that fails (Revit holds the file) keeps the name listed, so the next deploy retries it. The
-       first deploy after this change only starts the list. -->
-  <Target Name="RemoveStaleAddinFiles" AfterTargets="DeployAddin" Condition="Exists('$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\')">
-    <PropertyGroup>
-      <_RadKitAddinsDir>$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\</_RadKitAddinsDir>
-      <_RadKitDeployedList>$(_RadKitAddinsDir)RadKit.deployed-files.txt</_RadKitDeployedList>
-    </PropertyGroup>
-    <ReadLinesFromFile File="$(_RadKitDeployedList)" Condition="Exists('$(_RadKitDeployedList)')">
-      <Output TaskParameter="Lines" ItemName="_RadKitListedName" />
-    </ReadLinesFromFile>
-    <ItemGroup>
-      <_RadKitCurrentName Include="@(DeployRuntimeFiles->'%(Filename)%(Extension)')" />
-      <_RadKitDroppedName Include="@(_RadKitListedName)" Exclude="@(_RadKitCurrentName)"
-                          Condition="'%(Identity)' == '%(Filename)%(Extension)'" />
-      <_RadKitStaleAddinFile Include="@(_RadKitDroppedName->'$(_RadKitAddinsDir)%(Identity)')"
-                             Condition="Exists('$(_RadKitAddinsDir)%(Identity)')" />
-    </ItemGroup>
-    <Delete Files="@(_RadKitStaleAddinFile)" ContinueOnError="WarnAndContinue" />
-    <Message Text="[RadKit] Removed %(_RadKitStaleAddinFile.Identity): Core no longer deploys it"
-             Importance="high" Condition="'@(_RadKitStaleAddinFile)'!='' and !Exists('%(_RadKitStaleAddinFile.Identity)')" />
-    <ItemGroup>
-      <_RadKitStillListed Include="@(_RadKitCurrentName)" />
-      <_RadKitStillListed Include="%(_RadKitStaleAddinFile.Filename)%(_RadKitStaleAddinFile.Extension)"
-                          Condition="'@(_RadKitStaleAddinFile)'!='' and Exists('%(_RadKitStaleAddinFile.Identity)')" />
-    </ItemGroup>
-    <WriteLinesToFile File="$(_RadKitDeployedList)" Lines="@(_RadKitStillListed)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-  </Target>
+  <!-- TASK-112's deploy list, in its own file so a headless test can run it against a scratch folder (TASK-281). -->
+  <Import Project="RadKit.Revit.Core.DeployList.targets" />
 </Project>

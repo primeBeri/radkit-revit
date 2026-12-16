@@ -1,0 +1,38 @@
+<Project>
+  <!-- TASK-112: Addins\{year} is shared with other add-ins, so it cannot be mirrored like a module
+       folder. Instead the deploy records the file names it placed there (RadKit.deployed-files.txt)
+       and, on the next deploy, deletes only names on that list it no longer produces: a file RAD·kit
+       never listed is never touched. A listed name that is not a plain name of a kind the deploy places is ignored
+       (TASK-281): Windows resolves an 8.3 name (RADKIT~1.ADD) or a trailing dot to another file. A delete
+       that fails (Revit holds the file) keeps the name listed, so the next deploy retries it. The
+       first deploy after this change only starts the list. -->
+  <PropertyGroup>
+    <RadKitAddinsDir Condition="'$(RadKitAddinsDir)' == ''">$(AppData)\Autodesk\Revit\Addins\$(RevitYear)\</RadKitAddinsDir>
+  </PropertyGroup>
+
+  <Target Name="RemoveStaleAddinFiles" AfterTargets="DeployAddin" Condition="Exists('$(RadKitAddinsDir)')">
+    <PropertyGroup>
+      <_RadKitAddinsDir>$(RadKitAddinsDir)</_RadKitAddinsDir>
+      <_RadKitDeployedList>$(_RadKitAddinsDir)RadKit.deployed-files.txt</_RadKitDeployedList>
+    </PropertyGroup>
+    <ReadLinesFromFile File="$(_RadKitDeployedList)" Condition="Exists('$(_RadKitDeployedList)')">
+      <Output TaskParameter="Lines" ItemName="_RadKitListedName" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_RadKitCurrentName Include="@(DeployRuntimeFiles->'%(Filename)%(Extension)')" />
+      <_RadKitDroppedName Include="@(_RadKitListedName)" Exclude="@(_RadKitCurrentName)"
+                          Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '^[A-Za-z0-9][A-Za-z0-9._+-]*\.(dll|json|addin)\z', RegexOptions.IgnoreCase))" />
+      <_RadKitStaleAddinFile Include="@(_RadKitDroppedName->'$(_RadKitAddinsDir)%(Identity)')"
+                             Condition="Exists('$(_RadKitAddinsDir)%(Identity)')" />
+    </ItemGroup>
+    <Delete Files="@(_RadKitStaleAddinFile)" ContinueOnError="WarnAndContinue" />
+    <Message Text="[RadKit] Removed %(_RadKitStaleAddinFile.Identity): Core no longer deploys it"
+             Importance="high" Condition="'@(_RadKitStaleAddinFile)'!='' and !Exists('%(_RadKitStaleAddinFile.Identity)')" />
+    <ItemGroup>
+      <_RadKitStillListed Include="@(_RadKitCurrentName)" />
+      <_RadKitStillListed Include="%(_RadKitStaleAddinFile.Filename)%(_RadKitStaleAddinFile.Extension)"
+                          Condition="'@(_RadKitStaleAddinFile)'!='' and Exists('%(_RadKitStaleAddinFile.Identity)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_RadKitDeployedList)" Lines="@(_RadKitStillListed)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>
