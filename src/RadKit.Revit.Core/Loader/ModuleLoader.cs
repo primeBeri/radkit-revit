@@ -1450,9 +1450,7 @@ internal sealed class ModuleLoader
         // parsed) claims its identity now, so every other record counts: at a scan or an install those are the earlier
         // ones anyway, and a retry must not take a GUID or id a later folder took while this one could not be read.
         var claimsIdentity = !ErrorRecovery.HasGuid(record);
-        // A retry of such a record (the scan passes its disabled list; a retry passes none) checks its identity before the
-        // disabled list, so a refused copy never turns Disabled under its owner's GUID ahead of it (TASK-304 review).
-        var retryClaimingIdentity = claimsIdentity && disabledGuids is null;
+        var (previousGuid, previousId) = (record.Manifest?.Guid, record.Manifest?.Id);
         record.TransitionTo(ModuleState.Loading, "LoadModule");
         record.Error = null;        // a reused record (a restore) must not keep its failed version's error
         record.ErrorMessage = null;
@@ -1483,6 +1481,14 @@ internal sealed class ModuleLoader
             SetError(record, $"Failed to parse module.huml: {ex.Message}", ex);
             return;
         }
+
+        // TASK-376: a reload whose module.huml now declares another GUID or id claims that identity as anew, so a later
+        // folder that owns it counts too.
+        claimsIdentity |= record.Manifest!.Guid != previousGuid ||
+                          !string.Equals(record.Manifest.Id, previousId, StringComparison.OrdinalIgnoreCase);
+        // A reload or retry claiming an identity (the scan passes its disabled list; they pass none) checks it before the
+        // disabled list, so a refused copy never turns Disabled under its owner's GUID ahead of it (TASK-304 review).
+        var retryClaimingIdentity = claimsIdentity && disabledGuids is null;
 
         // Check disabled store (only on initial directory scan — not during explicit ReloadModule/EnableModule)
         if (!retryClaimingIdentity && disabledGuids is not null && disabledGuids.Contains(record.Manifest!.Guid))
