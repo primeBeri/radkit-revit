@@ -311,7 +311,10 @@ internal sealed partial class UpdateStaging
     private const string RememberedFolderExtension = ".target";
     private const int MaxRememberedFolderBytes = 4096; // a path, never more
 
-    private string RememberedFolderPathFor(Guid guid) => Path.Combine(_root, guid.ToString("D") + RememberedFolderExtension);
+    private string RememberedFolderPathFor(Guid guid) => RememberedFolderPathIn(_root, guid);
+
+    private static string RememberedFolderPathIn(string root, Guid guid) =>
+        Path.Combine(root, guid.ToString("D") + RememberedFolderExtension);
 
     /// <summary>
     /// Records the folder an in-session update of <paramref name="guid"/> is for, before anything can leave it staged for
@@ -484,9 +487,10 @@ internal sealed partial class UpdateStaging
     }
 
     /// <summary>
-    /// Deletes each remembered folder (TASK-265) whose update is no longer staged: applied (here or in session),
-    /// quarantined or discarded. One whose staged copy is still here (skipped for a folder in use, or waiting on an
-    /// unrecovered apply) is kept for the next start's retry. Best-effort tidying: never fails Reconcile.
+    /// Deletes each remembered folder (TASK-265) whose update is no longer staged: applied, quarantined or discarded. A
+    /// commit deletes its own (TASK-370), so this is the backstop for one that outlived its update. One whose staged copy is
+    /// still here (skipped for a folder in use, or waiting on an unrecovered apply) is kept for the next start's retry.
+    /// Best-effort tidying: never fails Reconcile.
     /// </summary>
     private void SweepRememberedFolders()
     {
