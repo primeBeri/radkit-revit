@@ -6,7 +6,7 @@ using RadKit.Revit.Core.UI;
 namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
-/// Handles the "Modules" ribbon button.
+/// Handles the ribbon's Modules button: the split button's face, and the first item of its menu (TASK-349).
 /// Opens the <see cref="ModuleManagementDialog"/> modally with Revit as the owner window.
 /// </summary>
 [Transaction(TransactionMode.Manual)]

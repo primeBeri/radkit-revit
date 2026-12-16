@@ -24,10 +24,13 @@ The first stable release.
   fails stays out of the way of the others, and says why in **Modules**.
 - **Ribbon from configuration.** Tabs, panels, push buttons, pulldowns, split buttons, stacks, slide-outs and
   resource links, with icons for the light and dark themes and per-button availability.
+- **RAD·kit's own panel.** **Output Log**; **Modules**, which opens Module Management, with **Reload all** and
+  **Update all…** in its menu; **About**; and **Links** to the repository, the documentation, bug reports, the
+  Modules and Logs folders, and HUML.
 - **Module Management.** Every module's state with Reload, Retry, Disable, Enable, Update and Remove, and **Install
   from file…** for a module's zip. **Available modules…** lists the modules your update sources offer that are not
   installed, with version, source and release notes, and installs the one you choose.
-- **Updates.** Update sources on a folder, a network share or a GitHub repository. **Update Modules** lists each
+- **Updates.** Update sources on a folder, a network share or a GitHub repository. **Modules › Update all** lists each
   module and RAD·kit's Core with versions, source and release notes, and applies those chosen. Each Revit year
   updates its own Core, and a Core that fails to start is rolled back.
 - **Administration.** A machine-wide `config.huml` sets sources and the update policy for every user of a computer

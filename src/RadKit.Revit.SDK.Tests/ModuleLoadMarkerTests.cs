@@ -329,7 +329,7 @@ public sealed class ModuleLoadMarkerTests : IDisposable
         {
             "alpha-module 1.0.0: Revit stopped while its OnLoad was running, so it was not loaded (crash marker: C:\\x\\Loading\\a-1).",
             "Module bbbbbbbb-0000-0000-0000-000000000002: Revit stopped while it was loading, so it was not loaded (crash marker: C:\\x\\Loading\\b-2).",
-            "Use Reload Modules (RAD·kit tab, Core panel) to try again; until then it stays unloaded at every start.",
+            "Use Modules › Reload all (RAD·kit tab, Core panel) to try again; until then it stays unloaded at every start.",
         }, lines);
     }
 

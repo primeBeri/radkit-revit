@@ -79,8 +79,8 @@ internal static class ErrorRecovery
         var held = record.WpfClassesHoldingIt.Count == 0 ? "" : $" ({WpfClassCause(record.WpfClassesHoldingIt)})";
         return $"'{moduleId}' did not unload when it was last stopped{held}, so its code may still be running. Restart Revit " +
                (enabling
-                   ? "to enable it, or press Reload Modules and then Enable to load a fresh copy beside it now."
-                   : "to load it again, or use Reload Modules to load a fresh copy beside it now.");
+                   ? "to enable it, or press Modules › Reload all and then Enable to load a fresh copy beside it now."
+                   : "to load it again, or use Modules › Reload all to load a fresh copy beside it now.");
     }
 
     /// <summary>The note on a module a copy of which did not unload when it was stopped (TASK-105 AC#8): a reload goes on

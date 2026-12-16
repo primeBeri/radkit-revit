@@ -3,7 +3,7 @@ using Autodesk.Revit.UI;
 namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
-/// Reload all: the ribbon's Reload Modules and Module Management's Reload all (TASK-346). Asks the user to save first,
+/// Reload all: the ribbon's Modules › Reload all (TASK-349) and Module Management's Reload all (TASK-346). Asks the user to save first,
 /// then unloads every module, rescans the modules folder and loads them again. Shows a dialog only when a module failed;
 /// silent on full success.
 /// </summary>

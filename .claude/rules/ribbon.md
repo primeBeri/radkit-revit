@@ -56,7 +56,7 @@ Never hand-roll another tab → panel → button → (stack children / dropdown 
 
 ## Hot-reload sync (`SyncModuleButtons`)
 
-Every ribbon change after startup (reload, Reload Modules, Enable, a retry, an update or rollback) goes through
+Every ribbon change after startup (reload, Modules › Reload all, Enable, a retry, an update or rollback) goes through
 `SyncModuleButtons`, which only carries out `RibbonSyncPlanner`'s plan. Put every new keep/hide/build decision in
 the planner, with a headless test (`RibbonSyncPlannerTests`), never in the executor. The executor guards
 each action (one that throws is `RestartRequired`, the rest go on) and baselines kept panels in a `finally`.

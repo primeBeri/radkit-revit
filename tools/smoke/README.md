@@ -36,6 +36,8 @@ minimises the Output window three times, bringing it back by the ribbon, by outp
 Shift or Ctrl: Revit must stay in the foreground, so leave the machine alone while it runs. `legs\task-346.ps1` holds
 your `config.huml` for a leg-only update source, then drives Module Management's Update all (nothing offered; then
 Beta one patch up, ticked, cancelled) and Reload all (confirmed; every module reloaded, the rows back).
+`legs\task-349.ps1` holds it the same way and drives Core's panel. A split button's or pulldown's menu can be
+driven only at its first opening in a session, so each of its two legs opens each menu once.
 Every start opens a model, so Revit must be signed in to an Autodesk account; signed out, every leg times out.
 
 | Leg | Arrange | Checks |
@@ -53,6 +55,8 @@ Every start opens a model, so Revit must be signed in to an Autodesk account; si
 | 039-1 | nothing; the year's installed modules | About names the Revit and .NET versions; Copy Diagnostics says the report is on the clipboard and saved; the saved file has every section and names this Revit's log file; the clipboard holds the same text |
 | 133-1 | AlphaModule built and installed | the Output window's title bar has no Minimise; minimised (as Win+Down does): the ribbon button restores and activates it, Create Demo's output restores it without taking Revit's focus, ThrowTest restores it from the Log tab onto the Output tab; the save prompt is answered "don't save" |
 | 346-1 | BetaModule built and installed; `config.huml` held and rewritten with one empty `path` source | Update all with nothing offered says all are up to date and opens no Updates window; with Beta one patch up on the source, the Updates window ticks it, and cancelling installs and stages nothing; Reload all asks to save, unloads Alpha and Beta and loads the folder again, and the window lists them again; `config.huml` back byte for byte |
+| 349-1 | `config.huml` held and rewritten with one empty `path` source | Core's panel is Output Log, Modules, About, Links in order; Modules' menu is Modules, Reload all, Update all…; Reload all asks first, and cancelling reloads nothing; then the Modules face still opens Module Management; no `Core ribbon:` warning |
+| 349-2 | as 349-1 | Update all from the menu says everything is up to date; then the Modules face still opens Module Management; Links lists RAD·kit Repo, the Help and Developer documentation, Report Bugs, the two folders and About HUML |
 | 351-1 | AlphaModule built and installed | Hello Alpha clicked with real input: first with Shift let go at once, then plainly, with Shift, Ctrl, Shift+Ctrl, and a Shift let go at once; Tool One in More Tools2 with Shift and with Ctrl; Split Demo's face with Shift (the split drop-down's item is RC-83's by-hand step). Each run logs the keys it saw (`"Shift"`, `"None"`, `"Control"`, `"Control, Shift"`, …); Revit must stay in front (a click is skipped, failing, if not) |
 
 To add a leg, add an entry `@{ Id; Title; Run = { param($Paths, $Configuration, $Result) ... } }` to a leg file. It

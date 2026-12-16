@@ -359,7 +359,7 @@ public sealed partial class ModuleLifecycleTests
         Assert.Contains(ModuleGuid, store.Load()); // refused before the disabled list changes
         Assert.Contains("Restart Revit", warning);
         // Reload Modules alone brings it back Disabled (it re-reads the disabled list): then Enable loads it (review I1).
-        Assert.Contains("Reload Modules and then Enable", warning);
+        Assert.Contains("Modules › Reload all and then Enable", warning);
         Assert.DoesNotContain(_activator.Events, e => e.StartsWith("Create:", StringComparison.Ordinal));
     }
 

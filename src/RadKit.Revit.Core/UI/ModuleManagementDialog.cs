@@ -123,7 +123,7 @@ internal sealed class ModuleManagementDialog : Window
             "Available modules…: install a module that your update sources offer", leftGap: 0);
         availableBtn.Click += (_, _) => InstallAvailable();
 
-        // Reload all and Update all (TASK-346): the ribbon's Reload Modules and Update Modules, where modules are managed.
+        // Reload all and Update all (TASK-346): the ribbon's Modules menu items, where modules are managed.
         var reloadAllBtn = TopBarButton(MaterialIconKind.Reload, "Reload all",
             "Reload all: unload every module, rescan the modules folder and load them again. Save your model first.", leftGap: 16);
         reloadAllBtn.Click += (_, _) => ReloadAll();
@@ -554,7 +554,7 @@ internal sealed class ModuleManagementDialog : Window
 
     /// <summary>
     /// Opens the Updates window: with only <paramref name="onlyModule"/> checked, a row's Update (TASK-168 AC#9), or with
-    /// every available update checked, Update all (TASK-346), as the ribbon's Update Modules opens it. The flow says when
+    /// every available update checked, Update all (TASK-346), as the ribbon's Modules › Update all opens it. The flow says when
     /// there is nothing to update or updates are turned off, and opens nothing then.
     /// </summary>
     private void OpenUpdates(Guid? onlyModule)
@@ -579,7 +579,7 @@ internal sealed class ModuleManagementDialog : Window
     }
 
     /// <summary>
-    /// Reload all (TASK-346): the ribbon's Reload Modules, which asks the user to save first. Holds
+    /// Reload all (TASK-346): the ribbon's Modules › Reload all, which asks the user to save first. Holds
     /// <see cref="App.IsOperationInProgress"/> while it runs, as <see cref="RunOperation"/> does, then rebuilds every row:
     /// any module may have changed state, and the reload replaces them all.
     /// </summary>

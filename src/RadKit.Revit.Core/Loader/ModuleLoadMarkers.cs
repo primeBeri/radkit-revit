@@ -214,14 +214,14 @@ internal static class CrashMarkerReport
             $"{Name(m)}: Revit stopped while {(m.Phase is { } phase ? $"its {phase} was running" : "it was loading")}, " +
             $"so it was not loaded (crash marker: {m.Path}).").ToList();
         if (lines.Count > 0)
-            lines.Add("Use Reload Modules (RAD·kit tab, Core panel) to try again; until then it stays unloaded at every start.");
+            lines.Add("Use Modules › Reload all (RAD·kit tab, Core panel) to try again; until then it stays unloaded at every start.");
         return lines;
     }
 
     /// <summary>The Error text of a module kept out: its phase and the marker.</summary>
     public static string ErrorMessage(ModuleLoadMarker marker) =>
         $"Revit stopped while {(marker.Phase is { } phase ? $"its {phase} was running" : "it was loading")} " +
-        $"(crash marker: {marker.Path}), so it was not loaded. Use Reload Modules (RAD·kit tab, Core panel) to try it " +
+        $"(crash marker: {marker.Path}), so it was not loaded. Use Modules › Reload all (RAD·kit tab, Core panel) to try it " +
         "again.";
 
     private static string Name(ModuleLoadMarker marker) =>

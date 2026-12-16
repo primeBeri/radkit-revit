@@ -17,7 +17,7 @@ internal static class UpdatePolicyText
     /// <summary>The start-up notice's last line: where updates are installed from.</summary>
     public static string NoticeInstallLine(UpdatePolicy policy) => policy == UpdatePolicy.Notify
         ? "No update has been applied automatically. Your administrator installs updates on this computer."
-        : "No update has been applied automatically. Install them with Update Modules.";
+        : "No update has been applied automatically. Install them with Modules › Update all (RAD·kit tab).";
 
     /// <summary>The start-up notice's closing lines. Rows waiting for the Core are said to be installable once it runs,
     /// except under <see cref="UpdatePolicy.Notify"/>, where nothing is installed here.</summary>

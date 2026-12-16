@@ -57,7 +57,7 @@ for example `26.5.…`. The point release is the second field.
 | P-1 | `%APPDATA%\RadKit\Revit\config.huml` keeps `modules-directory` at its default, which holds `{year}` | the log shows `Loading modules from …\RadKit\Revit\{year}\Modules` with the running year |
 | P-2 | No Revit is running when a step starts one (every year writes the same daily log) | `Get-Process Revit` returns nothing |
 | P-3 | For RC runs: the candidate's `RADkit.bundle-{version}.zip`, its per-year module zips, and the SHA-256 of each are listed in the record | hashes match the GitHub prerelease assets |
-| P-4 | Sources are ready: a path-source folder (P-5), a UNC share for RC-41, and the public test repository (decision-012) for the GitHub legs | each source answers `Update Modules` |
+| P-4 | Sources are ready: a path-source folder (P-5), a UNC share for RC-41, and the public test repository (decision-012) for the GitHub legs | each source answers Modules › Update all |
 | P-5 | The path-source folder holds every year's module zips (CI's `module-packages` artifact, or `-t:RadKitPack`) plus `RADkit.bundle-{version}.zip` | `{id}-{version}-revit2025.zip`, `…-revit2026.zip`, `…-revit2027.zip` |
 | P-6 | The dev deploy and the bundle are never active together: remove `Addins\{year}\RadKit.addin` while testing the bundle (`docs/installation.md`) | one RAD·kit tab |
 
@@ -96,6 +96,9 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
 6. Run it with `-LegFile tools/smoke/legs/task-346.ps1`: Module Management's Update all says when nothing is offered,
    opens Update Modules with the offer ticked, and Reload all reloads every module with the window open.
    **Expect:** the `346-1` row and the `year` row `PASS` on each year.
+7. Run it with `-LegFile tools/smoke/legs/task-349.ps1`: Core's panel is Output Log, Modules, About and Links; the
+   Modules menu's Reload all asks first, Update all answers from the sources, and after either the Modules face still
+   opens Module Management; Links lists its seven items. **Expect:** the `349-1`, `349-2` and `year` rows `PASS` on each year.
 
 #### RC-04 · Bug bar (V1-31)
 *Runs:* Claude · *Code:* landed (TASK-149) · *Tasks:* TASK-149 AC#4
@@ -114,7 +117,7 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
    `Core startup complete: {N} steps succeeded`. About (Core panel) shows the dialog **RAD·kit** with
    `Version {version}. {n} modules loaded, 0 failed.`
 4. Restart Revit. **Expect:** no unsigned-add-in prompt this time.
-5. Run Module Management, Update Modules and About. **Expect:** each opens; no error dialog.
+5. Run Modules, Modules › Update all and About. **Expect:** each opens; no error dialog.
 
 #### RC-11 · Replace with a newer bundle (V1-02)
 *Runs:* owner, on the clean VM after RC-10 · *Code:* landed
@@ -163,7 +166,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    RadKit.Revit.SDK {x.y}; this RAD·kit has SDK {a.b}. Install a build of the module for RAD·kit {a.b}, or update RAD·kit.`
    Offer its zip through Module Management › Install from file…. **Expect:** `{file}: Failed — …` with the same
    reason and `Nothing was installed.`
-4. Offer a wrong-year update on a source and run Update Modules, or install it from file. **Expect:** refused
+4. Offer a wrong-year update on a source and run Modules › Update all, or install it from file. **Expect:** refused
    before any unload, naming `RevitAPI {version} (Revit {year})` and the running year; the installed module stays
    Active and its folder unchanged. A payload whose `module.huml` version differs from the
    catalogue entry is rejected naming both versions *(text set by TASK-166)*.
@@ -189,8 +192,8 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 6. Fill Revit's 20 custom tabs before RAD·kit starts: a scratch add-in, loaded first (its `.addin` named to sort just
    before `RadKit.addin`), creates tabs until Revit refuses one. Restart. **Expect:** no RAD·kit tab; one Warning
    `Core: tab 'RAD·kit' would exceed Revit's limit of 20 custom tabs per session (other add-ins' tabs count against
-   it), so Core's buttons are in panel RAD·kit on the Add-Ins tab instead`; Add-Ins › RAD·kit holds Reload Modules,
-   About, Output Log, Modules, Update Modules and Open Folders. Each module whose tab was refused stays Active and
+   it), so Core's buttons are in panel RAD·kit on the Add-Ins tab instead`; Add-Ins › RAD·kit holds Output Log,
+   Modules (its menu: Reload all, Update all…), About and Links. Each module whose tab was refused stays Active and
    its row names the limit. Remove the scratch add-in *(TASK-216; Claude's UIA leg)*.
 
 #### RC-22 · Private dependencies and the platform rule (V1-18, decision-024)
@@ -225,7 +228,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    missing), an Error module that threw in `OnLoad`, a Disabled module, a module whose `min-core-version` needs a newer
    Core, and that Core's bundle. Delete the stamp and start Revit. **Expect:** the notice and the log line
    `Update check: 6 update(s) available. 1 module update(s) available after the RAD·kit Core restart.`
-2. Hold a file open in one Active module's folder (read share, as an editor does) and run **Update Modules**.
+2. Hold a file open in one Active module's folder (read share, as an editor does) and run **Modules › Update all**.
    **Expect:** the Updates window lists the same rows as the notice, all ticked; in the *When* column the Disabled and
    the no-code Error rows say `installs without loading it`, the `OnLoad` Error row and Core
    `applies at the next Revit start`, and the Core-dependent row, greyed and not tickable,
@@ -233,31 +236,31 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 3. **Update** with every row ticked. **Expect:** one result row per item, and one Update Modules Output block with the same lines. The free Active module is updated; the held one logs
    `'{id}': its folder could not be moved aside, perhaps because a file in it is open (…). The update is staged and applies when Revit restarts.`
    and is loaded again at its old version; `'{id}' updated to {v}; it stays disabled until you enable it.`;
-   `'{id}' updated to {v}; use Reload Modules or restart Revit to load it.`; `'{id}' (Error) still has code loaded from
+   `'{id}' updated to {v}; press Retry in Module Management, or restart Revit, to load it.`; `'{id}' (Error) still has code loaded from
    its last start, so the update is staged and applies when Revit restarts.`; no `.journal` left in `Staging`.
-4. Run **Update Modules** again, then **About**. **Expect:** both say `RAD·kit Core {x} is staged; restart Revit to apply it.`;
+4. Run **Update all** again, then **About**. **Expect:** both say `RAD·kit Core {x} is staged; restart Revit to apply it.`;
    no Core row is offered; `last-check.stamp.recheck` exists in the year's `UpdateCache`. The two modules staged in
    step 3 (the held Active one, the `OnLoad` Error one) are not offered again: the notes say
    `'{id}' {v} is already staged; it applies at the next Revit start.` (TASK-243).
 5. Restart within 6 h. **Expect:** `bootstrap.log`: `Core update applied`; both staged module updates applied; the check
-   runs despite the stamp (`Update check: 1 update(s) available.`) and the marker is gone; Update Modules offers the
+   runs despite the stamp (`Update check: 1 update(s) available.`) and the marker is gone; Update all offers the
    Core-dependent module as an ordinary row; About shows the new Core with no staged line.
 
 #### RC-32 · Update one, Core only, Error only (V1-09)
 *Runs:* Claude (the Updates window through UI Automation; its check boxes are named after their rows) · *Code:* landed
 (TASK-160) · *Tasks:* TASK-160 AC#2
 1. One path source offers updates for two Active modules, an Error module with no loaded code, and a newer Core. Run
-   **Update Modules**. **Expect:** the Updates window, Core first, every row ticked, and
+   **Modules › Update all**. **Expect:** the Updates window, Core first, every row ticked, and
    `Save your model first. Active modules are unloaded and reloaded during the update.`
 2. Tick one Active module only and **Update**. **Expect:** one result row, `Updated` with `'{id}' updated to {v}.`; the
    other two modules and Core stay at their old versions; **Close** closes the window.
-3. **Update Modules** again: the updated module is no longer offered. Tick Core only. **Expect:**
+3. **Update all** again: the updated module is no longer offered. Tick Core only. **Expect:**
    `Nothing is unloaded now.`; after **Update**, one result row, `Staged for restart` with
    `RAD·kit Core {x} is installed at the next Revit start.`; `Staging\core` exists; no `Module loaded`, `Module unloaded`
    or `UpdateModule:` log line.
-4. **Update Modules** again: the staged Core is not offered. Tick the Error module only. **Expect:**
-   `Nothing is unloaded now.`; one result row, `Updated` with `'{id}' updated to {v}; use Reload Modules or restart Revit
-   to load it.`; the other Active module still at its old version.
+4. **Update all** again: the staged Core is not offered. Tick the Error module only. **Expect:**
+   `Nothing is unloaded now.`; one result row, `Updated` with `'{id}' updated to {v}; press Retry in Module Management, or
+   restart Revit, to load it.`; the other Active module still at its old version.
 5. The Output window holds the same lines as the three result lists (`{name}: {result} — {detail}`); no ERR or FTL log line.
 
 #### RC-33 · Rollback of an in-session update (V1-11)
@@ -269,7 +272,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 
 #### RC-34 · Core self-update on a bundle install (V1-10, V1-11)
 *Runs:* owner, on the clean VM · *Code:* lands with TASK-164 · *Tasks:* TASK-164 AC#3, AC#6 (a)
-1. Offer an older Core bundle on the path source. **Expect:** Update Modules offers no Core; staged by hand (copy an older
+1. Offer an older Core bundle on the path source. **Expect:** Update all offers no Core; staged by hand (copy an older
    Core's year payload to `Staging\core\`) and restarted, the Output shows once, in a **RAD·kit Core update** block:
    `Warning: A staged RAD·kit Core update was not installed: the staged Core {old} is not newer than the installed
    Core {installed}. Revit started with the existing Core.` The next start shows nothing.
@@ -277,15 +280,15 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    `bootstrap.log` in `%APPDATA%\RadKit\Revit\{year}\Staging\` records `The updated Core did not start; the previous
    Core is restored at the next start.`; at the second, the previous Core runs and the Output shows once
    `Warning: RAD·kit Core {new} did not start, so {previous} was restored.`, the log has `RAD·kit Core {new} did not
-   install or start` (TASK-255), and Update Modules offers {new} once more with a note that it failed before. Stage it
-   again and let it fail: after that, Update Modules shows no Core row and a note that {new} is not offered.
+   install or start` (TASK-255), and Update all offers {new} once more with a note that it failed before. Stage it
+   again and let it fail: after that, Update all shows no Core row and a note that {new} is not offered.
    Then delete `Staging\core.failed-versions` before RC-35, which needs that Core offered.
 3. Kill Revit mid-apply of a Core update; restart. **Expect:** `Core update apply failed mid-way ({reason}) — restoring the previous version.`
    or a clean `Core update applied ({n} file(s)).` Never a half-applied Core.
 
 #### RC-35 · rc.N → rc.N+1 self-update (V1-10)
 *Runs:* Claude on the dev machine, owner on the VM · *Code:* landed (stage and apply); outcome texts from TASK-164 · *Tasks:* TASK-164 AC#6 (b)
-1. On an rc.N bundle install, put rc.N+1's bundle on a path source. Run **Update Modules**. **Expect:** in the Output,
+1. On an rc.N bundle install, put rc.N+1's bundle on a path source. Run **Modules › Update all**. **Expect:** in the Output,
    `Downloading RAD·kit Core {version} from {source}…` then `RAD·kit Core {version} staged — it will be applied when Revit restarts.`
 2. Restart. **Expect:** `bootstrap.log`: `Core update applied ({n} file(s)).` then `The updated Core started; the previous
    version's backup was removed.`; the Output shows once `RAD·kit Core {rc.N+1} was installed, replacing {rc.N}.`; About shows rc.N+1.
@@ -296,7 +299,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 
 #### RC-40 · A path source holding every year (V1-14)
 *Runs:* Claude · *Code:* landed; notes from TASK-170 · *Tasks:* TASK-170 AC#2-3
-1. Point a source at P-5's folder. Run Update Modules on each year. **Expect:** only the running year's module zip
+1. Point a source at P-5's folder. Run Modules › Update all on each year. **Expect:** only the running year's module zip
    and the Core bundle are offered.
 2. Add a `RADkit.bundle-{version}.huml` sidecar with `release-notes`. **Expect:** its first notes line in the
    start-up notice and the full notes on the Core row *(text set by TASK-170)*.
@@ -314,7 +317,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 *Runs:* Claude, against the public test repository · *Code:* partly landed; hardening from TASK-167 · *Tasks:* TASK-123 AC#2-7, TASK-158 AC#5, TASK-261 AC#4
 1. A `github-repo` source on the public test repository, whose module release is published by the module template's
    `release.yml` (push a tag `{id}/v{version}`; TASK-261). **Expect:** the workflow publishes a release `{id} {version}`
-   with a zip per year and the tag's message as notes; the start-up check lists the update; Update Modules installs
+   with a zip per year and the tag's message as notes; the start-up check lists the update; Update all installs
    it and stages the Core bundle.
 2. Check twice within the hour. **Expect:** one releases request per check per source, then
    `Update source {name}: releases unchanged (304, served from cache)`. That is a Debug line, so it needs `developer-mode: true`;
@@ -334,7 +337,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 2. Try a zip whose GUID is installed under another id, one whose id is installed with another GUID, and one whose
    `Modules\{id}` folder exists. **Expect:** `Failed — '{id}' cannot be installed: …`, naming both modules (or the
    folder), and `Nothing was installed.`; nothing appears under `Staging\`.
-3. Install a newer zip of an installed module. **Expect:** it is updated there and then, as Update Modules does, and
+3. Install a newer zip of an installed module. **Expect:** it is updated there and then, as Update all does, and
    `Modules\` has no second folder for it.
 4. Install another year's build of a module. **Expect:** refused, naming its RevitAPI version and the running year.
 5. After a check that offers a module update, open Module Management. **Expect:** that row says
@@ -463,12 +466,12 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    restart Revit to install it.` *(TASK-241)*; a start with no other Revit 2026 applies it.
 5. Machine policy (TASK-175). (a) *Claude:* as a standard user, write `%PROGRAMDATA%\RadKit\Revit\config.huml`
    with `updates: "allow"` and a source, then start Revit. **Expect:** the log warns that the file `belongs to
-   {user}, so it is not used and updates are off`; the source is not listed; Update Modules
+   {user}, so it is not used and updates are off`; the source is not listed; Update all
    says `Updates are turned off on this computer`. Delete `%PROGRAMDATA%\RadKit` afterwards. (b) *Owner (elevated):*
    deploy the file with the `installation.md` script, holding a path source and `updates: "notify"`, then start Revit.
-   **Expect:** no warning; Update Modules lists the source's updates (the machine source beneath the user's own) in a
+   **Expect:** no warning; Update all lists the source's updates (the machine source beneath the user's own) in a
    dialog that installs nothing. Change it to `updates: "off"`, with `check-for-updates: true` in the user's file:
-   **Expect:** no `Update check` line at start-up, and Update Modules says updates are turned off. Then remove
+   **Expect:** no `Update check` line at start-up, and Update all says updates are turned off. Then remove
    `%PROGRAMDATA%\RadKit` and copy a file there with a plain elevated `Copy-Item` (no script) into a new folder:
    **Expect:** `icacls` shows the owner as Administrators, and the file is honoured (no warning).
    (c) Install from file… (TASK-295, decision-032). *Claude:* with (a)'s planted file, click Install from file… in
@@ -531,7 +534,7 @@ task merges, and again on each candidate through its step. The *Window* column i
 | TASK-158 | AC#5 GitHub 304 with no hang (developer mode) | RC-42 | 1 |
 | TASK-159 | AC#5 update all | RC-31 | 2a |
 | TASK-160 | AC#2 update one, Core only, Error only | RC-32 | 2a |
-| TASK-161 | reload with a button diff; disable and enable; developer-mode reload; in-session Update Modules | RC-50, RC-13 | 1 |
+| TASK-161 | reload with a button diff; disable and enable; developer-mode reload; in-session Update all | RC-50, RC-13 | 1 |
 | TASK-162 | AC#4 and legs 1-6, start-up rollback | RC-03 | 1 |
 | TASK-163 | AC#1 in-session rollback | RC-33 | 2a |
 | TASK-164 | AC#3 throwing Core restored; AC#6 (a) and (b) | RC-34, RC-35 | 2a |
@@ -553,6 +556,7 @@ task merges, and again on each candidate through its step. The *Window* column i
 | TASK-327 | the same with rows bound to a module view model that implements `INotifyPropertyChanged`, leg 312-1 | RC-03 | 1 |
 | TASK-039 | About shows the versions; Copy Diagnostics saves and copies the report, leg 039-1 | RC-03 | 1 |
 | TASK-346 | AC#4 Module Management's Update all and Reload all, leg 346-1 | RC-03 | 1 |
+| TASK-349 | Core's panel, the Modules face after Reload all and Update all, the Links menu, legs 349-1 and 349-2 | RC-03 | 1 |
 | TASK-105 | AC#6 Error, fix and rebuild, prompt, Active; the theme switch after it | RC-51 | 1 |
 | TASK-214 | AC#2 a refused panel's note on the Active row | RC-21 | 1 |
 | TASK-216 | AC#2-3 Core's panel on Add-Ins when the 20 tabs are taken | RC-21 step 6 | 1 |

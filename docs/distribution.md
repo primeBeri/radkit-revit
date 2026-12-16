@@ -7,14 +7,14 @@ zips, how to name them, how users find them, and how to keep that safe. Installi
 
 ## How users get updates
 
-Each user's RAD·kit checks its **update sources** at Revit start-up and whenever they open **Update Modules**. A source
+Each user's RAD·kit checks its **update sources** at Revit start-up and whenever they run **Modules › Update all**. A source
 is a folder (a local path or a UNC share) or a GitHub repository. A source offers:
 
-- **updates to modules the user already has**, in **Update Modules** and the start-up notice;
+- **updates to modules the user already has**, in **Modules › Update all** and the start-up notice;
 - **modules the user does not have yet**, in **Modules › Available modules…**, with their version, source and release
   notes. A source never installs a new module on its own: the user chooses **Install** there (or installs the zip with
   **Install from file…**). Both follow the `install-from-file` policy;
-- **RAD·kit Core updates.** Each Revit year has its own Core. Update Modules in Revit 2026 updates only 2026's Core,
+- **RAD·kit Core updates.** Each Revit year has its own Core. Update all in Revit 2026 updates only 2026's Core,
   so a user of several years updates in each of them
   ([Core self-update](installation.md#core-self-update-one-revit-year-at-a-time)).
 
@@ -97,7 +97,7 @@ sources::
 or download each `RADkit.bundle-{version}.zip` from its GitHub release and copy it onto your share as above. The share
 is the better choice for an office. GitHub allows 60 requests an hour from one public IP address, shared by everyone
 behind it. Each user's start-up check costs one per GitHub source (at most once every 6 hours per Revit year), and
-every **Update Modules** costs another. A share has no limit and keeps the downloads inside your network
+every **Update all** costs another. A share has no limit and keeps the downloads inside your network
 ([GitHub sources behind a proxy](installation.md#github-sources-behind-a-proxy-or-a-shared-address)).
 
 A RAD·kit release marked as a prerelease on GitHub is not offered. On a share, every correctly named zip is offered,
@@ -113,7 +113,7 @@ zips onto your share. You can mix both kinds of source.
 | You want | Do this |
 |---|---|
 | No update offers at all | Leave `sources` empty in the user and machine configs |
-| No automatic check at start-up, but **Update Modules** still works | The user sets `check-for-updates: false` |
+| No automatic check at start-up, but **Modules › Update all** still works | The user sets `check-for-updates: false` |
 | Users are told about updates and you install them | Machine config: `updates: "notify"` |
 | No self-updates at all (the usual choice for an all-user install) | Machine config: `updates: "off"` |
 | No **Install from file…** | Machine config: `install-from-file: "off"` (`updates: "notify"` or `"off"` turns it off already; `install-from-file: "allow"` keeps it) |
@@ -130,6 +130,6 @@ matters.
 2. Check the zip's name against the rule, and its Revit year against the user's.
 3. Check its `min-core-version` against the user's Core version (**About**). A module that needs a newer Core is
    offered once that Core update is installed.
-4. A module the user does not have is listed in **Modules › Available modules…**, not in Update Modules. A row there
+4. A module the user does not have is listed in **Modules › Available modules…**, not in Update all. A row there
    that says why it cannot be installed names the sources involved: two sources offering different modules under one
    id, or a module that is an installed one under another id.

@@ -5,7 +5,7 @@ using Nice3point.Revit.Toolkit.External;
 namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
-/// The "Reload Modules" ribbon button: <see cref="ReloadAllFlow"/>, which Module Management's Reload all runs too.
+/// The ribbon's Modules › Reload all (TASK-349): <see cref="ReloadAllFlow"/>, which Module Management's Reload all runs too.
 /// </summary>
 [Transaction(TransactionMode.Manual)]
 public class ReloadModulesCommand : ExternalCommand
