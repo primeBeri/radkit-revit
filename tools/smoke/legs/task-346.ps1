@@ -65,7 +65,8 @@ function Invoke-Smoke346Button($Root, [string]$Name, [switch]$Async) {
     $ae = [System.Windows.Automation.AutomationElement]
     $button = $Root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
         [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)) |
-        Where-Object { ($_.Current.Name -replace '\s+', ' ') -like $Name } | Select-Object -First 1
+        Where-Object { ($_.Current.Name -replace '\s+', ' ') -like $Name -and $_.GetCurrentPropertyValue($ae::IsInvokePatternAvailableProperty) } |
+        Select-Object -First 1 # a split button's arrow shares its face's name (TASK-349); only the face can be invoked
     if (-not $button) { throw "No '$Name' button." }
     if ($Async) {
         $smoke346Jobs.Add((Start-ThreadJob -ArgumentList $button -ScriptBlock {

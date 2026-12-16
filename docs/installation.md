@@ -37,6 +37,14 @@ moves Revit onto (decision-010).
 3. Start Revit 2025, 2026 or 2027 — the RAD·kit ribbon tab appears. Each Revit year loads only the
    matching `Contents\{year}` component.
 
+   The tab's **Core** panel holds RAD·kit's own buttons:
+   - **Output Log**.
+   - **Modules** opens Module Management. Its menu has **Reload all** and **Update all…**.
+   - **About**.
+   - **Links**: the repository, this documentation, bug reports, the Modules and Logs folders, and HUML.
+
+   When other add-ins have taken all of Revit's custom tabs, the same buttons are in a **RAD·kit** panel on the Add-Ins tab.
+
 ### The unsigned add-in prompt
 
 RAD·kit 1.0 is not signed with a publicly trusted certificate (decision-003), so the first time each Revit year
@@ -88,8 +96,8 @@ year's `Staging` folder may then apply at that year's next start: if you reinsta
 
 ## Core self-update: one Revit year at a time
 
-Each supported Revit year has its own RAD·kit Core. **RAD·kit > Update Modules** in Revit 2026 updates the
-2026 Core only, and likewise for 2025 and 2027. If you use several years, run Update Modules in each of them;
+Each supported Revit year has its own RAD·kit Core. **RAD·kit > Modules > Update all** in Revit 2026 updates the
+2026 Core only, and likewise for 2025 and 2027. If you use several years, run Update all in each of them;
 they all read the same update sources. A staged Core update is installed the next time that year's Revit
 starts with no other Revit of the same year open; until then, each start says so in the Output window and names
 the Revit to close. **About** shows the version running in that year, and says
@@ -99,7 +107,7 @@ with a note saying it failed before; after a second failure that year's Revit no
 version is offered once one is published. To offer it again, delete `core.failed-versions` in
 `%APPDATA%\RadKit\Revit\{year}\Staging\`. A Core release that does not support a year is not offered in that
 year's Revit, and the update list says why: a `path` source reads which years each bundle carries, and a bundle from
-GitHub is refused when Update Modules finds no payload for the year, and is not offered again
+GitHub is refused when an update check finds no payload for the year, and is not offered again
 (`core.unsupported-versions` in the same folder).
 
 ## Developer loop vs installed bundle — don't run both
@@ -191,7 +199,7 @@ it to `release-assets.githubusercontent.com`. Allow all three hosts for HTTPS.
 - **Rate limit.** GitHub allows 60 unauthenticated API requests an hour per public IP address, and everyone
   behind one office address or proxy shares them. Each check costs one request per GitHub source, and two once
   a repository has more than 100 releases. Each user's start-up check runs at most once every 6 hours per Revit
-  year, and **Update Modules** checks each time it is used. When GitHub refuses, RAD·kit lists the releases
+  year, and **Modules › Update all** checks each time it is used. When GitHub refuses, RAD·kit lists the releases
   from its last answer and logs one warning naming the time the limit resets. For a large office, mirror the
   release zips to a UNC share (`\\server\radkit`) and give users a `path` source on it instead: one copy, no
   limit, and nothing leaves the network.
@@ -223,11 +231,11 @@ says so. Before anything is staged, the zip is checked:
 - a new module's folder, `Modules\{id}`, must not exist already.
 
 A zip of a module you already have (the same GUID and id) installs as an update, there and then, as
-**Update Modules** does. That is also how you repair a module whose `module.huml` no longer reads: reinstall it from
+**Update all** does. That is also how you repair a module whose `module.huml` no longer reads: reinstall it from
 its zip. Once a source offers a newer version, the module's row says **Update available** with an **Update** button.
 
-**Reload or update every module at once:** Module Management's **Reload all** does what the ribbon's **Reload Modules**
-does: after asking you to save your model, it unloads every module, rescans the `Modules` folder and loads them again.
+**Reload or update every module at once:** Module Management's **Reload all** does what the ribbon's
+**Modules › Reload all** does: after asking you to save your model, it unloads every module, rescans the `Modules` folder and loads them again.
 **Update all…** opens **Update Modules** with every available update ticked, RAD·kit Core included; nothing is installed
 until you press **Update**, and when there is nothing to update it says so.
 

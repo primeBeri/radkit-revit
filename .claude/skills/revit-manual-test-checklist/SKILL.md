@@ -53,9 +53,11 @@ touches; run every leg file at release candidates and smoke windows. New repeata
 4a. **Run a command without rvt-mcp** (unload, reload and in-session update legs): launch Revit with a model
    on the command line (`Revit.exe "C:\Temp\…\sample.rvt"`, a scratch copy; at Home the ribbon is not in the
    UI Automation tree), find the tab as a UIA `Button` named after the tab, `Invoke` it, then `Invoke` the
-   `Button` named e.g. `Update\nModules`. The command's TaskDialog is a top-level window `RAD·kit - <title>`:
+   button. A split button or pulldown is two UIA buttons of the same name: the arrow (`Toggle`) and the face (`Invoke`).
+   Its menu opens in a top-level `Popup` window, and only its first opening in a session shows invokable item buttons:
+   `tools/smoke/legs/task-349.ps1` finds Core's items by automation id. The command's TaskDialog is a top-level window `RAD·kit - <title>`:
    its buttons are Win32 children (e.g. `&Close`) clicked with `BM_CLICK`, and its text is a UIA `Text` element.
-   Update Modules opens a WPF window titled `Update Modules` instead: tick rows with UIA `TogglePattern` on the
+   Modules › Update all opens a WPF window titled `Update Modules` instead: tick rows with UIA `TogglePattern` on the
    `CheckBox` named after the row, `Invoke` the `Update` and `Close` buttons, and read the result rows as `Text`. Close each dialog before the next click: UIA reaches the ribbon under a modal dialog, so a
    second click re-enters the command. A developer-mode reload is triggered by rewriting the module DLL.
 5. **Close** with `Process.CloseMainWindow()` and `WaitForExit`, which shuts Revit down cleanly. A crash leg

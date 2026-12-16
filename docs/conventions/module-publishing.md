@@ -179,4 +179,4 @@ replacing it and keeps the old copy as a backup. An administrator can turn the b
 in the machine config; the user then sees a message and nothing is installed.
 
 After the first install, updates arrive through the user's configured sources, in the notification at startup and in
-**Update Modules**.
+**Modules › Update all**.

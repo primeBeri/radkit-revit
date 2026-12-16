@@ -123,7 +123,7 @@ foreach ($y in RADKIT_YEAR_LIST) {
   Build only: `-p:RadKitDeployModule=false`. Elsewhere: `-p:RadKitModulesDir="D:\MyModules"`.
 - Hot reload: set `developer-mode: true` in `%APPDATA%\RadKit\Revit\config.huml` and restart Revit once. A rebuild
   then offers to reload the module in place.
-- A module in **Error** isn't reloaded by the watcher: fix it, rebuild, then RAD·kit › **Reload Modules** (save the
+- A module in **Error** isn't reloaded by the watcher: fix it, rebuild, then RAD·kit › Modules › **Reload all** (save the
   model first) or restart Revit.
 - The deploy ignores `config.huml`. If its `modules-directory` isn't the default, build with
   `-p:RadKitModulesDir=` set to that year's folder (used as given, no `{year}` added), or Revit never sees the build.
@@ -150,8 +150,8 @@ dotnet build TemplateAuthor.Modules.TemplateModule/TemplateAuthor.Modules.Templa
   the zips. A prerelease version (`1.2.0-beta.1`) gives a prerelease, which RAD·kit ignores. RAD·kit reads a
   repository's latest 30 releases, and the repository must be public for its GitHub source.
 - Or copy the zips to a folder or UNC share. Users list sources in `%APPDATA%\RadKit\Revit\config.huml`
-  (`type: "github-repo"` with `repo: "owner/name"`, or `type: "path"` with `location:`), and RAD·kit ›
-  Update Modules offers newer versions of installed modules. To install a module the first time, unzip its zip
+  (`type: "github-repo"` with `repo: "owner/name"`, or `type: "path"` with `location:`), and RAD·kit › Modules ›
+  Update all offers newer versions of installed modules. To install a module the first time, unzip its zip
   for the year into a new folder `%APPDATA%\RadKit\Revit\{year}\Modules\{AssemblyName}\`: the zip has no top folder,
   and RAD·kit only looks in the Modules folder's subfolders. Install each year's own zip: a module built against
   another year's Revit API loads in Error.

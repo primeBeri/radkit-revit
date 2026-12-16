@@ -19,7 +19,7 @@ namespace RadKit.Revit.Core.Icons;
 internal static class ThemeManager
 {
     private static readonly List<(RibbonButton Button, string IconName, string ModuleIconDir)> _tracked = new();
-    private static readonly List<(PushButton Button, string IconName)> _trackedCore = new();
+    private static readonly List<(RibbonButton Button, string IconName)> _trackedCore = new();
     private static UIControlledApplication? _app;
     private static ResourceDictionary? _currentThemeDict;
 
@@ -42,12 +42,12 @@ internal static class ThemeManager
     }
 
     /// <summary>
-    /// Registers a Core push button (with an embedded icon) for live dark/light icon updates.
+    /// Registers a Core ribbon button (a push button, a split button or pulldown face, or a menu item) for live dark/light icon updates.
     /// <paramref name="iconName"/> must match the file stem used when generating the embedded PNGs
     /// (e.g. <c>"console"</c> resolves <c>RadKit.Revit.Core.Resources.console_{size}_{D|L}.png</c>).
-    /// Call from App.CreateCoreRibbonPanel immediately after panel.AddItem() returns the PushButton.
+    /// Called from App.CreateCoreRibbonPanel for every button it adds (TASK-349).
     /// </summary>
-    public static void TrackCore(PushButton button, string iconName)
+    public static void TrackCore(RibbonButton button, string iconName)
     {
         _trackedCore.Add((button, iconName));
     }

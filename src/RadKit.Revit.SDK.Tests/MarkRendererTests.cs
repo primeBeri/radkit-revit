@@ -56,11 +56,42 @@ public class MarkRendererTests
     [Fact]
     public void AnSvgElementTheRendererDoesNotDraw_IsRefused_ByName()
     {
-        const string svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="10" height="10"/></svg>""";
+        const string svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><ellipse rx="10" ry="10"/></svg>""";
 
         var error = Assert.Throws<InvalidDataException>(() => MarkRenderer.RenderToPng(svg, 32));
 
-        Assert.Contains("rect", error.Message);
+        Assert.Contains("ellipse", error.Message);
+    }
+
+    // TASK-349: the About button's icon is the Signal Yellow tile (docs/assets/radkit-icon.svg), a rounded rect.
+    [Fact]
+    public void ARoundedRect_IsDrawn_WithItsFill()
+    {
+        const string svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="8" fill="#FFC933"/></svg>""";
+
+        using var bitmap = SKBitmap.Decode(MarkRenderer.RenderToPng(svg, 32));
+
+        Assert.True(Near(bitmap.GetPixel(16, 16), Yellow) && bitmap.GetPixel(16, 16).Alpha == 255,
+            $"The rect's centre should be #FFC933, but is {bitmap.GetPixel(16, 16)}.");
+        Assert.Equal(0, bitmap.GetPixel(0, 0).Alpha); // drawn at a glyph's optical size, so the canvas's corner is clear
+    }
+
+    [Theory]
+    [InlineData(16, false)]
+    [InlineData(16, true)]
+    [InlineData(32, false)]
+    [InlineData(32, true)]
+    public void CoresEmbeddedAboutIcon_IsTheRenderedTile_InEitherTheme(int size, bool isDark)
+    {
+        var file = Path.Combine(TestAssets.RepoRoot, "src", "RadKit.Revit.Core", "Resources", MarkRenderer.TileOutputName(size, isDark));
+        var svg = File.ReadAllText(Path.Combine(TestAssets.RepoRoot, "docs", "assets", MarkRenderer.TileSourceName(size)));
+        using var rendered = SKBitmap.Decode(MarkRenderer.RenderToPng(svg, size));
+        using var committed = File.Exists(file) ? SKBitmap.Decode(file) : null;
+
+        Assert.True(committed is not null && (committed.Width, committed.Height) == (size, size)
+                    && Enumerable.Range(0, size * size).All(i => Close(committed.GetPixel(i % size, i / size), rendered.GetPixel(i % size, i / size))),
+            $"{file} is not the tile the Icon Helper renders from docs/assets/{MarkRenderer.TileSourceName(size)}. Regenerate Core's " +
+            "About and fallback icons: dotnet run --project tools/RadKit.Revit.IconHelper -- mark");
     }
 
     // An attribute the renderer would ignore could make a re-exported mark render wrong while the drift test passes,

@@ -32,27 +32,45 @@ internal static partial class MarkRenderer
     /// <summary>Core's embedded fallback icon for a size and theme (RadKit.Revit.Core.Resources).</summary>
     internal static string OutputName(int size, bool isDark) => $"placeholder_{size}_{(isDark ? "D" : "L")}.png";
 
+    /// <summary>The brand's Signal Yellow tile for a size, the About button's icon (TASK-349): the heavy cut up to 24 px.
+    /// The tile reads on either theme, so both themes use the same one.</summary>
+    internal static string TileSourceName(int size) => $"radkit-icon{(size <= 24 ? "-16" : "")}.svg";
+
+    /// <summary>Core's embedded About icon for a size and theme (RadKit.Revit.Core.Resources).</summary>
+    internal static string TileOutputName(int size, bool isDark) => $"about_{size}_{(isDark ? "D" : "L")}.png";
+
     /// <summary>
-    /// Writes Core's four fallback icons from the brand SVGs. Returns the exit code. All four are rendered before any is
-    /// written, so a mark that cannot be read leaves Core's icons as they were, and the output folder is not created.
+    /// Writes Core's four fallback icons (the mark) and four About icons (the tile) from the brand SVGs. Returns the exit
+    /// code. All eight are rendered before any is written, so an SVG that cannot be read leaves Core's icons as they were,
+    /// and the output folder is not created.
     /// </summary>
     public static int Run(DirectoryInfo assets, DirectoryInfo output)
     {
         var icons = new List<(string Source, string Target, byte[] Png)>();
-        foreach (var size in Sizes)
-            foreach (var isDark in new[] { false, true })
+        var sets = new (Func<int, bool, string> Source, Func<int, bool, string> Output)[]
+        {
+            (SourceName, OutputName),
+            ((size, _) => TileSourceName(size), TileOutputName),
+        };
+        foreach (var (sourceName, outputName) in sets)
+        {
+            foreach (var size in Sizes)
             {
-                var source = Path.Combine(assets.FullName, SourceName(size, isDark));
-                try
+                foreach (var isDark in new[] { false, true })
                 {
-                    icons.Add((source, Path.Combine(output.FullName, OutputName(size, isDark)), RenderToPng(File.ReadAllText(source), size)));
-                }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or XmlException)
-                {
-                    Console.Error.WriteLine($"[radkit-icons] ERROR: {source}: {ex.Message} No icon was written.");
-                    return 1;
+                    var source = Path.Combine(assets.FullName, sourceName(size, isDark));
+                    try
+                    {
+                        icons.Add((source, Path.Combine(output.FullName, outputName(size, isDark)), RenderToPng(File.ReadAllText(source), size)));
+                    }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or XmlException)
+                    {
+                        Console.Error.WriteLine($"[radkit-icons] ERROR: {source}: {ex.Message} No icon was written.");
+                        return 1;
+                    }
                 }
             }
+        }
 
         try
         {
@@ -121,6 +139,7 @@ internal static partial class MarkRenderer
     {
         ["g"] = ["transform"],
         ["circle"] = ["cx", "cy", "r"],
+        ["rect"] = ["x", "y", "width", "height", "rx"],
         ["path"] = ["d"],
     };
 
@@ -151,6 +170,11 @@ internal static partial class MarkRenderer
                 case "circle":
                     float cx = Number(element, "cx"), cy = Number(element, "cy"), r = Number(element, "r");
                     Paint(inherited, paint => canvas.DrawCircle(cx, cy, r, paint));
+                    break;
+                case "rect":
+                    var rect = SKRect.Create(Number(element, "x"), Number(element, "y"), Number(element, "width"), Number(element, "height"));
+                    float rx = Number(element, "rx");
+                    Paint(inherited, paint => canvas.DrawRoundRect(rect, rx, rx, paint));
                     break;
                 case "path":
                     using (var path = SKPath.ParseSvgPathData(element.Attribute("d")?.Value ?? "")

@@ -46,7 +46,7 @@ Year-scoped per-user state (each Revit year is fully independent):
 - **Crash-on-load markers** — `%LOCALAPPDATA%\RadKit\Revit\{year}\Loading\{guid:N}-{pid}` (local, never
   roaming: a process id means nothing on another machine), one while a module's `OnLoad` or `OnRevitStartup`
   runs (TASK-178). One left by a Revit that stopped keeps that module version out (in Error, named in the Output
-  window at each such start) until Reload Modules tries it again. A marker whose Revit is still running is that
+  window at each such start) until **Modules › Reload all** tries it again. A marker whose Revit is still running is that
   session's, not a crash.
 
 **Deliberately shared across years** (policy decision, TASK-081):
@@ -92,10 +92,10 @@ at each Revit start and never writes it. One file serves every Revit year. It ha
 | Key | Type | Default | Purpose |
 |-----|------|---------|---------|
 | `sources` | list | `[]` | Sources added **beneath** each user's own, in the same form as the user's `sources`. A source the user also lists is listed once. An invalid entry is skipped with a warning naming this file. |
-| `updates` | string | `allow` | `allow`: the user's config decides. `notify`: checks run and list updates (the start-up notice and Update Modules), but nothing is installed; the administrator installs updates. `off`: no start-up check, whatever the user's `check-for-updates` says, and Update Modules checks nothing. A user's own file cannot set it. |
+| `updates` | string | `allow` | `allow`: the user's config decides. `notify`: checks run and list updates (the start-up notice and Modules › Update all), but nothing is installed; the administrator installs updates. `off`: no start-up check, whatever the user's `check-for-updates` says, and Modules › Update all checks nothing. A user's own file cannot set it. |
 | `install-from-file` | string | follows `updates` | `allow` or `off`: whether **Install from file…** in Module Management may install a zip the user chose (TASK-295, decision-032). Absent, it follows `updates`: allowed under `allow`, turned off under `notify` and `off`. Turned off, the button says the administrator has turned it off and names this file; no file is picked or staged. An unknown value turns it off with a warning naming this file. A user's own file cannot set it. |
 
-`updates:` governs Update Modules and the start-up check; `install-from-file:` governs Install from file…. They are
+`updates:` governs Modules › Update all and the start-up check; `install-from-file:` governs Install from file…. They are
 policy, not enforcement. Neither stops:
 - **A user installing code in their own profile by hand:** unzipping a module into their `modules-directory`, or an
   add-in into their own `Addins` folder. The policy only stops RAD·kit installing it. To stop that, use application

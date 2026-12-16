@@ -89,7 +89,7 @@ sources::
     repo: "owner/repository"
 ```
 
-RAD·kit › **Update Modules** then offers the new version to everyone who has the module. To install it the first
+RAD·kit › Modules › **Update all** then offers the new version to everyone who has the module. To install it the first
 time, unzip the zip for your Revit year into a new folder of its own,
 `%APPDATA%\RadKit\Revit\{year}\Modules\TemplateAuthor.Modules.TemplateModule\`: the zip has no top folder, and
 RAD·kit only looks in the Modules folder's subfolders.

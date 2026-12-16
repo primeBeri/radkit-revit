@@ -29,11 +29,11 @@ public sealed class UpdatePolicyTextTests
         => Assert.Equal(runs, UpdatePolicyText.StartupCheckRuns(Config(policy, checkForUpdates, sources)));
 
     [Fact]
-    public void TheNotice_PointsAtUpdateModules_OnlyWhenThisComputerMayInstall()
+    public void TheNotice_PointsAtUpdateAll_OnlyWhenThisComputerMayInstall()
     {
-        Assert.Contains("Update Modules", UpdatePolicyText.NoticeInstallLine(UpdatePolicy.Allow));
+        Assert.Contains("Modules › Update all", UpdatePolicyText.NoticeInstallLine(UpdatePolicy.Allow)); // the ribbon button (TASK-349)
         var notify = UpdatePolicyText.NoticeInstallLine(UpdatePolicy.Notify);
-        Assert.DoesNotContain("Update Modules", notify);
+        Assert.DoesNotContain("Update all", notify);
         Assert.Contains("administrator", notify);
     }
 
