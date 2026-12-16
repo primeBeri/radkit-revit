@@ -21,10 +21,11 @@ public abstract class CoreLinkCommand : IExternalCommand
     /// <inheritdoc/>
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        var url = CorePanelLayout.UrlFor(GetType().FullName!);
+        var command = GetType().FullName!;
+        var url = CorePanelLayout.UrlFor(command);
         if (url is null)
         {
-            Log.Error("Links: {Command} has no page in Core's panel layout", GetType().FullName);
+            Log.Error("Links: {Command} has no page in Core's panel layout", command);
             message = "RAD·kit: this link has no page.";
             return Result.Failed;
         }

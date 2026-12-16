@@ -1,11 +1,11 @@
 ---
 id: TASK-349
 title: 'Core ribbon redesign: Output Log, Modules split, About, Links'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:07:16Z'
-updated_date: '2026-12-16T02:58:17Z'
+updated_date: '2026-12-16T03:32:29Z'
 labels:
   - ribbon
   - icons
@@ -44,21 +44,21 @@ It replaces today's Reload Modules, Update Modules and Open Folders buttons, and
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The Core panel shows Output Log, Modules (split), About and Links (pulldown), large, in that order, with the items and icons the description lists, theme-tracked in both themes
-- [ ] #2 The Modules split button's face always opens the Modules window (not synchronised to the last item); Reload all and Update all behave as in the Modules window
-- [ ] #3 Every Links item opens its target; the documentation items open the Pages site's Help and Developer sections
-- [ ] #4 On the Add-Ins fallback panel (TASK-216: no tab left) the same buttons appear
-- [ ] #5 The smoke legs, rc-checklist steps and docs that name the old buttons (Reload Modules, Update Modules, Open Folders) are updated, and the legs pass on every year
-- [ ] #6 TASK-115 is closed as covered by this task
+- [x] #1 The Core panel shows Output Log, Modules (split), About and Links (pulldown), large, in that order, with the items and icons the description lists, theme-tracked in both themes
+- [x] #2 The Modules split button's face always opens the Modules window (not synchronised to the last item); Reload all and Update all behave as in the Modules window
+- [x] #3 Every Links item opens its target; the documentation items open the Pages site's Help and Developer sections
+- [x] #4 On the Add-Ins fallback panel (TASK-216: no tab left) the same buttons appear
+- [x] #5 The smoke legs, rc-checklist steps and docs that name the old buttons (Reload Modules, Update Modules, Open Folders) are updated, and the legs pass on every year
+- [x] #6 TASK-115 is closed as covered by this task
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -160,4 +160,59 @@ Found at TASK-344 (2026-12-15): Core's about_32.png and reload_32.png are 1x1 px
 From TASK-348 (2026-12-16): the Links menu's two documentation items point at https://primeberi.github.io/radkit-revit/help/ (RAD·kit Help Documentation) and https://primeberi.github.io/radkit-revit/developer/ (RAD·kit Developer Documentation). Both are section index pages (docs/help/index.md, docs/developer/index.md), so the URLs stay put when pages are added.
 
 Pass 1 (Radberi-ProductionReadiness): no Critical, two Important, five Minor. Fixed: I1, [Transaction]/[Regeneration] on each sealed link command (not inherited from the abstract base), and leg 349-2 now runs Links › RAD·kit Help Documentation and checks 'Links: opened …/help/' with no External Command Failure dialog. I2, the split's IsSynchronizedWithCurrentItem and the face's theme tracking are set right after AddItem, each menu item is added in its own try (warning 'Core ribbon: the {Button} item of {Menu} could not be added'), and a split whose first item fails adds no others. M1, each link's URL is on its layout item (CoreItem.Link) and CoreLinkCommand reads it by class name; a new test pins text → URL. M2, the Process from Process.Start is disposed. M3, a negative run on 2026 with the flag flipped to true: 349-1 FAILed with 'face runs ReloadModules; window: False' (the face check now reads the item from the face's automation id, and clicks the face only when it runs Module Management). M4, MarkRenderer's nested loops braced. M5, rebase before the PR. Out of scope, a draft: OpenModulesFolder/OpenLogsFolder have no try/catch around Process.Start. TASK-115: the Update all tooltip now names RAD·kit Core and module updates.
+
+Pass 2: taken C1 (PulldownButtonData, no cast), C2 (no Ribbon./Icons. qualifiers in the new code), C3, D1 (https test reads the layout's URLs), P2, P3. Left: C4 (MarkRenderer flattening changes console order), D2, P1 (Wait-SmokeLog nudges the mouse), P4.
+Validation (on c8fa18d + Pass 2): standard verification R25/R26/R27, 0 warnings, headless 2032/2032 each; format clean; strict docs build no issues. Smoke on 2025.5, 2026.5, 2027.3, all PASS: 349-1, 349-2 (Help opens /help/, no failure dialog), 346-1, 312-1, 039-1; 349-1/349-2 again on 2026 after Pass 2. Fallback (AC#4) on 2026 with the TASK-216 scratch tab-filler probe: 14/14, Add-Ins › RAD·kit holds OutputLog, Modules (face), About, Links and none of the old buttons; Module Management opens from it. Captures in both themes on every year (artifacts/task-349, main checkout, not committed). Learning capture: nothing new; the split/pulldown UI Automation quirk is in the revit-manual-test-checklist skill and tools/smoke/README.md. Drafts: DRAFT-002 promoted to TASK-360 (Bug Fixes, low). Human-only: clicking each remaining Links item once is offered in MANUAL-CHECKS (optional).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+RAD·kit's own ribbon panel is now four large buttons: Output Log, Modules, About and Links.
+
+## What changed
+- **Modules** is a split button. Its face opens Module Management, and its menu holds **Reload all** and **Update all…**.
+  - The split is not synchronised, so the face always opens Module Management, even after a menu item has run.
+- **About** shows the Signal Yellow RAD·kit tile.
+- **Links** is a pulldown with seven items:
+  - RAD·kit Repo;
+  - RAD·kit Help Documentation and RAD·kit Developer Documentation (the Pages site's Help and Developer sections);
+  - Report Bugs (GitHub Issues);
+  - Open Modules Folder and Open Logs Folder;
+  - About HUML.
+- The old Reload Modules, Update Modules and Open Folders buttons are gone. Their 1×1 and hand-made icons are replaced by Icon Helper icons in both themes.
+- **The panel is described by a Revit-free layout** (`Ribbon/CorePanelLayout.cs`), so the headless suite pins:
+  - its order, kinds, names and tooltips;
+  - that every icon is embedded in all four variants;
+  - that every command class exists in Core (read from metadata, never loaded);
+  - which page each link opens, and that the documentation URLs sit under `mkdocs.yml`'s `site_url`.
+- **App builds Core's panel from the layout**, on the RAD·kit tab or on the Add-Ins fallback panel.
+  - Each top-level item and each menu item is added in its own try, with a `Core ribbon:` warning on failure.
+  - The split's sync flag and theme tracking are set before its items are added.
+  - `ThemeManager.TrackCore` takes any `RibbonButton`, so menu faces and items follow theme switches.
+- **The Icon Helper's `mark` command** also renders the About tile, with new `rect` support.
+- **User text names the new path.** The crash-marker notice, Error recovery and the update notice now say "Modules › Reload all" / "Modules › Update all". The Updates window ("Update Modules") and the reload confirmation ("Reload Modules") keep their titles.
+- **Docs follow:**
+  - installation (a Core panel section);
+  - distribution, module publishing, core-config;
+  - the module templates' README and AGENTS;
+  - the rc-checklist (RC-03 step 7, the fallback step, the update steps);
+  - the smoke README and the manual-test skill (how UI Automation drives a split button or pulldown);
+  - the assets README;
+  - the CHANGELOG.
+- **TASK-115 is covered.** Update all has its own icon, and its tooltip names RAD·kit Core and module updates.
+
+## Smoke
+New legs `tools/smoke/legs/task-349.ps1`:
+- **349-1:** the panel's order; the Modules menu; Reload all asks first and a cancel reloads nothing; then the face still opens Module Management.
+- **349-2:** Update all answers from the sources; then the face still opens Module Management; Links lists its seven items; Help opens `/help/`.
+
+Each leg opens each menu once per Revit session, because Revit exposes a menu's items as invokable buttons only at the first opening. Legs 312 and 346 now pick the split's face (the Invoke pattern) over its arrow, which has the same name.
+
+## Review
+- **Pass 1:** two Important findings, both fixed.
+  - Each link command declares its own `[Transaction]`.
+  - A failing menu item no longer drops the rest or leaves the face synchronised.
+  - Also fixed: the link → URL mapping is pinned headless; the Process is disposed; the face check was shown failing with the flag flipped.
+- **Pass 2:** clarity edits taken (C1–C3, D1, P2, P3). The MarkRenderer flattening and the `Wait-SmokeLog` swap were left, because each changes visible behaviour for little gain.
+<!-- SECTION:FINAL_SUMMARY:END -->

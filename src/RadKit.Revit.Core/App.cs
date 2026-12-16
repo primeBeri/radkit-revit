@@ -757,7 +757,7 @@ public class App : ExternalApplication, ICoreStartupHost
 
         // TASK-349: Output Log, Modules (split), About and Links (pulldown), large, from the Revit-free layout. One item that
         // fails does not take the rest of Core's panel with it.
-        foreach (var item in Ribbon.CorePanelLayout.Items)
+        foreach (var item in CorePanelLayout.Items)
         {
             try
             {
@@ -770,22 +770,21 @@ public class App : ExternalApplication, ICoreStartupHost
         }
     }
 
-    private static void AddCoreItem(RibbonPanel panel, Ribbon.CoreItem item, string assemblyPath, bool isDark)
+    private static void AddCoreItem(RibbonPanel panel, CoreItem item, string assemblyPath, bool isDark)
     {
-        if (item.Kind == Ribbon.CoreItemKind.Push)
+        if (item.Kind == CoreItemKind.Push)
         {
             if (panel.AddItem(CorePushData(item, assemblyPath, isDark)) is PushButton push)
-                Icons.ThemeManager.TrackCore(push, item.Icon);
+                ThemeManager.TrackCore(push, item.Icon);
             return;
         }
 
-        RibbonItemData data = item.Kind == Ribbon.CoreItemKind.Split
+        PulldownButtonData data = item.Kind == CoreItemKind.Split
             ? new SplitButtonData(item.Name, item.Text)
             : new PulldownButtonData(item.Name, item.Text);
-        var face = (ButtonData)data;
-        face.ToolTip = item.Tooltip;
-        face.Image = Icons.IconResolver.ResolveCore(item.Icon, 16, isDark);
-        face.LargeImage = Icons.IconResolver.ResolveCore(item.Icon, 32, isDark);
+        data.ToolTip = item.Tooltip;
+        data.Image = IconResolver.ResolveCore(item.Icon, 16, isDark);
+        data.LargeImage = IconResolver.ResolveCore(item.Icon, 32, isDark);
 
         // A pulldown's items are added after AddItem returns: a cast of the data before it gives null (G-03).
         if (panel.AddItem(data) is not PulldownButton menu)
@@ -796,7 +795,7 @@ public class App : ExternalApplication, ICoreStartupHost
         // an item that fails cannot leave the face synchronised.
         if (menu is SplitButton split)
             split.IsSynchronizedWithCurrentItem = false;
-        Icons.ThemeManager.TrackCore(menu, item.Icon);
+        ThemeManager.TrackCore(menu, item.Icon);
 
         // One item that fails does not take the rest of its menu with it, as RibbonBuilder isolates a module's dropdown items.
         // A split button's face is its first item: if that fails, the rest are not added, so the face never runs another.
@@ -806,22 +805,22 @@ public class App : ExternalApplication, ICoreStartupHost
             try
             {
                 if (menu.AddPushButton(CorePushData(child, assemblyPath, isDark)) is { } button)
-                    Icons.ThemeManager.TrackCore(button, child.Icon);
+                    ThemeManager.TrackCore(button, child.Icon);
             }
             catch (Exception ex)
             {
                 Log.Warning(ex, "Core ribbon: the {Button} item of {Menu} could not be added", child.Name, item.Name);
-                if (i == 0 && item.Kind == Ribbon.CoreItemKind.Split)
+                if (i == 0 && item.Kind == CoreItemKind.Split)
                     return;
             }
         }
     }
 
-    private static PushButtonData CorePushData(Ribbon.CoreItem item, string assemblyPath, bool isDark) =>
+    private static PushButtonData CorePushData(CoreItem item, string assemblyPath, bool isDark) =>
         new(item.Name, item.Text, assemblyPath, item.Command!)
         {
             ToolTip = item.Tooltip,
-            Image = Icons.IconResolver.ResolveCore(item.Icon, 16, isDark),
-            LargeImage = Icons.IconResolver.ResolveCore(item.Icon, 32, isDark),
+            Image = IconResolver.ResolveCore(item.Icon, 16, isDark),
+            LargeImage = IconResolver.ResolveCore(item.Icon, 32, isDark),
         };
 }

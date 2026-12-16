@@ -134,10 +134,10 @@ public class CorePanelLayoutTests
     [Fact]
     public void EveryLink_IsHttps()
     {
-        Assert.All(
-            new[] { CoreLinks.Repository, CoreLinks.HelpDocumentation, CoreLinks.DeveloperDocumentation, CoreLinks.ReportBugs, CoreLinks.Huml },
-            url => Assert.True(Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps, url));
-        Assert.Equal(CoreLinks.Repository + "/issues", CoreLinks.ReportBugs);
+        var urls = AllItems().Select(i => i.Url).OfType<string>().ToList();
+
+        Assert.NotEmpty(urls);
+        Assert.All(urls, url => Assert.True(Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps, url));
     }
 
     private static IEnumerable<CoreItem> AllItems() => CorePanelLayout.Items.SelectMany(i => i.Items.Prepend(i));

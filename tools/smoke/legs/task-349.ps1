@@ -12,7 +12,6 @@ $null = . (Join-Path $PSScriptRoot 'task-346.ps1') # Wait-Smoke346Window, Invoke
 $smoke349Panel = 'CustomCtrl_%CustomCtrl_%RAD·kit%Core%'
 
 function Find-Smoke349ById($Root, [string]$Pattern) {
-    $ae = [System.Windows.Automation.AutomationElement]
     @($Root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
             Where-Object { $_.Current.AutomationId -match $Pattern })
 }
@@ -47,6 +46,7 @@ function Open-Smoke349Menu($Main, [int]$ProcessId, [string]$Toggle) {
 }
 
 function Invoke-Smoke349Async($Element) {
+    if (-not $Element) { throw 'no element to invoke' }
     $smoke346Jobs.Add((Start-ThreadJob -ArgumentList $Element -ScriptBlock {
                 param($b)
                 if ($b.GetCurrentPropertyValue([System.Windows.Automation.AutomationElement]::IsInvokePatternAvailableProperty)) {
