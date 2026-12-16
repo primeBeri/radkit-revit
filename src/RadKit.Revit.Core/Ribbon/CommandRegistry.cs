@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.Loader;
@@ -17,41 +18,51 @@ namespace RadKit.Revit.Core.Ribbon;
 /// survives when Revit (or Nice3point) loads Core.dll into a fresh AssemblyLoadContext
 /// for command execution. Both ALC instances share the single process-global AppDomain,
 /// so every ALC sees the same dictionary objects.
-/// All operations happen on Revit's UI thread — no locking required.
+/// In Revit only the UI thread writes it, but the stores are concurrent: the headless suite loads modules from parallel
+/// test classes at once, and a plain Dictionary written that way was corrupted (TASK-374). The keys' versions name the
+/// store types, so a store of another type under an older key is never read as one of these.
 /// </summary>
 internal static class CommandRegistry
 {
-    private const string ProxyKey = "RadKit.CommandRegistry.ProxyEntries.v2";
-    private const string UrlKey = "RadKit.CommandRegistry.UrlEntries.v1";
-    private const string AvailabilityKey = "RadKit.CommandRegistry.AvailabilityEntries.v1";
-    private const string ModuleKey = "RadKit.CommandRegistry.ModuleAlcs.v1";
-    private const string ServicesKey = "RadKit.CommandRegistry.ModuleServices.v1";
+    private const string ProxyKey = "RadKit.CommandRegistry.ProxyEntries.v3";
+    private const string UrlKey = "RadKit.CommandRegistry.UrlEntries.v2";
+    private const string AvailabilityKey = "RadKit.CommandRegistry.AvailabilityEntries.v2";
+    private const string ModuleKey = "RadKit.CommandRegistry.ModuleAlcs.v2";
+    private const string ServicesKey = "RadKit.CommandRegistry.ModuleServices.v2";
     private const string CurrentUiAppKey = "RadKit.CommandRegistry.CurrentUiApplication.v1";
 
     // ---- AppDomain-backed accessors ----
 
-    private static Dictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName)> ProxyEntries
-        => GetOrCreate<Dictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName)>>(ProxyKey);
+    private static ConcurrentDictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName)> ProxyEntries
+        => GetOrCreate<ConcurrentDictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName)>>(ProxyKey);
 
-    private static Dictionary<string, string> UrlEntries
-        => GetOrCreate<Dictionary<string, string>>(UrlKey);
+    private static ConcurrentDictionary<string, string> UrlEntries
+        => GetOrCreate<ConcurrentDictionary<string, string>>(UrlKey);
 
-    private static Dictionary<string, AvailabilityPreset> AvailabilityEntries
-        => GetOrCreate<Dictionary<string, AvailabilityPreset>>(AvailabilityKey);
+    private static ConcurrentDictionary<string, AvailabilityPreset> AvailabilityEntries
+        => GetOrCreate<ConcurrentDictionary<string, AvailabilityPreset>>(AvailabilityKey);
 
-    private static Dictionary<Guid, (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile)> ModuleAlcs
-        => GetOrCreate<Dictionary<Guid, (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile)>>(ModuleKey);
+    private static ConcurrentDictionary<Guid, (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile)> ModuleAlcs
+        => GetOrCreate<ConcurrentDictionary<Guid, (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile)>>(ModuleKey);
 
-    private static Dictionary<Guid, IRadKitServiceProvider> ModuleServices
-        => GetOrCreate<Dictionary<Guid, IRadKitServiceProvider>>(ServicesKey);
+    private static ConcurrentDictionary<Guid, IRadKitServiceProvider> ModuleServices
+        => GetOrCreate<ConcurrentDictionary<Guid, IRadKitServiceProvider>>(ServicesKey);
 
+    private static readonly object CreateLock = new();
+
+    // Locked, so two threads asking at once never both create a store and lose one's writes.
     private static T GetOrCreate<T>(string key) where T : class, new()
     {
         if (AppDomain.CurrentDomain.GetData(key) is T existing)
             return existing;
-        var created = new T();
-        AppDomain.CurrentDomain.SetData(key, created);
-        return created;
+        lock (CreateLock)
+        {
+            if (AppDomain.CurrentDomain.GetData(key) is T created)
+                return created;
+            created = new T();
+            AppDomain.CurrentDomain.SetData(key, created);
+            return created;
+        }
     }
 
     // ---- Proxy (command) entries ----
@@ -147,14 +158,14 @@ internal static class CommandRegistry
             .Select(kv => kv.Key)
             .ToList();
         foreach (var key in keysToRemove)
-            proxyEntries.Remove(key);
+            proxyEntries.TryRemove(key, out _);
 
         // URL entries use pre-compiled slot names (e.g. RadKitLink_0000) which don't contain
         // the module GUID, so we can't find them by GUID prefix. On a reload or enable, SyncModuleButtons
         // re-calls RegisterUrl with the same slot key, overwriting with fresh values.
         // Stale URL entries for removed modules are harmless (never looked up via dead slots).
 
-        ModuleAlcs.Remove(moduleGuid);
-        ModuleServices.Remove(moduleGuid);
+        ModuleAlcs.TryRemove(moduleGuid, out _);
+        ModuleServices.TryRemove(moduleGuid, out _);
     }
 }
