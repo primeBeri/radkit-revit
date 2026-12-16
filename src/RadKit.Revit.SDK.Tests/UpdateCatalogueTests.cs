@@ -64,6 +64,7 @@ public sealed class UpdateCatalogueTests : IDisposable
 
         var first = await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromMilliseconds(200));
+        AwaitTheListing(listings);
         var second = await UpdateCatalogue.CheckAsync(sources(true), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromMilliseconds(200));
 
@@ -78,6 +79,7 @@ public sealed class UpdateCatalogueTests : IDisposable
         var (listings, sources) = DeadShare();
         await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromMilliseconds(200));
+        AwaitTheListing(listings);
 
         var second = UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromSeconds(30));
@@ -102,6 +104,11 @@ public sealed class UpdateCatalogueTests : IDisposable
         Assert.Equal(new[] { "dead-share" }, check.Answered);
         Assert.Equal(2, listings());
     }
+
+    /// <summary>The first check's listing is running: on a busy machine its pool thread may start after that check's bound,
+    /// and one that starts after a later check's listing ended lists afresh, as it should.</summary>
+    private static void AwaitTheListing(Func<int> listings)
+        => Assert.True(SpinWait.SpinUntil(() => listings() == 1, TimeSpan.FromSeconds(30)), "the listing never started");
 
     /// <summary>A path source over a folder of its own whose listing blocks, ignoring its token, until
     /// <see cref="_release"/> is set; <c>sources</c> builds a new source over it per check, as the commands do.</summary>
