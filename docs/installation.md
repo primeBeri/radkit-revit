@@ -210,16 +210,17 @@ Modules are not part of the bundle. They install per-user, per-year to
 `%APPDATA%\RadKit\Revit\{year}\Modules\{module}\` (see `docs/conventions/module-naming.md`).
 
 Module Management's buttons are icons: hover over one to see its name, which is the name this guide uses, and what it
-does. Its top bar holds Sort by name, Sort by state, **Install from file…**, **Available modules…**, **Reload all** and
-**Update all…**; each module's row holds **Update** (when one is offered), **Reload** (**Retry** for a module in Error),
-**Disable** or **Enable**, **Open** and **Remove**.
+does. Its top bar holds Sort by name and Sort by state on the left, and **Add**, **Reload all** and **Update all…** on
+the right; **Add** opens a menu with **Add from zip file…** and **Add from sources…**. Each module's row holds **Update**
+(when one is offered), **Reload** (**Retry** for a module in Error), **Enable** or **Disable** (the same play icon, struck
+through), **Open** and **Remove**.
 
 **Install a module your update sources offer:** in that year's Revit, open **RAD·kit > Module Management** and choose
-**Available modules…**. It lists each module your sources offer for this Revit year that is not installed, with its
-version, source and release notes; **Install** downloads it and installs it as Install from file does, below. A row
+**Add › Add from sources…**. It lists each module your sources offer for this Revit year that is not installed, with its
+version, source and release notes; **Install** downloads it and installs it as Add from zip file does, below. A row
 that cannot be installed says why, naming the sources.
 
-**Install a module from its zip:** in that year's Revit, open **RAD·kit > Module Management**, choose **Install from file…**
+**Install a module from its zip:** in that year's Revit, open **RAD·kit > Module Management**, choose **Add › Add from zip file…**
 and pick the module's zip for that year, from a local folder, a network share or your Downloads. A module zip holds
 `module.huml` at its root or inside one folder. A new module is installed when Revit next starts; the Output window
 says so. Before anything is staged, the zip is checked:

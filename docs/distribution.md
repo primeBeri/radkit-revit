@@ -11,9 +11,9 @@ Each user's RAD·kit checks its **update sources** at Revit start-up and wheneve
 is a folder (a local path or a UNC share) or a GitHub repository. A source offers:
 
 - **updates to modules the user already has**, in **Modules › Update all** and the start-up notice;
-- **modules the user does not have yet**, in **Modules › Available modules…**, with their version, source and release
+- **modules the user does not have yet**, in **Modules › Add › Add from sources…**, with their version, source and release
   notes. A source never installs a new module on its own: the user chooses **Install** there (or installs the zip with
-  **Install from file…**). Both follow the `install-from-file` policy;
+  **Add › Add from zip file…**). Both follow the `install-from-file` policy;
 - **RAD·kit Core updates.** Each Revit year has its own Core. Update all in Revit 2026 updates only 2026's Core,
   so a user of several years updates in each of them
   ([Core self-update](installation.md#core-self-update-one-revit-year-at-a-time)).
@@ -116,7 +116,7 @@ zips onto your share. You can mix both kinds of source.
 | No automatic check at start-up, but **Modules › Update all** still works | The user sets `check-for-updates: false` |
 | Users are told about updates and you install them | Machine config: `updates: "notify"` |
 | No self-updates at all (the usual choice for an all-user install) | Machine config: `updates: "off"` |
-| No **Install from file…** | Machine config: `install-from-file: "off"` (`updates: "notify"` or `"off"` turns it off already; `install-from-file: "allow"` keeps it) |
+| No **Add from zip file…** | Machine config: `install-from-file: "off"` (`updates: "notify"` or `"off"` turns it off already; `install-from-file: "allow"` keeps it) |
 
 The machine config is honoured only when Administrators or SYSTEM own it and nobody else can change it
 ([deploying it](installation.md#enterprise--all-user-deployment-guidance-only)). The policy is advice to RAD·kit,
@@ -130,6 +130,6 @@ matters.
 2. Check the zip's name against the rule, and its Revit year against the user's.
 3. Check its `min-core-version` against the user's Core version (**About**). A module that needs a newer Core is
    offered once that Core update is installed.
-4. A module the user does not have is listed in **Modules › Available modules…**, not in Update all. A row there
+4. A module the user does not have is listed in **Modules › Add › Add from sources…**, not in Update all. A row there
    that says why it cannot be installed names the sources involved: two sources offering different modules under one
    id, or a module that is an installed one under another id.

@@ -59,7 +59,7 @@ internal static class CorePanelLayout
                 Commands + nameof(Core.Commands.ReloadModulesCommand)),
             CoreItem.Push("UpdateModules", "Update all…",
                 "Check the update sources for RAD·kit Core and module updates, and list every one found, ticked. Nothing installs until you choose Update.",
-                "trayarrowdown", Commands + nameof(Core.Commands.UpdateModulesCommand))),
+                "upload", Commands + nameof(Core.Commands.UpdateModulesCommand))), // ModuleManagementTopBar.UpdateIcon (TASK-366)
 
         CoreItem.Push("About", "About",
             "Show the RAD·kit, Revit and .NET versions and module counts, and copy a diagnostics report for support.", "about",

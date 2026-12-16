@@ -10,7 +10,7 @@ using Serilog;
 namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
-/// Available modules (TASK-174), behind Module Management's "Available modules…" button: checks the configured sources,
+/// Available modules (TASK-174), behind Module Management's Add › "Add from sources…" (TASK-366): checks the configured sources,
 /// lists the modules they offer that are not installed (<see cref="AvailableModules"/>), and installs the one chosen.
 /// The download goes to a temporary zip named by the asset rule and is installed through
 /// <see cref="InstallFromFileFlow"/>, with its identity checks and one more: the zip must be the module the source listed,
@@ -20,7 +20,7 @@ namespace RadKit.Revit.Core.Commands;
 /// </summary>
 internal static class InstallAvailableFlow
 {
-    internal const string Title = "Available modules";
+    internal const string Title = "Add from sources";
 
     public static void Run(App app, UIApplication uiapp, Window owner)
     {

@@ -28,9 +28,9 @@ The first stable release.
   **Update all…** in its menu; **About**; and **Links** to the repository, the documentation, bug reports, the
   Modules and Logs folders, and HUML. A Modules or Logs folder that is not set or does not exist is named in a message,
   instead of Explorer opening some other folder.
-- **Module Management.** Every module's state with Reload, Retry, Disable, Enable, Update and Remove, and **Install
-  from file…** for a module's zip. **Available modules…** lists the modules your update sources offer that are not
-  installed, with version, source and release notes, and installs the one you choose.
+- **Module Management.** Every module's state with Reload, Retry, Disable, Enable, Update and Remove. Its **Add** menu
+  holds **Add from zip file…**, for a module's zip, and **Add from sources…**, which lists the modules your update
+  sources offer that are not installed, with version, source and release notes, and installs the one you choose.
 - **Updates.** Update sources on a folder, a network share or a GitHub repository. **Modules › Update all** lists each
   module and RAD·kit's Core with versions, source and release notes, and applies those chosen. Each Revit year
   updates its own Core, and a Core that fails to start is rolled back.

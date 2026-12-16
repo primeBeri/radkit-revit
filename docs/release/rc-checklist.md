@@ -90,7 +90,7 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
    **Expect:** `110-A`, `110-B`, `110-C` and the `year` row `PASS` on each year: the scripted parts of RC-10, RC-13
    and RC-50 on this machine.
 4. Run it with `-LegFile tools/smoke/legs/task-312.ps1`: a module that has shown its window (BetaModule's, a plain
-   `Window`) is updated in session by Install from file. **Expect:** the `312-1` row and the `year` row `PASS` on each year.
+   `Window`) is updated in session by Add from zip file. **Expect:** the `312-1` row and the `year` row `PASS` on each year.
 5. Run it with `-LegFile tools/smoke/legs/task-039.ps1`: About › Copy Diagnostics saves and copies the support report.
    **Expect:** the `039-1` row and the `year` row `PASS` on each year.
 6. Run it with `-LegFile tools/smoke/legs/task-346.ps1`: Module Management's Update all says when nothing is offered,
@@ -167,7 +167,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 3. Install a module built on a newer SDK minor (a copy of a module whose `RadKit.Revit.SDK` reference is one minor
    above Core's) in `Modules`. **Expect:** Error with `Incompatible module: Module assembly '{file}' is built against
    RadKit.Revit.SDK {x.y}; this RAD·kit has SDK {a.b}. Install a build of the module for RAD·kit {a.b}, or update RAD·kit.`
-   Offer its zip through Module Management › Install from file…. **Expect:** `{file}: Failed — …` with the same
+   Offer its zip through Module Management › Add › Add from zip file…. **Expect:** `{file}: Failed — …` with the same
    reason and `Nothing was installed.`
 4. Offer a wrong-year update on a source and run Modules › Update all, or install it from file. **Expect:** refused
    before any unload, naming `RevitAPI {version} (Revit {year})` and the running year; the installed module stays
@@ -336,7 +336,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 #### RC-43 · First install (V1-17)
 *Runs:* Claude (folder, GitHub), owner (UNC under the second profile) · *Code:* lands with TASK-168 · *Tasks:* TASK-168 AC#5
 1. From a folder, a UNC share and a GitHub asset (downloaded by a browser, so it carries the Mark of the Web), use
-   **Module Management > Install from file…**. **Expect:** `{id}: Staged for restart — {version} is installed when
+   **Module Management > Add > Add from zip file…**. **Expect:** `{id}: Staged for restart — {version} is installed when
    Revit {year} next starts.` in the Output and the dialog; after the restart the module is Active.
 2. Try a zip whose GUID is installed under another id, one whose id is installed with another GUID, and one whose
    `Modules\{id}` folder exists. **Expect:** `Failed — '{id}' cannot be installed: …`, naming both modules (or the
@@ -483,7 +483,7 @@ window is not: a modal dialog can't be driven there (TASK-048's decision).
    **Expect:** no `Update check` line at start-up, and Update all says updates are turned off. Then remove
    `%PROGRAMDATA%\RadKit` and copy a file there with a plain elevated `Copy-Item` (no script) into a new folder:
    **Expect:** `icacls` shows the owner as Administrators, and the file is honoured (no warning).
-   (c) Install from file… (TASK-295, decision-032). *Claude:* with (a)'s planted file, click Install from file… in
+   (c) Add from zip file… (TASK-295, decision-032). *Claude:* with (a)'s planted file, click Add › Add from zip file… in
    Module Management. **Expect:** a dialog saying the administrator has turned it off, naming the machine file; no
    file picker. *Owner (elevated):* deploy `updates: "notify"` without `install-from-file:`. **Expect:** the same
    dialog. Add `install-from-file: "allow"`. **Expect:** the file picker opens.
@@ -553,7 +553,7 @@ task merges, and again on each candidate through its step. The *Window* column i
 | TASK-171 | AC#4 remove a module | RC-82 | 2a |
 | TASK-172 | AC#4 same-year instances | RC-82 | 2a |
 | TASK-175 | AC#2-3 machine policy: a planted file refused (Claude); notify and off from a deployed file (owner) | RC-82 | 2a |
-| TASK-295 | AC#4 Install from file… under the machine policy: blocked by a planted file (Claude); notify blocks, `install-from-file: "allow"` permits (owner) | RC-82 | 2a |
+| TASK-295 | AC#4 Add from zip file… under the machine policy: blocked by a planted file (Claude); notify blocks, `install-from-file: "allow"` permits (owner) | RC-82 | 2a |
 | TASK-181 / TASK-126 | AC#4 private dependency loads Active | RC-22 | 1 |
 | TASK-182 | AC#4 zips through a path source | RC-63 | 2b |
 | TASK-183 | AC#4 agent run and the 2026 click | RC-62 | rc.1 (dry run in 2b) |

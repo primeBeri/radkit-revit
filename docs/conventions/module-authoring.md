@@ -181,5 +181,5 @@ in another. [testing.md](testing.md#testing-your-own-module) has the commands an
 ## 8. Ship it
 
 `dotnet build … -t:RadKitPack` writes one zip per year, `{id}-{version}-revit{year}.zip`. Publish them to a folder, a
-UNC share or a GitHub release, and your users install the first one with **Modules › Install from file…**:
+UNC share or a GitHub release, and your users install the first one with **Modules › Add › Add from zip file…**:
 [module-publishing.md](module-publishing.md).

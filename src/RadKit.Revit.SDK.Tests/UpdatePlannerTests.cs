@@ -357,7 +357,8 @@ public sealed class UpdatePlannerTests : IDisposable
             RunningCore, stagedCore: SemVersion.Parse("1.1.0"), Ct);
 
         Assert.Empty(plan.Rows);
-        Assert.Contains(plan.Notes, n => n.Contains("module.huml could not be read"));
+        // The note names where to reinstall it: Module Management's Add menu (TASK-366).
+        Assert.Contains(plan.Notes, n => n.Contains("module.huml could not be read") && n.Contains("Add › Add from zip file…"));
     }
 
     [Fact]
@@ -365,13 +366,13 @@ public sealed class UpdatePlannerTests : IDisposable
     {
         // Production Readiness I-2: the notes were logged at Debug only, so no user saw "reinstall the module".
         var plan = new UpdatePlan(Array.Empty<UpdateRow>(),
-            new[] { "'rad.a': its module.huml could not be read, so no update is offered. Fix it, or reinstall the module with Install from file in Module Management.",
+            new[] { "'rad.a': its module.huml could not be read, so no update is offered. Fix it, or reinstall the module with Add › Add from zip file… in Module Management.",
                     StagedCoreText.ForVersion(SemVersion.Parse("1.1.0")) },
             ModulesCompared: true);
 
         var shown = UpdateCheckText.NotesBlock(plan, alreadyShown: StagedCoreText.ForVersion(SemVersion.Parse("1.1.0")));
 
-        Assert.Equal("\n\nNotes:\n  • 'rad.a': its module.huml could not be read, so no update is offered. Fix it, or reinstall the module with Install from file in Module Management.", shown);
+        Assert.Equal("\n\nNotes:\n  • 'rad.a': its module.huml could not be read, so no update is offered. Fix it, or reinstall the module with Add › Add from zip file… in Module Management.", shown);
         Assert.Equal(string.Empty, UpdateCheckText.NotesBlock(plan with { Notes = Array.Empty<string>() }, null));
     }
 

@@ -11,7 +11,7 @@ using Serilog;
 namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
-/// Install from file (V1-17, TASK-168), behind Module Management's "Install from file…" button: installs a module zip
+/// Install from file (V1-17, TASK-168), behind Module Management's Add › "Add from zip file…" (TASK-366): installs a module zip
 /// from a local, UNC or downloaded location. The zip is staged with <see cref="UpdateStaging.StageFromZipForInstall"/>,
 /// which validates it and applies the identity rule shared with the scan. A new module is installed when Revit next
 /// starts; a zip of an installed module (same GUID and id) is applied now, as Update Modules applies an update. One
@@ -19,7 +19,7 @@ namespace RadKit.Revit.Core.Commands;
 /// </summary>
 internal static class InstallFromFileFlow
 {
-    internal const string Title = "Install from file";
+    internal const string Title = "Add from zip file";
 
     /// <summary>
     /// Installs the module zip at <paramref name="zipPath"/> and returns its result, which the Output block also shows.

@@ -33,7 +33,7 @@ public class CorePanelLayoutTests
             [
                 ("Modules", "puzzle", Commands + "ModuleManagementCommand"),
                 ("Reload all", "refresh", Commands + "ReloadModulesCommand"),
-                ("Update all…", "trayarrowdown", Commands + "UpdateModulesCommand"),
+                ("Update all…", "upload", Commands + "UpdateModulesCommand"),
             ],
             modules.Items.Select(i => (i.Text, i.Icon, i.Command)));
     }

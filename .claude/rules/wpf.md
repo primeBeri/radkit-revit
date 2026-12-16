@@ -49,7 +49,8 @@ not at construction, so it survives a quick smoke test. A **sibling**-scope merg
 
 - **Pattern A** (window has only Buttons/TextBlocks/Borders/ScrollViewer, e.g.
   `ModuleManagementDialog`): `ThemeManager.ApplyWpfUiControls(this)` at window scope. A ScrollViewer is safe only
-  with the icon size seeded (above): its scrollbar's arrows are WPF-UI icons.
+  with the icon size seeded (above): its scrollbar's arrows are WPF-UI icons. A button's `ContextMenu` of `MenuItem`s is
+  safe too, found through its placement target (TASK-366, `WpfUiIntegrationTests`).
 - **Pattern B** (window mixes WPF-UI buttons with plain `ComboBox`/`TextBox`, e.g. Output/Log, all
   `IRadKitUiService` dialogs): merge the ControlsDictionary **on each button element** — use
   `DialogChrome.MakeToolbarButton` — and theme everything else via `Rad*Brush` resource references
