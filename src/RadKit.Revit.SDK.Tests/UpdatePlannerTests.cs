@@ -533,7 +533,7 @@ public sealed class UpdatePlannerTests : IDisposable
     {
         var leaked = new object(); // stands in for an ALC an unload did not collect
         var held = Record(ModuleState.Error, ValidManifest("rad.held"));
-        held.LoadContextWeakRef = new WeakReference(leaked);
+        held.TrackLeakedLoadContext(new WeakReference(leaked));
         var clean = Record(ModuleState.Error, ValidManifest("rad.clean"));
 
         var installed = InstalledModuleVersion.From(new[] { held, clean });

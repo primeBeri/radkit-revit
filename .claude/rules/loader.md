@@ -61,7 +61,7 @@ that method is first JIT-compiled.
 - **Never count on collecting a real module that threw, nor assert it in any test.** Revit's first-chance
   exception logger (`UIFramework.ExceptionLogger`), and headless the `LogCapture` sink, keep the exception, whose
   stack trace pins the ALC. Drop Core's references (`record.Error`), wait briefly (`ReleaseFailedLoad`, which keeps a
-  missed ALC in `LoadContextWeakRef`), and load a replacement in a fresh ALC.
+  missed ALC in `LeakedLoadContexts`, beside any older one), and load a replacement in a fresh ALC.
 - `DefaultContextPolicy.ContractPrefixes` (SDK, Revit, `Wpf.Ui`, WPF) always resolve from the Default
   ALC — a second copy breaks type identity. `_RadKitSharedAssemblyPrefixes` in the SDK targets mirrors
   it (payload filter, `RADKIT005`); `DefaultContextPolicyTests` fails if the two drift, so edit both.
