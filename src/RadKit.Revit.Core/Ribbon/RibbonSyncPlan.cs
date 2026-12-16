@@ -91,4 +91,6 @@ internal sealed record RibbonSyncPlan(IReadOnlyList<PanelSyncAction> Panels, IRe
 /// <paramref name="SkipReason"/> is null; otherwise why not, and whether that is another module's claim on it
 /// (decision-016), which a restart does not change.
 /// </summary>
-internal sealed record PanelBuildOutcome(PanelKey Key, string? SkipReason, bool Conflict);
+/// <param name="FailedButtons">The buttons of a built panel that could not be built (TASK-307): left out of its baseline,
+/// so the next sync tries them again.</param>
+internal sealed record PanelBuildOutcome(PanelKey Key, string? SkipReason, bool Conflict, IReadOnlyList<string>? FailedButtons = null);

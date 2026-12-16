@@ -116,9 +116,13 @@ internal static class RibbonBuilder
                 if (!declaredByModule.TryGetValue(record.DirectoryPath, out var declared))
                     declaredByModule[record.DirectoryPath] = declared = RibbonSyncPlanner.DeclaredPanels(record.Manifest!.Ribbon)
                         .ToDictionary(p => p.Key, p => p.Config);
-                ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).Own(key, ribbonPanel, declared[key]);
+                var state = ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath);
+                state.Own(key, ribbonPanel, declared[key]);
 
-                BuildPanel(ribbonPanel, panelConfig, record, assemblyPath);
+                // A button that failed stays out of the baseline, so a reload tries it again (TASK-307).
+                var failed = BuildPanel(ribbonPanel, panelConfig, record, assemblyPath);
+                if (failed.Count > 0)
+                    state.MarkShown(key, RibbonSyncPlanner.Built(declared[key], failed));
             }
             catch (Autodesk.Revit.Exceptions.InvalidOperationException ex) when (ribbonPanel is null)
             {
@@ -253,9 +257,13 @@ internal static class RibbonBuilder
 
             // A panel declared twice is one panel (RibbonSyncPlanner.DeclaredPanels): its baseline is the merged config.
             ribbonState.Own(key, ribbonPanel, declared[key]);
-            BuildPanel(ribbonPanel, panelConfig, record, assemblyPath);
-            if (!outcomes.Any(o => o.Key == key))
-                outcomes.Add(new PanelBuildOutcome(key, SkipReason: null, Conflict: false));
+            var failed = BuildPanel(ribbonPanel, panelConfig, record, assemblyPath);
+            if (failed.Count > 0)
+                ribbonState.MarkShown(key, RibbonSyncPlanner.Built(declared[key], failed));   // tried again next sync (TASK-307)
+            if (outcomes.FirstOrDefault(o => o.Key == key) is { } earlier)
+                outcomes[outcomes.IndexOf(earlier)] = earlier with { FailedButtons = [.. earlier.FailedButtons ?? [], .. failed] };
+            else
+                outcomes.Add(new PanelBuildOutcome(key, SkipReason: null, Conflict: false, failed));
         }
 
         Log.Information("BuildModuleRibbon complete for module {ModuleId}", record.Manifest.Id);
@@ -263,7 +271,7 @@ internal static class RibbonBuilder
     }
 
     /// <summary>Test seam (in-Revit tier): called with each planned action's panel and button name before it is carried
-    /// out, so a test can make one throw. Null in production.</summary>
+    /// out, and with each button's before a panel builds it, so a test can make one throw. Null in production.</summary>
     internal static Action<string, string>? FaultForTest;
 
     /// <summary>
@@ -577,6 +585,9 @@ internal static class RibbonBuilder
                     Log.Information("SyncModuleButtons: built new panel '{PanelName}' on tab '{TabName}'",
                         outcome.Key.Panel, outcome.Key.Tab);
                     report.Add(RibbonSyncTier.Applied, outcome.Key.Panel, string.Empty, "new panel built");
+                    foreach (var button in outcome.FailedButtons ?? [])
+                        report.Add(RibbonSyncTier.RestartRequired, outcome.Key.Panel, button,
+                            "could not be added in-session — restart Revit to apply");
                 }
                 else if (!outcome.Conflict)
                 {
@@ -923,13 +934,16 @@ internal static class RibbonBuilder
         return true;
     }
 
-    private static void BuildPanel(
+    /// <returns>The names of the buttons that could not be built (TASK-307); a panel whose context could not be derived
+    /// built none of them.</returns>
+    private static List<string> BuildPanel(
         RibbonPanel ribbonPanel,
         PanelConfig panelConfig,
         ModuleRecordState record,
         string assemblyPath)
     {
         var slideoutAdded = false;
+        var failed = new List<string>();
 
         // Context derivation stays inside a catch so a bad record never aborts the whole ribbon
         // build — pre-TASK-077 these derivations ran per button under the loop's catch (T-03-08).
@@ -942,13 +956,15 @@ internal static class RibbonBuilder
         {
             Log.Error(ex, "Failed to derive build context for panel {PanelName} — skipping its buttons",
                 panelConfig.Name);
-            return;
+            return [.. panelConfig.Buttons.Select(b => b.Name)];
         }
 
         foreach (var button in panelConfig.Buttons)
         {
             try
             {
+                FaultForTest?.Invoke(panelConfig.Name, button.Name);
+
                 // Slideout is a marker, not a button: calling AddSlideOut() once moves every
                 // subsequently-added item into the panel's expandable slideout area.
                 if (button.Type == ButtonType.Slideout)
@@ -971,11 +987,13 @@ internal static class RibbonBuilder
             {
                 Log.Error(ex, "Failed to build button {ButtonName} in panel {PanelName}",
                     button.Name, panelConfig.Name);
+                failed.Add(button.Name);
                 // Continue building remaining buttons — one bad button must not block others (T-03-08)
             }
         }
 
         ApplyModuleHighlight(ribbonPanel, record);
+        return failed;
     }
 
     private static void BuildButton(
