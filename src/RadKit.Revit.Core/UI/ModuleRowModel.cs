@@ -1,4 +1,5 @@
 using System;
+using Material.Icons;
 using RadKit.Revit.Core.Loader;
 
 namespace RadKit.Revit.Core.UI;
@@ -38,16 +39,25 @@ internal sealed record ModuleRowModel
     /// <summary>"Retry" for a module in Error, "Reload" otherwise.</summary>
     public string ReloadLabel => State == ModuleState.Error ? "Retry" : "Reload";
 
+    /// <summary>The button's tooltip and accessible description: its action first, as the button shows only an icon (TASK-347).</summary>
     public string ReloadTooltip => State == ModuleState.Error
-        ? "Load this module again, after fixing what its error names"
-        : "Reload this module";
+        ? "Retry: load this module again, after fixing what its error names"
+        : "Reload: unload this module and load it again";
+
+    /// <summary>Retry's icon differs from Reload's, so the state reads without the tooltip (TASK-347).</summary>
+    public MaterialIconKind ReloadIcon => State == ModuleState.Error ? MaterialIconKind.Restart : MaterialIconKind.Refresh;
 
     /// <summary>Disable or Enable, per <see cref="ToggleLabel"/>.</summary>
     public bool CanToggle { get; init; }
 
     public required string ToggleLabel { get; init; }
 
-    public string ToggleTooltip => ToggleLabel == "Enable" ? "Re-enable this module" : "Disable this module";
+    public string ToggleTooltip => ToggleLabel == "Enable"
+        ? "Enable: load this module again, now and at each start"
+        : "Disable: keep this module unloaded, across restarts, until you enable it";
+
+    /// <summary>A plug: plugged in to enable, unplugged to disable (the mark's pads are where a module plugs in).</summary>
+    public MaterialIconKind ToggleIcon => ToggleLabel == "Enable" ? MaterialIconKind.PowerPlugOutline : MaterialIconKind.PowerPlugOffOutline;
 
     public bool CanOpen => true;
 
@@ -55,6 +65,12 @@ internal sealed record ModuleRowModel
     public string? UpdateText { get; init; }
 
     public bool CanUpdate => UpdateText is not null;
+
+    /// <summary>The version an update would install, when <see cref="CanUpdate"/>; null otherwise.</summary>
+    public string? OfferedVersion { get; init; }
+
+    /// <summary>Update's tooltip, naming the version: "Update to 1.3.0: …" (TASK-347); null when there is no update.</summary>
+    public string? UpdateTooltip => CanUpdate ? $"Update to {OfferedVersion}: open Updates with only this module checked" : null;
 
     /// <summary>Remove (TASK-171): every row, whatever its state; the row's own folder is removed.</summary>
     public bool CanRemove { get; init; }
@@ -89,6 +105,7 @@ internal sealed record ModuleRowModel
             ToggleLabel = record.State == ModuleState.Disabled ? "Enable" : "Disable",
             CanRemove = true, // by its folder: a module whose manifest never parsed is removable too (TASK-171 AC#1)
             UpdateText = known && IsAbove(offeredVersion, manifest!.Version) ? $"Update available {offeredVersion}" : null,
+            OfferedVersion = known && IsAbove(offeredVersion, manifest!.Version) ? offeredVersion : null,
         };
     }
 

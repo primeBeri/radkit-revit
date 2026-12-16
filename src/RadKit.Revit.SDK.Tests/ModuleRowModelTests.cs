@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Material.Icons;
 using RadKit.Revit.Core.Loader;
 using RadKit.Revit.Core.UI;
 using Xunit;
@@ -33,7 +34,7 @@ public class ModuleRowModelTests
         Assert.True(row.CanReload);
         Assert.True(row.CanToggle);
         Assert.Equal("Disable", row.ToggleLabel);
-        Assert.Equal("Disable this module", row.ToggleTooltip);
+        Assert.Equal("Disable: keep this module unloaded, across restarts, until you enable it", row.ToggleTooltip);
         Assert.True(row.CanOpen);
         Assert.Null(row.FailureReason);
         Assert.False(row.CanUpdate);
@@ -78,7 +79,7 @@ public class ModuleRowModelTests
         Assert.False(row.CanReload);
         Assert.True(row.CanToggle);
         Assert.Equal("Enable", row.ToggleLabel);
-        Assert.Equal("Re-enable this module", row.ToggleTooltip);
+        Assert.Equal("Enable: load this module again, now and at each start", row.ToggleTooltip);
     }
 
     [Fact]
@@ -218,5 +219,50 @@ public class ModuleRowModelTests
 
         Assert.Equal("Update available 1.3.0", row.UpdateText);
         Assert.True(row.CanUpdate);
+    }
+
+    // TASK-347: the row's buttons are icons, so each tooltip names the action and its state, and each state has its own icon.
+
+    [Theory]
+    [InlineData(ModuleState.Active, "Reload: unload this module and load it again")]
+    [InlineData(ModuleState.Error, "Retry: load this module again, after fixing what its error names")]
+    public void ReloadTooltip_StartsWithTheAction(ModuleState state, string expected)
+    {
+        var row = ModuleRowModel.From(Record(state, error: "boom"), offeredVersion: null, ownsGuid: true);
+
+        Assert.Equal(expected, row.ReloadTooltip);
+        Assert.StartsWith(row.ReloadLabel + ":", row.ReloadTooltip);
+    }
+
+    [Fact]
+    public void UpdateTooltip_NamesTheOfferedVersion()
+    {
+        var row = ModuleRowModel.From(Record(ModuleState.Active), offeredVersion: "1.3.0", ownsGuid: true);
+
+        Assert.Equal("Update to 1.3.0: open Updates with only this module checked", row.UpdateTooltip);
+        Assert.Null(ModuleRowModel.From(Record(ModuleState.Active), offeredVersion: null, ownsGuid: true).UpdateTooltip);
+    }
+
+    [Theory]
+    [InlineData(ModuleState.Active)]
+    [InlineData(ModuleState.Disabled)]
+    public void ToggleTooltip_StartsWithTheAction(ModuleState state)
+    {
+        var row = ModuleRowModel.From(Record(state), offeredVersion: null, ownsGuid: true);
+
+        Assert.StartsWith(row.ToggleLabel + ":", row.ToggleTooltip);
+    }
+
+    [Fact]
+    public void EachStateOfAButton_HasItsOwnIcon()
+    {
+        var active = ModuleRowModel.From(Record(ModuleState.Active), offeredVersion: null, ownsGuid: true);
+        var error = ModuleRowModel.From(Record(ModuleState.Error, error: "boom"), offeredVersion: null, ownsGuid: true);
+        var disabled = ModuleRowModel.From(Record(ModuleState.Disabled), offeredVersion: null, ownsGuid: true);
+
+        Assert.Equal(MaterialIconKind.Refresh, active.ReloadIcon);
+        Assert.Equal(MaterialIconKind.Restart, error.ReloadIcon);
+        Assert.Equal(MaterialIconKind.PowerPlugOffOutline, active.ToggleIcon);
+        Assert.Equal(MaterialIconKind.PowerPlugOutline, disabled.ToggleIcon);
     }
 }

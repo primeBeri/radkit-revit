@@ -201,6 +201,11 @@ it to `release-assets.githubusercontent.com`. Allow all three hosts for HTTPS.
 Modules are not part of the bundle. They install per-user, per-year to
 `%APPDATA%\RadKit\Revit\{year}\Modules\{module}\` (see `docs/conventions/module-naming.md`).
 
+Module Management's buttons are icons: hover over one to see its name, which is the name this guide uses, and what it
+does. Its top bar holds Sort by name, Sort by state, **Install from file…**, **Available modules…**, **Reload all** and
+**Update all…**; each module's row holds **Update** (when one is offered), **Reload** (**Retry** for a module in Error),
+**Disable** or **Enable**, **Open** and **Remove**.
+
 **Install a module your update sources offer:** in that year's Revit, open **RAD·kit > Module Management** and choose
 **Available modules…**. It lists each module your sources offer for this Revit year that is not installed, with its
 version, source and release notes; **Install** downloads it and installs it as Install from file does, below. A row
