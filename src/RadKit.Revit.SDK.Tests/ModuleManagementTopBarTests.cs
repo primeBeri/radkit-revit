@@ -13,8 +13,11 @@ namespace RadKit.Revit.SDK.Tests;
 
 /// <summary>
 /// TASK-366, the owner's layout for Module Management's top bar: the sorts on the left; Add, Reload all and Update all on
-/// the right. Add is one button whose menu holds the two ways to add a module.
+/// the right. Add is one button whose menu holds the two ways to add a module. In the WPF Application group: Show creates
+/// the process's Application when there is none, and Add's menu needs mouse capture, which a window that another test
+/// activates in parallel can take, closing the menu as it opens.
 /// </summary>
+[Collection(WpfApplicationTestGroup.Name)]
 public sealed class ModuleManagementTopBarTests
 {
     private const string ControlsUri = "pack://application:,,,/Wpf.Ui;component/Resources/Wpf.Ui.xaml";
