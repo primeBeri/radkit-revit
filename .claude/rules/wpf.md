@@ -40,12 +40,13 @@ Use `Secondary` (default), `Info`, `Success`, `Caution` or `Danger`, set through
 shades (TASK-324). If a brand accent is ever needed, seed `Application.Current.Resources["SystemAccentColor"]` once after
 `MergeInitialWpfUiTheme`. `WpfAppearanceConventionTests` fails on any Primary in `src`, and on any other `Appearance =`.
 
-## Pattern A vs Pattern B — decided by plain `ComboBox`/`TextBox`
+## Pattern A vs Pattern B — a look choice, not a crash rule
 
-Merging the ControlsDictionary at an **ancestor** of a plain WPF `ComboBox`/`TextBox`/`DataGrid`
-restyles it with WPF-UI templates whose `StaticResource` lookups fail in Revit's host
-(`XamlParseException` in `LoadTemplateXaml`, `0xe0434352`) — on **first measure** (e.g. tab switch),
-not at construction, so it survives a quick smoke test. A **sibling**-scope merge is safe.
+Merging the ControlsDictionary at an **ancestor** of a plain WPF `ComboBox`/`TextBox`/`DataGrid` restyles it with
+WPF-UI's templates. That used to crash Revit on first measure (a tab switch), but the cause was WPF-UI's
+`DefaultIconFontSize` missing at app scope, which RAD·kit seeds since TASK-298: seeded, these controls lay out under a
+window-scope merge on every year (TASK-299, `WpfUiIntegrationTests`). Keep each window's pattern; moving a Pattern B
+window to Pattern A restyles its plain controls, which is the owner's call.
 
 - **Pattern A** (window has only Buttons/TextBlocks/Borders/ScrollViewer, e.g.
   `ModuleManagementDialog`): `ThemeManager.ApplyWpfUiControls(this)` at window scope. A ScrollViewer is safe only
@@ -54,8 +55,8 @@ not at construction, so it survives a quick smoke test. A **sibling**-scope merg
 - **Pattern B** (window mixes WPF-UI buttons with plain `ComboBox`/`TextBox`, e.g. Output/Log, all
   `IRadKitUiService` dialogs): merge the ControlsDictionary **on each button element** — use
   `DialogChrome.MakeToolbarButton` — and theme everything else via `Rad*Brush` resource references
-  and the code-only templates in `wpf-templates.md`. Never call `ApplyWpfUiControls` on these windows
-  or panes.
+  and the code-only templates in `wpf-templates.md`. Don't call `ApplyWpfUiControls` on these windows
+  or panes: it would restyle their plain controls.
 - Never use WPF-UI `FluentWindow`/`TitleBar` on a Pattern B window — they merge the ControlsDictionary at
   window scope. `OutputWindow`'s custom title bar is `WindowStyle=None` + `WindowChrome`, with every
   caption control `WindowChrome.SetIsHitTestVisibleInChrome(true)`; custom non-client chrome in

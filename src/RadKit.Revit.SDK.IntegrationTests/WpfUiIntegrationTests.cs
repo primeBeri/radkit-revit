@@ -42,6 +42,50 @@ public class WpfUiIntegrationTests
         }
     }
 
+    /// <summary>
+    /// TASK-299: plain ComboBox, TextBox and DataGrid controls under WPF-UI's controls dictionary at window scope threw
+    /// XamlParseException on first measure (a tab switch) in Revit, which is why Pattern B (wpf.md) exists. The cause was
+    /// WPF-UI's DefaultIconFontSize missing at app scope (TASK-298): without it, this layout threw from SymbolIcon's
+    /// constructor ("'' is not a valid value for property 'FontSize'") on 2026; seeded by the window's own set-up, it
+    /// lays out on every year.
+    /// </summary>
+    [Test]
+    public void PlainComboBoxTextBoxAndDataGrid_UnderWpfUiControls_LayOutOnATabSwitch()
+    {
+        Application.Current.Resources.Remove(WpfUiIconFontSize.Key);
+        var window = new Window { Width = 500, Height = 300, ShowInTaskbar = false, ShowActivated = false };
+        ThemeManager.ApplyWpfUiControls(window);
+        var combo = new ComboBox { ItemsSource = new[] { "One", "Two", "Three" }, SelectedIndex = 0 };
+        var text = new TextBox { Text = "Some text" };
+        var grid = new DataGrid { ItemsSource = new[] { new { Name = "A", Value = 1 }, new { Name = "B", Value = 2 } } };
+        var tabs = new TabControl();
+        tabs.Items.Add(new TabItem { Header = "First", Content = new TextBlock { Text = "first" } });
+        tabs.Items.Add(new TabItem { Header = "Second", Content = new StackPanel { Children = { combo, text } } });
+        tabs.Items.Add(new TabItem { Header = "Third", Content = grid });
+        window.Content = tabs;
+        try
+        {
+            Assert.DoesNotThrow(() =>
+            {
+                window.Show();
+                window.UpdateLayout();
+                tabs.SelectedIndex = 1; // the first measure of the ComboBox and the TextBox
+                window.UpdateLayout();
+                combo.IsDropDownOpen = true;
+                window.UpdateLayout();
+                combo.IsDropDownOpen = false;
+                tabs.SelectedIndex = 2; // and of the DataGrid
+                window.UpdateLayout();
+            });
+            Assert.That(new[] { combo.ActualHeight, text.ActualHeight }, Has.All.GreaterThan(0));
+            Assert.That(grid.ActualHeight, Is.GreaterThan(0));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>TASK-366: Module Management's Add menu is a ContextMenu with MenuItems, laid out with WPF-UI's templates
     /// from the window scope only when it opens. Pattern B's failure (a template that throws on first measure in Revit's
     /// host) would end Revit at the first click on Add, so the menu is opened and laid out here.</summary>

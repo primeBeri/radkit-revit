@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T09:17:36Z'
-updated_date: '2026-12-16T09:18:41Z'
+updated_date: '2026-12-16T16:01:18Z'
 labels:
   - post-v1
   - output
@@ -30,3 +30,15 @@ Found while: TASK-338 (Pass 1 I1 and out-of-scope). TASK-338 counts a worker's w
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-16T16:01:18Z
+
+---
+
+Deferred from the overnight loop (2026-12-16, Claude). It redesigns OutputState's lock-and-volatile protocol on the path every module writes through, has no acceptance criteria, and its part (2) is by design per its own description. Take it in an attended session: write the design and ACs first, then a ProductionReadiness review. Post-v1 and low, so nothing waits on it.
+
+---
+<!-- COMMENTS:END -->
