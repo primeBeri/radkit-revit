@@ -109,6 +109,48 @@ public sealed partial class ModuleLifecycleTests
         Assert.DoesNotContain(_ribbon.Calls, call => call.StartsWith("Sync:", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true)]  // its module.huml now declares the later module's GUID
+    [InlineData(false)] // its module.huml now declares the later module's id, under its own GUID
+    public void ReloadModuleAt_AnActiveModuleWhoseIdentityNowBelongsToALaterModule_IsRefused_AndTheOtherStaysTheOwner(bool byGuid)
+    {
+        // TASK-376: checked against the earlier records only, it loaded beside the later owner under one GUID.
+        var otherGuid = Guid.NewGuid();
+        WriteValidModule(ModulesDir, "a-edited", ModuleGuid.ToString(), ModuleId);
+        WriteValidModule(ModulesDir, "b-other", otherGuid.ToString(), "rad.test.other");
+        _loader = new ModuleLoader(new FakeModuleActivator(_ => new NoOpModule()), new FakeDisabledModulesStore(), ribbonSync: _ribbon);
+        _loader.LoadAllWithoutStartup(ModulesDir, new object(), new CoreConfig { ModulesDirectory = ModulesDir });
+        var edited = _loader.Modules.Single(m => m.DirectoryPath.EndsWith("a-edited", StringComparison.Ordinal));
+        var other = _loader.Modules.Single(m => m.DirectoryPath.EndsWith("b-other", StringComparison.Ordinal));
+        Assert.All(_loader.Modules, m => Assert.Equal(ModuleState.Active, m.State));
+
+        WriteValidModule(ModulesDir, "a-edited", byGuid ? otherGuid.ToString() : ModuleGuid.ToString(), byGuid ? ModuleId : "rad.test.other");
+        Assert.Null(_loader.ReloadModuleAt(edited.DirectoryPath, new object(), out _));
+
+        Assert.Equal(ModuleState.Error, edited.State);
+        Assert.StartsWith("Duplicate module", edited.ErrorMessage);
+        Assert.Null(edited.Manifest); // it keeps no identity, so no lookup by GUID or scan order reaches it
+        Assert.True(_loader.OwnsGuid(other));
+        Assert.NotNull(_loader.ReloadModuleAt(other.DirectoryPath, new object(), out _));
+        _loader.DisableModule(otherGuid);
+        Assert.Equal(ModuleState.Disabled, other.State);
+        Assert.Equal(ModuleState.Error, edited.State);
+    }
+
+    [Fact]
+    public void ReloadModuleAt_AnActiveModuleGivenAnIdentityNoOtherModuleHas_Loads()
+    {
+        var loader = LoadOne(new FakeModuleActivator(_ => new NoOpModule()));
+        var record = Assert.Single(loader.Modules);
+        var fresh = Guid.NewGuid();
+
+        WriteValidModule(ModulesDir, "lifecycle-module", fresh.ToString(), "rad.test.renamed");
+        Assert.NotNull(loader.ReloadModuleAt(LifecycleFolder, new object(), out _));
+
+        Assert.Equal(ModuleState.Active, record.State);
+        Assert.Equal(fresh, record.Manifest!.Guid);
+    }
+
     /// <summary>"a-broken" fails to parse at the scan, "b-owner" loads; "a-broken" is then fixed to declare
     /// <paramref name="guid"/> and <paramref name="id"/>, and its retry is refused.</summary>
     private (ModuleRecordState Fixed, ModuleRecordState Owner) RefuseARetryBesideALaterOwner(Guid guid, string id)
