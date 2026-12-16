@@ -117,8 +117,9 @@ is read as `push`.
 | `stacked` | list of buttons | empty | `stack` | soft-fail-the-element: a `stack` without 2 or 3 children. Hard-fail when `null`. |
 
 `slideout` is a marker: every button after it goes behind the panel's expand arrow. Only one per panel; a second
-warns. `separator` and `slideout` ignore every other key. A top-level `separator` is accepted but not drawn yet
-(TASK-362); inside a pulldown's `items` it draws a line.
+warns. `separator` and `slideout` ignore every other key. A top-level `separator` draws a line between the buttons
+either side of it (Revit draws none before a panel's first button); inside a pulldown's `items` it draws a line in the
+menu. One added while Revit runs is drawn at the end of the panel; one removed stays until Revit restarts.
 
 ### Availability
 

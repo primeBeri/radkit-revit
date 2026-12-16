@@ -49,6 +49,11 @@ public class RibbonIntegrationTests
     private static readonly Guid RetryGuid = Guid.Parse("a0270000-0000-0000-0000-000000000130");
     private const string RetryPanel = "RAD·kit IntegRetry";
     private const string RetryExtra = "RAD·kit IntegRetry2";
+    // TASK-362: top-level separators, built with their panel and added in a reload.
+    private static readonly Guid SeparatorGuid = Guid.Parse("a0270000-0000-0000-0000-000000000140");
+    private const string SeparatorPanel = "RAD·kit IntegSeparator";
+    private const string SeparatorBuilt = "RAD·kit IntegSeparator2";
+    private const string SeparatorAdded = "RAD·kit IntegSeparator3";
     // TASK-228: a panel another add-in made, under the name a module declares.
     private static readonly Guid ForeignGuid = Guid.Parse("a0270000-0000-0000-0000-000000000110");
     private const string ForeignTab = "RAD·kit ForeignTab";
@@ -553,6 +558,70 @@ public class RibbonIntegrationTests
             RibbonBuilder.FaultForTest = null;
             CleanUp(loader, dir);
         }
+    }
+
+    [Test]
+    public void ATopLevelSeparator_IsDrawn_WithItsPanel_AndWhenAReloadAddsOne()
+    {
+        // TASK-362: BuildButton skipped a top-level separator, so module.huml accepted it and nothing was drawn.
+        AssertCoreTabPresent();
+
+        var dir = RetargetedRibbonFixture(SeparatorGuid, SeparatorPanel);
+        var huml = Path.Combine(dir, "RibbonFixtureModule", "module.huml");
+        var original = File.ReadAllText(huml);
+        var loader = new ModuleLoader();
+        try
+        {
+            File.WriteAllText(huml, original + TwoButtonPanel(SeparatorBuilt, separated: true)
+                + TwoButtonPanel(SeparatorAdded, separated: false));
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            var record = loader.SnapshotModules().Single();
+            Assert.That(record.State, Is.EqualTo(ModuleState.Active), record.ErrorMessage);
+            RibbonBuilder.BuildModuleRibbon(record, _uiapp);
+
+            var built = AdWindowsBridge.ItemKinds(PanelOn(CoreTab, SeparatorBuilt)) ?? [];
+            Assert.That(built.Select(k => k == "RibbonSeparator"), Is.EqualTo(new[] { false, true, false }),
+                $"the separator should be drawn between the two buttons; items: {string.Join(", ", built)}");
+
+            // A reload adds one between the second panel's buttons: appended at the panel end, after both.
+            File.WriteAllText(huml, original + TwoButtonPanel(SeparatorBuilt, separated: true)
+                + TwoButtonPanel(SeparatorAdded, separated: true));
+            var report = loader.ReloadModule(SeparatorGuid, _uiapp)!;
+
+            Assert.That(report.Items, Has.Some.Matches<RibbonSyncItem>(i => i.PanelName == SeparatorAdded
+                && i.Tier == RibbonSyncTier.ApproximatelyPlaced && i.Reason.StartsWith("a separator was added")));
+            var added = AdWindowsBridge.ItemKinds(PanelOn(CoreTab, SeparatorAdded))!;
+            Assert.That(added.Count(k => k == "RibbonSeparator"), Is.EqualTo(1),
+                $"the reload should draw the added separator; items: {string.Join(", ", added)}");
+        }
+        finally { CleanUp(loader, dir); }
+    }
+
+    /// <summary>A panel of two push buttons for the fixture's tab, a separator between them when
+    /// <paramref name="separated"/>, appended to its manifest (the panel list is the file's last block).</summary>
+    private static string TwoButtonPanel(string name, bool separated)
+    {
+        string[] Push(string button) =>
+        [
+            "          - ::",
+            "            type: \"push\"",
+            $"            name: \"{button}\"",
+            $"            text: \"{button}\"",
+            $"            command: \"{CommandClass}\"",
+        ];
+        string[] lines =
+        [
+            "",
+            "      - ::",
+            $"        name: \"{name}\"",
+            "        order: 902",
+            "        buttons::",
+            .. Push(Button),
+            .. separated ? new[] { "          - ::", "            type: \"separator\"" } : [],
+            .. Push("Pong"),
+            "",
+        ];
+        return string.Join(Environment.NewLine, lines);
     }
 
     /// <summary>A second panel for the fixture's tab, appended to its manifest (the panel list is the file's last block).</summary>

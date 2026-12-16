@@ -126,10 +126,8 @@ internal static class RibbonSyncPlanner
             var existed = Keys(before);
             foreach (var button in Buttons(after).Where(b => !existed.Contains(b.Name)))
             {
-                // Markers have no item to build (TASK-305). A top-level separator is never built, at start-up either; the
-                // slideout is made only while a panel is built, so it appears at the next start.
-                if (button.Type == ButtonType.Separator)
-                    continue;
+                // The slideout is made only while a panel is built, so it appears at the next start (TASK-305). A separator
+                // is built like any new item (TASK-362), with no live name of its own.
                 if (button.Type == ButtonType.Slideout)
                 {
                     actions.Add(Action(ButtonSyncKind.AfterRestart, button, [], RibbonSyncTier.RestartRequired,
@@ -154,11 +152,13 @@ internal static class RibbonSyncPlanner
                 {
                     // No insert-position API: an in-session add appends at the panel end, which is the slideout once
                     // the panel declares one (TASK-104).
+                    // A separator is reported against its panel (it has no name), so the reason says what was added.
                     var intoSlideout = RibbonLeafWalker.EnumerateTopLevel(after).Any(b => b.Type == ButtonType.Slideout);
+                    var what = button.Type == ButtonType.Separator ? "a separator was " : string.Empty;
                     actions.Add(Action(ButtonSyncKind.Build, button, names, RibbonSyncTier.ApproximatelyPlaced,
                         intoSlideout
-                            ? "added into the panel's slideout — its declared position applies after a restart"
-                            : "added at the end of the panel — its declared position applies after a restart"));
+                            ? $"{what}added into the panel's slideout — its declared position applies after a restart"
+                            : $"{what}added at the end of the panel — its declared position applies after a restart"));
                 }
             }
         }
