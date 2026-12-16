@@ -1,10 +1,11 @@
 ---
 id: TASK-345
 title: RAD·kit fallback icon for buttons with no icon
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15T12:06:52Z'
-updated_date: '2026-12-15T12:20:28Z'
+updated_date: '2026-12-16T00:23:32Z'
 labels:
   - icons
   - ribbon
@@ -42,3 +43,40 @@ The marks came in with PR #31 (`docs/assets/radkit-mark.svg` for light, `radkit-
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+TASK-345: a button with no icon, or whose icon file is missing, shows the RAD·kit mark (dark variant in the dark
+theme, light in light; the heavy -16 cut at 16 px).
+
+Design (minor calls, recorded on the task):
+- The mark replaces the grey placeholder PNGs (Core's embedded `placeholder_{16|32}_{D|L}.png`; file names kept, so
+  no csproj or resolver plumbing changes). One fallback image for both cases: no icon and a missing file.
+- "No icon" travels through the existing path as an empty icon name: `IconResolver.Resolve` returns the fallback for a
+  null/blank name with no I/O, and RibbonBuilder stops skipping blank icons (ApplyIcons, FinishButton,
+  TrackPulldownItem, the pulldown face, BuildProxyNameToIconMap), so the fallback is tracked and repaints on a theme
+  toggle like any icon (AC#3) and survives reload re-derivation.
+- A declared icon whose file is missing logs one warning per (module dir, icon) naming the file (AC#2: there was no
+  warning before; the owner's AC assumed one).
+- Rendering: the Icon Helper gains `radkit-icons mark`, which draws the brand SVGs' small subset (circle, path with
+  arcs, stroke, fill, translate/scale) with SkiaSharp, no new package. Its PNGs are written to Core's Resources.
+
+Task 1 (Standard; Radberi-TDD): Icon Helper `mark` command: render docs/assets/radkit-mark{,-dark}.svg at 32 and
+  radkit-mark-16{,-dark}.svg at 16 into placeholder_{size}_{D|L}.png. Headless tests (IconGeneratorTests): the
+  32 L image has ink #16191D pixels and no yellow; the 32 D image has #ECEEF1 lines and #FFC933 pads; the ink is
+  centred and fills the canvas within its padding. Regenerate the 4 PNGs.
+Task 2 (Standard; Radberi-TDD): IconResolver: blank name -> fallback with no I/O; missing file -> fallback + one
+  warning per (dir, name). IconResolverTests ([StaFact]) red first. Rules: icons.md (cache only successful loads).
+Task 3 (Complex; Radberi-TDD): RibbonBuilder: no-icon buttons get and track the fallback (push, link, pulldown face,
+  dropdown items, stack children, exhausted placeholders), and the reload map keeps them. In-Revit test
+  (RibbonIntegrationTests): a button without `icon:` has a non-null Image and LargeImage. A sample button without an
+  icon in AlphaModule for the smoke. Rules: ribbon.md, icons.md.
+Task 4 (Standard): docs: module-manifest.md (icon row), ButtonConfig.Icon doc, docs/assets/README.md (the ribbon
+  rule changes: the mark is the fallback icon), icons.md if the reload-map bullet changes.
+Task 5: Validation: standard verification (CI), in-Revit tier on 2025/2026/2027, smoke with
+  tools/smoke/Save-RibbonImage.ps1 on each year in both themes (AC#5), including a theme toggle check (AC#3) by
+  reading the images.
+Task 6: End-of-plan review (has a Complex task): Radberi-ProductionReadiness Pass 1.
+Task 7: Learning capture.
+<!-- SECTION:PLAN:END -->
