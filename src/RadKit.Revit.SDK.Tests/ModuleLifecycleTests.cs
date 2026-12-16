@@ -31,6 +31,10 @@ public sealed partial class ModuleLifecycleTests : IDisposable
 
     public void Dispose()
     {
+        // First: CleanUp unloads, and an ALC still alive raises Unloading at process exit, so a throwing handler left armed
+        // would throw there, on a runtime thread, and stop the test host (TASK-336).
+        foreach (var module in _unloadingThrowers)
+            module.Armed = false;
         if (_loader is not null)
             CleanUp(_loader, _tempRoot);
         else
@@ -911,6 +915,102 @@ public sealed partial class ModuleLifecycleTests : IDisposable
         Assert.Equal(new[] { "Create:1.0.0", "Unload:1.0.0", "Create:1.0.0", "Unload:1.0.0" }, _activator!.Events);
         Assert.All(instances, instance => Assert.Equal(1, instance.UnloadCount));
         Assert.Equal(ModuleState.Error, Assert.Single(loader.Modules).State);
+    }
+
+    // ---------------------------------------------------------------- TASK-336: a release that throws after OnUnload
+
+    /// <summary>
+    /// Throws in OnRevitStartup, so it is released at once; its OnUnload subscribes a throwing handler to its own ALC's
+    /// Unloading event, so the release throws after OnUnload ran and before the record lets go of the instance. With
+    /// <paramref name="everyTime"/> the handler re-subscribes itself, so every later release throws too.
+    /// </summary>
+    private sealed class UnloadingThrowsModule(ModuleRecordState record, bool everyTime) : IRadKitModule
+    {
+        public int UnloadCount { get; private set; }
+        public bool Armed { get; set; } = true;
+        public void OnLoad(IRadKitServiceProvider services) { }
+        public void OnRevitStartup(object application) => throw new InvalidOperationException("Simulated OnRevitStartup failure.");
+        public void OnRevitShutdown(object application) { }
+        public void OnUnload()
+        {
+            UnloadCount++;
+            if (UnloadCount == 1)
+                record.LoadContext!.Unloading += Throw;
+        }
+
+        private void Throw(System.Runtime.Loader.AssemblyLoadContext context)
+        {
+            if (!Armed)
+                return;
+            if (everyTime)
+                context.Unloading += Throw; // raised once per Unload call, then cleared: subscribe again for the next
+            throw new InvalidOperationException("Simulated Unloading failure.");
+        }
+    }
+
+    private readonly List<UnloadingThrowsModule> _unloadingThrowers = new();
+
+    private (ModuleLoader Loader, UnloadingThrowsModule First) LoadWithAReleaseThatThrows(bool everyTime)
+    {
+        var instances = _unloadingThrowers;
+        CopyFixture(Path.Combine(ModulesDir, "HappyFixtureModule"), version: "1.0.0");
+        var loader = Load(FakeModuleActivator.ForRecords(r => Track(instances, new UnloadingThrowsModule(r, everyTime))),
+            store: null, ModuleState.Active);
+        loader.DispatchRevitStartup(new object()); // throws: released at once, and the release throws (logged)
+        var record = Assert.Single(loader.Modules);
+        Assert.Equal(ModuleState.Error, record.State);
+        Assert.Equal(1, instances[0].UnloadCount);
+        Assert.NotNull(record.LoadContext); // the release failed part-way
+        return (loader, instances[0]);
+    }
+
+    private void Backstop(ModuleLoader loader, string how)
+    {
+        switch (how)
+        {
+            case "disable": loader.DisableModule(FixtureGuid); break;
+            case "retry": loader.ReloadModule(FixtureGuid, new object(), out _); break;
+            case "reload all": loader.ReloadAll(ModulesDir, new object()); break;
+        }
+    }
+
+    [Theory]
+    [InlineData("disable")]
+    [InlineData("retry")]
+    [InlineData("reload all")]
+    public void AReleaseThatThrewAfterOnUnload_TheBackstopNeverGivesItOnUnloadAgain(string how)
+    {
+        var (loader, first) = LoadWithAReleaseThatThrows(everyTime: false);
+
+        Backstop(loader, how);
+
+        Assert.Equal(1, first.UnloadCount);
+    }
+
+    [Theory]
+    [InlineData("disable")]
+    [InlineData("retry")]
+    [InlineData("reload all")]
+    public void AReleaseThatAlwaysThrows_DoesNotEscapeTheBackstop(string how)
+    {
+        var (loader, first) = LoadWithAReleaseThatThrows(everyTime: true);
+
+        Assert.Null(Record.Exception(() => Backstop(loader, how)));
+        Assert.Equal(1, first.UnloadCount);
+    }
+
+    [Fact]
+    public void AReleaseThatAlwaysThrows_ARetryLoadsNothingBesideIt_AndThenNeedsARestart()
+    {
+        var (loader, _) = LoadWithAReleaseThatThrows(everyTime: true);
+
+        loader.ReloadModule(FixtureGuid, new object(), out var warning);
+
+        var record = Assert.Single(loader.Modules);
+        Assert.Equal(ModuleState.Error, record.State);
+        Assert.Equal(new[] { "Create:1.0.0", "Unload:1.0.0" }, _activator!.Events); // no second instance created
+        Assert.Contains("restart", warning, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ErrorRecoveryKind.RestartRequired, ErrorRecovery.Classify(record));
     }
 
     // ---------------------------------------------------------------- TASK-271: a module in Error holding its instance
