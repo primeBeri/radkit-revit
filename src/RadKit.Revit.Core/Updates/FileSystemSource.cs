@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -35,13 +36,20 @@ public class UpdateSidecar
 /// sidecars (UP-02, TASK-091). The enterprise file-server case. A check lists the folder once
 /// (<see cref="ListAsync"/>) for both module entries and Core bundles (TASK-157). The I/O is synchronous
 /// inside the async surface and can block for as long as Windows waits on an unreachable share: the check
-/// runs it on the thread pool and abandons it at its overall bound (<see cref="UpdateCatalogue.CheckAsync"/>).
+/// runs it on the thread pool and abandons it at its overall bound (<see cref="UpdateCatalogue.CheckAsync"/>). A listing
+/// still running from an earlier check is joined, not started again (TASK-252), so a dead share holds one worker however
+/// often the user checks.
 /// </summary>
 internal sealed class FileSystemSource : IModuleSource
 {
     private readonly string _directory;
     private readonly Func<string, IEnumerable<string>> _listZips;
     private readonly SemVersion? _runningCore;
+
+    // TASK-252: each folder's listing in flight, across instances (every check builds its sources afresh). Removed when
+    // the listing ends, so a finished one is never served again.
+    private static readonly ConcurrentDictionary<string, Task<IReadOnlyList<string>>> _listingsInFlight =
+        new(StringComparer.OrdinalIgnoreCase);
 
     /// <param name="listZips">The folder listing; a test seam that counts listings. Default: the folder's *.zip files.</param>
     /// <param name="runningCore">Only a Core bundle above it is opened for its years (TASK-245): one at or below it is
@@ -58,20 +66,49 @@ internal sealed class FileSystemSource : IModuleSource
     public string Name { get; }
 
     /// <summary>One listing of the folder serves both module entries and Core bundles.</summary>
-    public Task<SourceListing> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<SourceListing> ListAsync(CancellationToken cancellationToken = default)
     {
-        var zips = ListZips();
-        return Task.FromResult(new SourceListing(Modules(zips, cancellationToken), Bundles(zips, cancellationToken)));
+        var zips = await ListZipsAsync(cancellationToken).ConfigureAwait(false);
+        return new SourceListing(Modules(zips, cancellationToken), Bundles(zips, cancellationToken));
     }
 
-    public Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult(Modules(ListZips(), cancellationToken));
+    public async Task<IReadOnlyList<ModuleCatalogueEntry>> ListAvailableAsync(CancellationToken cancellationToken = default)
+        => Modules(await ListZipsAsync(cancellationToken).ConfigureAwait(false), cancellationToken);
 
-    public Task<IReadOnlyList<CoreBundleEntry>> ListCoreBundlesAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult(Bundles(ListZips(), cancellationToken));
+    public async Task<IReadOnlyList<CoreBundleEntry>> ListCoreBundlesAsync(CancellationToken cancellationToken = default)
+        => Bundles(await ListZipsAsync(cancellationToken).ConfigureAwait(false), cancellationToken);
 
-    // A missing or unreachable folder throws: the check names the source and logs it once.
-    private IReadOnlyList<string> ListZips() => _listZips(_directory).ToList();
+    /// <summary>
+    /// The folder's *.zip files. Listed here, synchronously, unless a listing of the folder is still running (an earlier
+    /// check abandoned it at its bound: TASK-252); then that one is awaited under this caller's token, and its answer, or
+    /// its failure, is this caller's too. A missing or unreachable folder throws: the check names the source and logs it.
+    /// </summary>
+    private Task<IReadOnlyList<string>> ListZipsAsync(CancellationToken cancellationToken)
+    {
+        var key = _directory.TrimEnd('\\', '/');
+        var mine = new TaskCompletionSource<IReadOnlyList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = _listingsInFlight.GetOrAdd(key, mine.Task);
+        if (running != mine.Task)
+        {
+            Log.Information("Update source {Source}: {Folder} is still being listed for an earlier check; waiting for that " +
+                "listing rather than starting another", Name, _directory);
+            return running.WaitAsync(cancellationToken);
+        }
+
+        try
+        {
+            mine.SetResult(_listZips(_directory).ToList());
+        }
+        catch (Exception ex)
+        {
+            mine.SetException(ex);
+        }
+        finally
+        {
+            _listingsInFlight.TryRemove(new KeyValuePair<string, Task<IReadOnlyList<string>>>(key, mine.Task));
+        }
+        return mine.Task;
+    }
 
     private IReadOnlyList<ModuleCatalogueEntry> Modules(IReadOnlyList<string> zips, CancellationToken cancellationToken)
     {
