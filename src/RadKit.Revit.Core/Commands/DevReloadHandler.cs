@@ -35,8 +35,9 @@ internal sealed class DevReloadHandler : IExternalEventHandler
     {
         try
         {
-            // INT-01: while ModuleManagementDialog is mid-operation, Drain defers without draining: the
-            // modules remain rebuilt on disk, so prompting for them on the next raise is still correct.
+            // INT-01: while an operation holds the flag, Drain defers without draining. A guard only: every holder
+            // runs inside a command, and Revit runs this Execute only after the command ends, by when the flag is
+            // clear, so a raise made during an operation prompts then (seen in Revit 2026, TASK-236).
             // It returns only the queued modules a reload still applies to: Active, or in Error and retryable
             // (TASK-105); ones disabled or unloaded since the FSW event fired are skipped.
             var inProgress = App.Current?.IsOperationInProgress == true;
