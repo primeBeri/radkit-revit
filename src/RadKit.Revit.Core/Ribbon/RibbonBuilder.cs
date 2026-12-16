@@ -164,15 +164,37 @@ internal static class RibbonBuilder
     /// <summary>
     /// Creates a module's ribbon panels and their buttons after startup: every declared panel, or only
     /// <paramref name="only"/>. Used to build the panels of a module disabled at startup, and the new panels of a sync,
-    /// so it never re-enters a panel already built. Uses <see cref="UIApplication"/> because the Revit startup API is
-    /// no longer available post-startup. A tab that does not exist yet is created with
-    /// <see cref="UIApplication.CreateRibbonTab"/> (TASK-210: a module disabled at startup may own the only panel on its
-    /// tab, so nothing created it then). A tab Revit refuses skips that tab's panels, with one error, as at startup.
+    /// so it never re-enters a panel already built. A tab that does not exist yet is created (TASK-210: a module
+    /// disabled at startup may own the only panel on its tab, so nothing created it then). A tab Revit refuses skips
+    /// that tab's panels, with one error, as at startup.
     /// Each built panel is recorded as the module's baseline (<see cref="ModuleRibbonState.Own"/>).
     /// </summary>
     /// <returns>One outcome per panel it tried, declaration order.</returns>
     public static IReadOnlyList<PanelBuildOutcome> BuildModuleRibbon(
         ModuleRecordState record, UIApplication app, IReadOnlySet<PanelKey>? only = null)
+        => BuildModuleRibbon(record, RibbonHost.Of(app)!, only);
+
+    /// <summary>
+    /// The three ribbon calls a build makes, from the start-up <see cref="UIControlledApplication"/> or the later
+    /// <see cref="UIApplication"/>: both create tabs and panels, and throw the same exceptions. A start-up rollback syncs
+    /// with the former, during <c>OnStartup</c>, so it builds the restored version's new panels at once (TASK-310).
+    /// </summary>
+    private sealed record RibbonHost(
+        Action<string> CreateTab,
+        Func<string, IEnumerable<RibbonPanel>> GetPanels,
+        Func<string, string, RibbonPanel> CreatePanel)
+    {
+        /// <summary>The calls of <paramref name="revitApplication"/>, or null when it is neither application.</summary>
+        public static RibbonHost? Of(object revitApplication) => revitApplication switch
+        {
+            UIApplication app => new(app.CreateRibbonTab, app.GetRibbonPanels, app.CreateRibbonPanel),
+            UIControlledApplication app => new(app.CreateRibbonTab, app.GetRibbonPanels, app.CreateRibbonPanel),
+            _ => null,
+        };
+    }
+
+    private static IReadOnlyList<PanelBuildOutcome> BuildModuleRibbon(
+        ModuleRecordState record, RibbonHost app, IReadOnlySet<PanelKey>? only)
     {
         var outcomes = new List<PanelBuildOutcome>();
         if (record.Manifest?.Ribbon is null) return outcomes;
@@ -212,7 +234,7 @@ internal static class RibbonBuilder
             // Ensured once per tab, and only when a panel is about to be built.
             if (!tabs.TryGetValue(tabName, out var tabError))
                 tabs[tabName] = tabError =
-                    TryEnsureTabExists(app.CreateRibbonTab, tabName, record.Manifest.Id, out var error) ? null : error;
+                    TryEnsureTabExists(app.CreateTab, tabName, record.Manifest.Id, out var error) ? null : error;
             if (tabError is not null)
             {
                 Skip(key, tabError);   // the reason is already logged, once per tab
@@ -222,7 +244,7 @@ internal static class RibbonBuilder
             RibbonPanel ribbonPanel;
             try
             {
-                if (!TryGetOrCreateModulePanel(app.GetRibbonPanels, app.CreateRibbonPanel, tabName, panelConfig.Name,
+                if (!TryGetOrCreateModulePanel(app.GetPanels, app.CreatePanel, tabName, panelConfig.Name,
                         record.Manifest.Id, out var panel, out var foreign))
                 {
                     Log.Warning("Ribbon: skipped panel {PanelName} of module {ModuleId}: {Reason}",
@@ -286,7 +308,7 @@ internal static class RibbonBuilder
     ///   <item>added buttons are restored or built, surviving ones diffed, and new items re-laid out (TASK-104);</item>
     ///   <item>surviving buttons are re-iconed from the current manifest;</item>
     ///   <item>new panels are built (<see cref="BuildModuleRibbon(ModuleRecordState, UIApplication, IReadOnlySet{PanelKey})"/>),
-    ///   which needs a <see cref="UIApplication"/>; a panel Revit refuses needs a restart.</item>
+    ///   from either application (TASK-310); a panel Revit refuses needs a restart.</item>
     /// </list>
     /// With nothing built yet it builds the whole ribbon; with nothing changed it re-shows, re-registers and re-icons.
     /// </summary>
@@ -571,14 +593,14 @@ internal static class RibbonBuilder
     /// <summary>
     /// Builds a sync's new panels (step 8 of <see cref="SyncModuleButtons"/>). A panel Revit refuses (its tab, the panel
     /// limit) needs a restart, not "built" (TASK-229); one another module owns is on the module's row (decision-016,
-    /// TASK-214), which a restart does not change. Without a <see cref="UIApplication"/> none can be built.
+    /// TASK-214), which a restart does not change. Without a Revit application none can be built.
     /// </summary>
     private static void BuildNewPanels(
         ModuleRecordState record, object revitApplication, IReadOnlySet<PanelKey> toBuild, RibbonSyncReport report)
     {
-        if (revitApplication is UIApplication uiApp)
+        if (RibbonHost.Of(revitApplication) is { } app)
         {
-            foreach (var outcome in BuildModuleRibbon(record, uiApp, toBuild))
+            foreach (var outcome in BuildModuleRibbon(record, app, toBuild))
             {
                 if (outcome.SkipReason is null)
                 {
@@ -600,7 +622,7 @@ internal static class RibbonBuilder
         else
         {
             Log.Warning("SyncModuleButtons: new panels in module.huml for {ModuleId} cannot be created " +
-                        "without UIApplication — panels will appear after Revit restart", record.Manifest!.Id);
+                        "without a Revit application — panels will appear after Revit restart", record.Manifest!.Id);
             foreach (var key in toBuild)
                 report.Add(RibbonSyncTier.RestartRequired, key.Panel, string.Empty,
                     "new panel cannot be created in this context");

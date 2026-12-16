@@ -1118,9 +1118,9 @@ internal sealed class ModuleLoader
     }
 
     /// <summary>
-    /// Names what of the restored version's ribbon waits for a restart: what the sync reported RestartRequired. In a
-    /// start-up rollback that is every panel the failed version did not have (the sync gets no UIApplication there);
-    /// in session, a button whose name Revit already holds or a panel left out at the tab limit.
+    /// Names what of the restored version's ribbon waits for a restart: what the sync reported RestartRequired: a button
+    /// whose name Revit already holds or a panel left out at the tab limit. A start-up rollback builds the restored
+    /// version's new panels, since it runs during <c>OnStartup</c> (TASK-310).
     /// </summary>
     private static string RestartNote(Ribbon.RibbonSyncReport report)
     {
