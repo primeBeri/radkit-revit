@@ -125,7 +125,8 @@ knobs and codes.
 | Property | `RadKitPackageOutputPath` | Where zips go. Default `{project}\bin\RadKitPackages\` |
 | Property | `RadKitPackYears` | The years `RadKitPack` builds. Default: the supported years (today `2025;2026;2027`), minus years outside `min-revit-version`/`max-revit-version` |
 | Property | `RadKitPackConfiguration` | The configuration `RadKitPack` builds each year with. Default `Release` |
-| Target | `RadKitPack` | The one command: `dotnet build <module>.csproj -t:RadKitPack` packs every year, each in its own build that receives only `-c $(RadKitPackConfiguration) -p:RevitYear={year} -p:RadKitPackModule=true -p:RadKitDeployModule=false`, `RadKitPackageOutputPath` and, when set, `RestoreLockedMode=true`. A module's per-year settings must therefore follow `$(RevitYear)`, not the configuration name |
+| Property | `RadKitPackReleaseNotes` | A text file of release notes, relative to the project folder. Each pack then writes a `{id}-{version}-revit{year}.huml` sidecar beside its zip, with the notes and `module.huml`'s `guid`, `id`, `version` and compatibility fields, as a `path` source reads it (TASK-249). Unset, nothing is written |
+| Target | `RadKitPack` | The one command: `dotnet build <module>.csproj -t:RadKitPack` packs every year, each in its own build that receives only `-c $(RadKitPackConfiguration) -p:RevitYear={year} -p:RadKitPackModule=true -p:RadKitDeployModule=false`, `RadKitPackageOutputPath`, `RadKitPackReleaseNotes` and, when set, `RestoreLockedMode=true`. A module's per-year settings must therefore follow `$(RevitYear)`, not the configuration name |
 | Targets | `RadKitValidateModule`, `RadKitCheckModulePayload`, `RadKitDeployModule`, `RadKitPackModuleZip` | Their names are frozen, so a module may hook them with `BeforeTargets`/`AfterTargets`. Don't define a target of the same name: the later definition wins, so one in the `.csproj` is silently replaced by the package's (imported after the project body), and one in `Directory.Build.targets` (imported later still) replaces the package's |
 | Target | `RadKitResolveModulePayload` | Produces `@(RadKitModulePayload)`, the module folder's contents, each with `RadKitPayloadPath` metadata (its folder inside the module). Deploy and packaging consume it |
 | Code | `RADKIT000` | The module's Revit year can't be determined |
@@ -139,6 +140,7 @@ knobs and codes.
 | Code | `RADKIT009` | `module.huml` is missing, or its top-level `id` and `version` don't make a zip name that sources parse back to them |
 | Code | `RADKIT010` | `RadKitPack` has nothing to pack: the project is not a module, or no year is left |
 | Code | `RADKIT011` | A file being packed holds the build machine's path: the project folder or the user profile. A warning for a file from a NuGet package (it names the package), an error for any other file |
+| Code | `RADKIT013` | `RadKitPackReleaseNotes` names a file that does not exist |
 
 `RadKitModule` also sets `CopyLocalLockFileAssemblies=true`; a module may rely on it. **A name not in this table is
 internal** and may change in 1.x: `_`-prefixed names always, and also `RadKitSdkRevitYear` (the package sets it)
@@ -151,7 +153,8 @@ exactly RADKIT000, RADKIT001, RADKIT002 or RADKIT003. It then packs the year's z
 deploy payload, a private dependency with its `.deps.json`) and fails one case each with RADKIT008 and four with
 RADKIT009. Run it locally after `tools/pack-sdk.ps1 -RevitYears {year}`. `tools/ci/Test-ModulePack.ps1` (bundle job)
 runs `RadKitPack` on AlphaModule for every year, into a folder with a comma and a space, and checks RADKIT010 and
-RADKIT011 (an error for the module's own DLL, a warning for a package's file). It and `Test-ModuleTemplate.ps1` (outside git) also read each zip's DLL PDB paths and PDB documents, which
+RADKIT011 (an error for the module's own DLL, a warning for a package's file) and that `RadKitPackReleaseNotes` reaches
+each year's build. `PackSidecarTests` (headless) reads the sidecar back through the `path` source and checks RADKIT013. It and `Test-ModuleTemplate.ps1` (outside git) also read each zip's DLL PDB paths and PDB documents, which
 must all be mapped to `/_/` (`tools/ci/MachinePaths.ps1`, TASK-280).
 
 ## Bootstrap to Core

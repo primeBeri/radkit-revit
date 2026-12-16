@@ -87,6 +87,23 @@ try {
     } else { Write-Host "PASS  an output folder with a comma, a space and an ampersand ('$odd')" }
 } finally { Remove-Item -LiteralPath $odd -Recurse -Force -ErrorAction SilentlyContinue }
 
+# TASK-249: RadKitPackReleaseNotes given to RadKitPack reaches each year's build (through the environment, as the output
+# folder does), so the zip gets its sidecar with the notes. The notes sit in a folder with a comma and an ampersand.
+$notesDir = Join-Path ([IO.Path]::GetTempPath()) "radkit notes, R&D $([guid]::NewGuid().ToString('N'))"
+try {
+    New-Item -ItemType Directory $notesDir | Out-Null
+    $notes = Join-Path $notesDir 'notes.md'
+    Set-Content -LiteralPath $notes 'Packed with "notes".'
+    $out = Join-Path $notesDir 'out'
+    $run = Invoke-Pack $out @('-p:RadKitPackYears=2026', "-p:RadKitPackReleaseNotes=`"$notes`"")
+    $sidecar = Join-Path $out "$id-$version-revit2026.huml"
+    $text = if (Test-Path -LiteralPath $sidecar) { Get-Content -LiteralPath $sidecar -Raw } else { '' }
+    if ($run.Exit -ne 0 -or $text -notmatch '(?m)^release-notes: "Packed with \\"notes\\"\."$' -or $text -notmatch "(?m)^id: `"$([regex]::Escape($id))`"$") {
+        $failures++
+        Write-Host "::error::RadKitPack with RadKitPackReleaseNotes exited $($run.Exit); its sidecar holds [$text]. Errors: $($run.Errors)"
+    } else { Write-Host 'PASS  RadKitPackReleaseNotes reaches the year''s build: the zip has its sidecar, with the notes' }
+} finally { Remove-Item -LiteralPath $notesDir -Recurse -Force -ErrorAction SilentlyContinue }
+
 # RADKIT010: no year is left once the manifest's range (min-revit-version 2025) is applied.
 $run = Invoke-Pack (Join-Path ([IO.Path]::GetTempPath()) 'radkit-pack-none') @('-p:RadKitPackYears=2024')
 if ($run.Exit -eq 0 -or ($run.Codes -join ',') -ne 'RADKIT010') {
