@@ -6,6 +6,7 @@ using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using NUnit.Framework;
 using RadKit.Revit.Core.Commands;
+using RadKit.Revit.Core.Icons;
 using RadKit.Revit.Core.Loader;
 using RadKit.Revit.Core.Ribbon;
 using RadKit.Revit.SDK.Testing;
@@ -48,6 +49,9 @@ public class RibbonIntegrationTests
     private static readonly Guid ForeignGuid = Guid.Parse("a0270000-0000-0000-0000-000000000110");
     private const string ForeignTab = "RAD·kit ForeignTab";
     private const string ForeignPanel = "RAD·kit IntegForeign";
+    // TASK-345: the fixture's buttons that declare no icon show the RAD·kit mark.
+    private static readonly Guid MarkGuid = Guid.Parse("a0270000-0000-0000-0000-000000000120");
+    private const string MarkPanel = "RAD·kit IntegMark";
 
     private UIApplication _uiapp = null!;
 
@@ -213,6 +217,53 @@ public class RibbonIntegrationTests
     /// </summary>
     private static List<string> TrackedButtonNames(ModuleRecordState record) =>
         ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons.Select(t => t.Button.Name).ToList();
+
+    [Test]
+    public void Ribbon_AButtonWithNoIcon_ShowsTheRadKitMark_AndIsTrackedForTheTheme_AcrossReload()
+    {
+        // TASK-345: the fixture's Ping button, its split button's items and its stacked buttons declare no icon. Each
+        // shows the RAD·kit mark (IconResolver.Fallback) and is tracked, so a theme switch repaints it like any icon.
+        AssertCoreTabPresent();
+
+        var dir = RetargetedRibbonFixture(MarkGuid, MarkPanel);
+        var loader = new ModuleLoader();
+        try
+        {
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            var record = loader.SnapshotModules().Single();
+            Assert.That(record.State, Is.EqualTo(ModuleState.Active), record.ErrorMessage);
+            RibbonBuilder.BuildModuleRibbon(record, _uiapp);
+            AssertMarked(record, "after build");
+
+            loader.ReloadModule(MarkGuid, _uiapp);
+            AssertMarked(record, "after reload");
+        }
+        finally { CleanUp(loader, dir); }
+    }
+
+    private void AssertMarked(ModuleRecordState record, string when)
+    {
+        var isDark = UIThemeManager.CurrentTheme == UITheme.Dark;
+        var panel = PanelOn(CoreTab, MarkPanel);
+        PushButton Named(string name) =>
+            (PushButton)panel.GetItems().Single(i => i.Name == ProxyTypePool.AssignCommandSlot(MarkGuid, MarkPanel, name)!.FullName);
+
+        var ping = Named(Button);
+        Assert.That(ping.Image, Is.SameAs(IconResolver.Fallback(16, isDark)), $"{when}: Ping (no icon) should show the 16 px mark");
+        Assert.That(ping.LargeImage, Is.SameAs(IconResolver.Fallback(32, isDark)), $"{when}: Ping (no icon) should show the 32 px mark");
+
+        var stacked = Named("StackPingA");
+        Assert.That(stacked.Image, Is.SameAs(IconResolver.Fallback(16, isDark)), $"{when}: a stacked button with no icon should show the 16 px mark");
+
+        var splitItems = panel.GetItems().OfType<SplitButton>().Single().GetItems();
+        Assert.That(splitItems, Is.Not.Empty);
+        Assert.That(splitItems.Select(i => i.Image).ToList(), Is.All.SameAs(IconResolver.Fallback(16, isDark)),
+            $"{when}: a split button's items with no icon should show the 16 px mark");
+
+        var tracked = TrackedButtonNames(record);
+        foreach (var name in new[] { ping.Name, stacked.Name }.Concat(splitItems.Select(i => i.Name)))
+            Assert.That(tracked, Does.Contain(name), $"{when}: {name} (no icon) should be tracked, so a theme switch repaints its mark");
+    }
 
     [Test]
     public void Reload_ANewPanel_IsBuiltOnItsOwn_ARemovedOne_IsHidden_AndDeclaredAgain_IsShownAgain()

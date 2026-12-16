@@ -21,4 +21,7 @@ Rules:
 - Signal Yellow is a fill: put ink on it, never yellow text or lines on a light background (1.4:1).
 - Leave the hub's diameter clear around the tile or mark. Don't recolour, stretch or rotate it.
 - Ribbon icons in Revit are not logos: they stay monochrome Material Symbols from `tools/RadKit.Revit.IconHelper`,
-  and the Core's WPF theme stays Revit-neutral.
+  and the Core's WPF theme stays Revit-neutral. The one exception is the fallback icon (TASK-345), shown by a button
+  with no icon or a missing icon file. It is the mark: `radkit-mark` in the light theme, `radkit-mark-dark` in the
+  dark, the `-16` cuts at 16 px, drawn at a Material glyph's size (20 of 24 units). After changing a mark, regenerate
+  Core's copies with `dotnet run --project tools/RadKit.Revit.IconHelper -- mark`; a test fails until you do.

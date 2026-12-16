@@ -51,7 +51,8 @@ Background: `.claude/history/rules/wpf.md` and
   never apply.
 - Look up each tracked button's icon by live item name in `BuildProxyNameToIconMap` (built on
   `RibbonLeafWalker`, `ribbon.md`), then write the fresh `(Button, Icon, Dir)` back into
-  `TrackedButtons` (`RemoveAll` + `Add`); drop tracking if the icon or button is gone.
+  `TrackedButtons` (`RemoveAll` + `Add`); drop tracking if the button is gone. A button with no icon maps to `""`,
+  which resolves to the RAD·kit mark (TASK-345), so it stays tracked.
 - The map must cover dropdown items (same slot pool as top-level buttons) and exhausted placeholders
   (`ProxyNaming` composite name), or those items fall out of tracking on the first reload.
 - Dropdown (`pulldown`/`split-button`) items get icons via `ApplyIcons(…, small: false)` (16 px row +

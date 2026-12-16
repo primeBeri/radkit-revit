@@ -43,6 +43,13 @@ ribbon::
             icon: "sync"
             availability: "document-open"
           - ::
+            # TASK-345: no icon, so the button shows the RAD·kit mark.
+            type: "push"
+            name: "NoIcon"
+            text: "No\nIcon"
+            command: "AlphaModule.HelloCommand"
+            tooltip: "Declares no icon: shows the RAD·kit mark"
+          - ::
             type: "resource-link"
             name: "RAD.kit Repo"
             text: "Repo"

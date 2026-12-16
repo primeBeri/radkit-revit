@@ -403,7 +403,7 @@ internal static class RibbonBuilder
                 ribbonState.Untrack(btn);
 
                 if (!newIconsByProxyName.TryGetValue(btn.Name, out var freshIcon))
-                    continue; // icon removed from the manifest — leave the last-rendered image, drop tracking
+                    continue; // the button is gone from the manifest: drop tracking (no icon maps to "", the RAD·kit mark)
 
                 btn.Image = IconResolver.Resolve(freshIcon, 16, isDark, iconDir);
                 btn.LargeImage = IconResolver.Resolve(freshIcon, 32, isDark, iconDir);
@@ -683,7 +683,7 @@ internal static class RibbonBuilder
     /// theming (TASK-098). A restored pulldown/split face recurses into its dropdown children —
     /// their tracking was dropped when the composite was removed (step 7's "not in the new map"
     /// branch on that earlier reload), so restoring visibility alone would leave them stuck on
-    /// the last-rendered theme. No-op for items with no icon in the current manifest.
+    /// the last-rendered theme. An item with no icon gets the RAD·kit mark (TASK-345).
     /// </summary>
     private static void RestoreItemIconAndTracking(
         RibbonItem item,
@@ -775,7 +775,8 @@ internal static class RibbonBuilder
     /// (TASK-037 follow-up — see .claude/rules/icons.md). Only Push/ResourceLink buttons are
     /// trackable (mirrors <see cref="FinishButton"/>'s switch); Stack children and pulldown/
     /// split-button dropdown <c>Items</c> are visited recursively since they are tracked
-    /// individually too (TASK-057 — dropdown items gained icon tracking).
+    /// individually too (TASK-057 — dropdown items gained icon tracking). A button with no icon maps to an empty name,
+    /// which resolves to the RAD·kit mark, so it stays tracked and switches theme like any icon (TASK-345).
     /// </summary>
     private static Dictionary<string, string> BuildProxyNameToIconMap(
         List<SDK.Config.RibbonConfig> ribbon, Guid moduleGuid)
@@ -786,15 +787,11 @@ internal static class RibbonBuilder
         // button (push without command) never reaches Assign* here — those assignments permanently
         // reserve pooled slots (TASK-064, QC-03).
         foreach (var leaf in RibbonLeafWalker.EnumerateBuildableLeaves(ribbon))
-        {
-            if (string.IsNullOrWhiteSpace(leaf.Icon)) continue;
-            map[ResolveLeafProxyName(leaf, moduleGuid)] = leaf.Icon!;
-        }
+            map[ResolveLeafProxyName(leaf, moduleGuid)] = leaf.Icon ?? string.Empty;
 
         // A pulldown's face has its own icon (TASK-199); its name never collides with a leaf's (ProxyNaming).
         foreach (var (panelName, name, icon) in RibbonLeafWalker.EnumeratePulldownFaces(ribbon))
-            if (!string.IsNullOrWhiteSpace(icon))
-                map[ProxyNaming.PulldownFaceName(moduleGuid, panelName, name)] = icon!;
+            map[ProxyNaming.PulldownFaceName(moduleGuid, panelName, name)] = icon ?? string.Empty;
 
         return map;
     }
@@ -819,7 +816,7 @@ internal static class RibbonBuilder
     /// (TASK-058). Shares <see cref="RibbonLeafWalker"/> with <see cref="BuildProxyNameToIconMap"/>,
     /// so the command/url presence gates are identical to the build path's (TASK-064, QC-03) —
     /// a soft-skipped button has no live Revit item to badge and must not reserve a proxy slot.
-    /// Unlike the icon map, every buildable leaf gets an entry (no icon-blank gate), because an
+    /// Like the icon map, every buildable leaf gets an entry, because an
     /// explicit <see cref="ModuleHighlightMode.None"/> override must be distinguishable downstream
     /// from "inherits the module default". Composite Pulldown/SplitButton parent faces are NOT
     /// individually addressable (their live item name uses a different naming scheme — see
@@ -1173,10 +1170,9 @@ internal static class RibbonBuilder
         {
             case ButtonType.Push:
             case ButtonType.ResourceLink:
-                if (item is PushButton pushButton && !string.IsNullOrWhiteSpace(button.Icon))
-                {
-                    ctx.RibbonState.Track(pushButton, button.Icon, ctx.ModuleIconDir);
-                }
+                // Tracked with or without an icon: no icon is the RAD·kit mark, which switches theme too (TASK-345).
+                if (item is PushButton pushButton)
+                    ctx.RibbonState.Track(pushButton, button.Icon ?? string.Empty, ctx.ModuleIconDir);
                 break;
 
             case ButtonType.Pulldown:
@@ -1185,8 +1181,8 @@ internal static class RibbonBuilder
                 if (item is PulldownButton pulldown)
                 {
                     // A pulldown's face switches theme like a button (TASK-199); a split button's face shows its current item.
-                    if (button.Type == ButtonType.Pulldown && !string.IsNullOrWhiteSpace(button.Icon))
-                        ctx.RibbonState.Track(pulldown, button.Icon, ctx.ModuleIconDir);
+                    if (button.Type == ButtonType.Pulldown)
+                        ctx.RibbonState.Track(pulldown, button.Icon ?? string.Empty, ctx.ModuleIconDir);
 
                     foreach (var child in button.Items)
                     {
@@ -1256,10 +1252,12 @@ internal static class RibbonBuilder
         Log.Debug("Added stack {ButtonName} with {Count} children in {PanelName}", button.Name, items.Count, ctx.PanelName);
     }
 
-    /// <summary>Sets the 16px (and, unless <paramref name="small"/>, 32px) icons on a button data.</summary>
+    /// <summary>
+    /// Sets the 16px (and, unless <paramref name="small"/>, 32px) icons on a button data. With no icon, the RAD·kit mark
+    /// (TASK-345).
+    /// </summary>
     private static void ApplyIcons(ButtonData data, string? icon, bool isDark, string moduleIconDir, bool small)
     {
-        if (string.IsNullOrWhiteSpace(icon)) return;
         data.Image = IconResolver.Resolve(icon, 16, isDark, moduleIconDir);
         if (!small)
             data.LargeImage = IconResolver.Resolve(icon, 32, isDark, moduleIconDir);
@@ -1441,12 +1439,13 @@ internal static class RibbonBuilder
     /// <see cref="FinishButton"/> tracks top-level Push/ResourceLink buttons (TASK-057). Called for
     /// both the real-slot and exhausted-placeholder paths in <see cref="BuildPulldownItem"/> so a
     /// dropdown item's icon behaves identically to a top-level button's regardless of slot-pool
-    /// exhaustion. No-ops when the item has no icon or Revit did not return a PushButton.
+    /// exhaustion. An item with no icon is tracked too: it shows the RAD·kit mark (TASK-345). No-ops when Revit did not
+    /// return a PushButton.
     /// </summary>
     private static void TrackPulldownItem(RibbonItem? item, string? icon, string moduleIconDir, ModuleRibbonState ribbonState)
     {
-        if (item is not PushButton button || string.IsNullOrWhiteSpace(icon)) return;
-        ribbonState.Track(button, icon, moduleIconDir);
+        if (item is not PushButton button) return;
+        ribbonState.Track(button, icon ?? string.Empty, moduleIconDir);
     }
 
     /// <summary>
