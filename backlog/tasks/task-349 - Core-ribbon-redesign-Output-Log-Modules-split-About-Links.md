@@ -1,10 +1,11 @@
 ---
 id: TASK-349
 title: 'Core ribbon redesign: Output Log, Modules split, About, Links'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15T12:07:16Z'
-updated_date: '2026-12-16T01:23:29Z'
+updated_date: '2026-12-16T02:12:04Z'
 labels:
   - ribbon
   - icons
@@ -59,6 +60,97 @@ It replaces today's Reload Modules, Update Modules and Open Folders buttons, and
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+# TASK-349 plan: Core ribbon redesign (self-approved, owner's standing delegation)
+
+> **Execution:** via `Radberi-PlanExecute`. Worktree `RadKit-s349`, branch `feat/task-349-core-ribbon`.
+
+**Task 1:** The icons
+**Complexity:** Standard
+**Skills:** Radberi-TDD
+**Description:**
+- Generate the Material glyphs into `src/RadKit.Revit.Core/Resources`, each at 16 and 32 px, light and dark:
+  - Puzzle, Refresh, TrayArrowDown, Link, CubeOutline, FileDocumentOutline, Bug, FolderOpen.
+  - Run `dotnet run --project tools/RadKit.Revit.IconHelper -- generate … --output src/RadKit.Revit.Core/Resources`.
+- The About tile:
+  - Extend `MarkRenderer` to draw `rect` (`x`, `y`, `width`, `height`, `rx`).
+  - `mark` also writes `about_{16|32}_{D|L}.png` from `radkit-icon-16.svg` (16 px) and `radkit-icon.svg` (32 px). The tile is the same in both themes.
+- Embed the new PNGs in Core's csproj, and drop `reload_32`, `about_32` (both 1×1), `modules_16` and `folder_16`.
+- Tests first: `MarkRendererTests` asserts rect support and that Core's committed `about_*` match a fresh render, as the placeholder test does.
+- Amend `docs/assets/README.md`: the About tile is the second exception to "ribbon icons are not logos".
+**Acceptance Criteria:**
+- Every icon the layout names exists as an embedded resource at both sizes and in both themes (Task 2's test).
+- A stale about icon fails a test that names the command which regenerates it.
+
+**Task 2:** The Core panel as a Revit-free layout, and the ribbon built from it
+**Complexity:** Complex
+**Skills:** Radberi-TDD
+**Description:**
+- New `Ribbon/CorePanelLayout.cs`, with no Revit types. Its items, in order:
+  1. Output Log: push, `console`.
+  2. Modules: split, `puzzle`. Items: Modules (face), Reload all (`refresh`), Update all… (`trayarrowdown`).
+  3. About: push, `about`.
+  4. Links: pulldown, `link`. Items:
+     - RAD·kit Repo (`cubeoutline`);
+     - RAD·kit Help Documentation (`filedocumentoutline`);
+     - RAD·kit Developer Documentation (`filedocumentoutline`);
+     - Report Bugs (`bug`);
+     - Open Modules Folder (`folderopen`);
+     - Open Logs Folder (`folderopen`);
+     - About HUML (`link`).
+- Each item carries its name, text, tooltip, icon and command class name. Write the class name as `"RadKit.Revit.Core.Commands." + nameof(X)`, never `typeof`, which would load RevitAPIUI headless.
+- New `CoreLinks` (Revit-free) holds the URLs:
+  - the repo;
+  - `{site}/help/` and `{site}/developer/`;
+  - the repo's `/issues`;
+  - https://huml.io/.
+- New `Commands/CoreLinkCommands.cs`: an abstract `CoreLinkCommand : IExternalCommand` with `protected abstract string Url`, opening it with `UseShellExecute`. One sealed subclass per link.
+- `App.CreateCoreRibbonPanel` builds from the layout:
+  - large buttons only;
+  - the split's `IsSynchronizedWithCurrentItem = false`;
+  - every face and item tracked for theme switches (`ThemeManager.TrackCore` widened from `PushButton` to `RibbonButton`).
+  - The Add-Ins fallback panel uses the same path.
+- Remove the Reload Modules, Update Modules and Open Folders buttons and `LoadEmbeddedIcon`.
+- Headless tests:
+  - the order and kinds;
+  - every icon embedded, 4 variants each;
+  - every link https, with the docs URLs under `mkdocs.yml`'s `site_url` and their pages present in `docs/`;
+  - names unique.
+- Rules: `ribbon.md`, `icons.md`, `commands.md`, `testing.md`.
+**Acceptance Criteria:**
+- TASK-349 AC#1–4, AC#2 judged in Revit: after Reload all is run from the dropdown, the face still opens Modules. If Revit follows the last item even when not synchronised, reset `CurrentButton` after each item runs.
+
+**Task 3:** User-facing text and docs that name the old buttons
+**Complexity:** Standard
+**Skills:** Radberi-TDD
+**Description:**
+- Strings that tell the user to press a button that no longer exists now say **Modules › Reload all** or **Modules › Update all**, tests first:
+  - `ErrorRecovery` (82–83);
+  - `ModuleLoadMarkers` (217, 224);
+  - `UpdatePolicyText` (20);
+  - `UpdateResults` ("use Reload Modules or restart Revit");
+  - any other user string the grep finds.
+- The Updates window keeps its title "Update Modules", and the reload confirmation keeps "Reload Modules": they are windows, not buttons, and leg 346-1 finds them by those titles. Code comments are updated where they name the ribbon button.
+- Docs: `installation.md`, `distribution.md`, `module-publishing.md`, `core-config.md`, the templates' README and AGENTS, `rc-checklist.md` (RC-03, the TASK-216 fallback step and the update steps), the `revit-manual-test-checklist` skill, `ribbon.md`, and `CorePanelPlacement`'s comment.
+**Acceptance Criteria:**
+- No user-facing string or user doc tells the user to press Reload Modules, Update Modules or Open Folders.
+
+**Task 4:** Validation
+- Standard verification on R25, R26 and R27, the format check, and the strict docs build.
+- Smoke on 2025, 2026 and 2027:
+  - legs 039-1, 312-1 and 346-1, which click About and Modules; fix the legs if the split face's UI Automation name differs;
+  - a new leg 349-1: the panel's four buttons in order; Modules opens the window; Reload all and Update all from the dropdown; afterwards the face still opens Modules; each Links item is listed;
+  - captures of the panel in both themes.
+- A Links item that opens a browser is checked by its command's log line, not by opening a browser.
+- Commit.
+
+**Task 5:** End-of-plan review. It has a Complex task, so Pass 1 is the `Radberi-ProductionReadiness` agent.
+
+**Task 6:** Learning capture (may be empty). Close TASK-115 as covered by this task (AC#6).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

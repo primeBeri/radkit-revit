@@ -53,7 +53,8 @@ var markOutputOption = new Option<DirectoryInfo>("--output")
 };
 
 var markCommand = new Command("mark",
-    "Render the RAD·kit mark as Core's fallback icon (placeholder_{16|32}_{D|L}.png), for a button with no icon or a missing icon file. Run from the repository root.")
+    "Render the RAD·kit mark as Core's fallback icon (placeholder_{16|32}_{D|L}.png), for a button with no icon or a missing icon file, " +
+    "and the Signal Yellow tile as the About button's icon (about_{16|32}_{D|L}.png). Run from the repository root.")
 {
     assetsOption,
     markOutputOption,

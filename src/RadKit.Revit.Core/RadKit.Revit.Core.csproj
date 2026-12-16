@@ -22,8 +22,42 @@
     </AssemblyAttribute>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Resources\reload_32.png" />
-    <EmbeddedResource Include="Resources\about_32.png" />
+    <EmbeddedResource Include="Resources\about_16_D.png" />
+    <EmbeddedResource Include="Resources\about_16_L.png" />
+    <EmbeddedResource Include="Resources\about_32_D.png" />
+    <EmbeddedResource Include="Resources\about_32_L.png" />
+    <EmbeddedResource Include="Resources\puzzle_16_D.png" />
+    <EmbeddedResource Include="Resources\puzzle_16_L.png" />
+    <EmbeddedResource Include="Resources\puzzle_32_D.png" />
+    <EmbeddedResource Include="Resources\puzzle_32_L.png" />
+    <EmbeddedResource Include="Resources\refresh_16_D.png" />
+    <EmbeddedResource Include="Resources\refresh_16_L.png" />
+    <EmbeddedResource Include="Resources\refresh_32_D.png" />
+    <EmbeddedResource Include="Resources\refresh_32_L.png" />
+    <EmbeddedResource Include="Resources\trayarrowdown_16_D.png" />
+    <EmbeddedResource Include="Resources\trayarrowdown_16_L.png" />
+    <EmbeddedResource Include="Resources\trayarrowdown_32_D.png" />
+    <EmbeddedResource Include="Resources\trayarrowdown_32_L.png" />
+    <EmbeddedResource Include="Resources\link_16_D.png" />
+    <EmbeddedResource Include="Resources\link_16_L.png" />
+    <EmbeddedResource Include="Resources\link_32_D.png" />
+    <EmbeddedResource Include="Resources\link_32_L.png" />
+    <EmbeddedResource Include="Resources\cubeoutline_16_D.png" />
+    <EmbeddedResource Include="Resources\cubeoutline_16_L.png" />
+    <EmbeddedResource Include="Resources\cubeoutline_32_D.png" />
+    <EmbeddedResource Include="Resources\cubeoutline_32_L.png" />
+    <EmbeddedResource Include="Resources\filedocumentoutline_16_D.png" />
+    <EmbeddedResource Include="Resources\filedocumentoutline_16_L.png" />
+    <EmbeddedResource Include="Resources\filedocumentoutline_32_D.png" />
+    <EmbeddedResource Include="Resources\filedocumentoutline_32_L.png" />
+    <EmbeddedResource Include="Resources\bug_16_D.png" />
+    <EmbeddedResource Include="Resources\bug_16_L.png" />
+    <EmbeddedResource Include="Resources\bug_32_D.png" />
+    <EmbeddedResource Include="Resources\bug_32_L.png" />
+    <EmbeddedResource Include="Resources\folderopen_16_D.png" />
+    <EmbeddedResource Include="Resources\folderopen_16_L.png" />
+    <EmbeddedResource Include="Resources\folderopen_32_D.png" />
+    <EmbeddedResource Include="Resources\folderopen_32_L.png" />
     <EmbeddedResource Include="Resources\console_16_D.png" />
     <EmbeddedResource Include="Resources\console_16_L.png" />
     <EmbeddedResource Include="Resources\console_32_D.png" />
@@ -32,8 +66,6 @@
     <EmbeddedResource Include="Resources\placeholder_16_L.png" />
     <EmbeddedResource Include="Resources\placeholder_32_D.png" />
     <EmbeddedResource Include="Resources\placeholder_32_L.png" />
-    <EmbeddedResource Include="Resources\modules_16.png" />
-    <EmbeddedResource Include="Resources\folder_16.png" />
     <EmbeddedResource Include="Themes\RadKitTheme_Dark.xaml" />
     <EmbeddedResource Include="Themes\RadKitTheme_Light.xaml" />
   </ItemGroup>

@@ -21,7 +21,7 @@ namespace RadKit.Revit.Core;
 /// RAD\u00B7kit Core \u2014 IExternalApplication entry point.
 /// Inherits Nice3point ExternalApplication to reduce boilerplate.
 /// Responsibilities: load config, clean stale shadow copies, scan and load modules,
-/// build Core ribbon panel with Reload Modules and About buttons.
+/// build Core ribbon panel (Output Log, Modules, About, Links; TASK-349).
 /// </summary>
 public class App : ExternalApplication, ICoreStartupHost
 {
@@ -753,130 +753,61 @@ public class App : ExternalApplication, ICoreStartupHost
         }
 
         var assemblyPath = Assembly.GetExecutingAssembly().Location;
-
-        // Reload Modules button
-        var reloadButton = new PushButtonData(
-            "ReloadModules",
-            "Reload\nModules",
-            assemblyPath,
-            typeof(Commands.ReloadModulesCommand).FullName!)
-        {
-            ToolTip = "Unload all modules, re-scan the modules directory, and reload. Save your model first.",
-            LargeImage = LoadEmbeddedIcon("RadKit.Revit.Core.Resources.reload_32.png")
-        };
-
-        // About button
-        var aboutButton = new PushButtonData(
-            "About",
-            "About",
-            assemblyPath,
-            typeof(Commands.AboutCommand).FullName!)
-        {
-            ToolTip = "Show the RAD\u00B7kit, Revit and .NET versions and module counts, and copy a diagnostics report for support.",
-            LargeImage = LoadEmbeddedIcon("RadKit.Revit.Core.Resources.about_32.png")
-        };
-
-        // Output & Log viewer button \u2014 theme-aware via ThemeManager.TrackCore
         var isDark = UIThemeManager.CurrentTheme == UITheme.Dark;
-        var outputButtonData = new PushButtonData(
-            "OutputLog",
-            "Output\nLog",
-            assemblyPath,
-            typeof(Commands.ShowOutputWindowCommand).FullName!)
+
+        // TASK-349: Output Log, Modules (split), About and Links (pulldown), large, from the Revit-free layout. One item that
+        // fails does not take the rest of Core's panel with it.
+        foreach (var item in Ribbon.CorePanelLayout.Items)
         {
-            ToolTip = "Open the RAD\u00B7kit output and log viewer.",
-            LargeImage = Icons.IconResolver.ResolveCore("console", 32, isDark)
-        };
-
-        panel.AddItem(reloadButton);
-        panel.AddItem(aboutButton);
-        if (panel.AddItem(outputButtonData) is PushButton outputButton)
-            Icons.ThemeManager.TrackCore(outputButton, "console");
-
-        // --- Stacked small (16px) buttons: Modules push-button + Open Folders pulldown ---
-        // Both use Image (not LargeImage) so they render at 16px height in a stacked pair (D-04).
-
-        var modulesButtonData = new PushButtonData(
-            "ModuleManagement",
-            "Modules",
-            assemblyPath,
-            typeof(Commands.ModuleManagementCommand).FullName!)
-        {
-            ToolTip = "Open the Module Management dialog.",
-            Image = LoadEmbeddedIcon("RadKit.Revit.Core.Resources.modules_16.png")
-        };
-
-        var openFoldersPulldownData = new PulldownButtonData(
-            "OpenFolders",
-            "Open\nFolders")
-        {
-            ToolTip = "Open a RAD·kit directory in Explorer.",
-            Image = LoadEmbeddedIcon("RadKit.Revit.Core.Resources.folder_16.png")
-        };
-
-        // Update Modules (UP-05, TASK-094) — checks the configured sources and updates in-session.
-        // Icon reuses modules_16 for now (cosmetic debt: dedicated icon tracked in the backlog).
-        var updateModulesData = new PushButtonData(
-            "UpdateModules",
-            "Update\nModules",
-            assemblyPath,
-            typeof(Commands.UpdateModulesCommand).FullName!)
-        {
-            ToolTip = "Check the configured update sources and install available module updates.",
-            Image = LoadEmbeddedIcon("RadKit.Revit.Core.Resources.modules_16.png")
-        };
-
-        // AddStackedItems returns IList<RibbonItem> — [0] = Modules push-button, [1] = Update
-        // Modules push-button, [2] = Open Folders pulldown.
-        // G-03: the PulldownButton reference must be obtained AFTER AddStackedItems returns; the cast
-        // on the PulldownButtonData object before this call would return null.
-        var stackedItems = panel.AddStackedItems(modulesButtonData, updateModulesData, openFoldersPulldownData);
-
-        var openFoldersPulldown = stackedItems[2] as PulldownButton;
-
-        var openModulesData = new PushButtonData(
-            "OpenModulesFolder",
-            "Open Modules Folder",
-            assemblyPath,
-            typeof(Commands.OpenModulesFolderCommand).FullName!)
-        {
-            ToolTip = "Open the Modules root directory in Explorer."
-        };
-
-        var openLogsData = new PushButtonData(
-            "OpenLogsFolder",
-            "Open Logs Folder",
-            assemblyPath,
-            typeof(Commands.OpenLogsFolderCommand).FullName!)
-        {
-            ToolTip = "Open the Logs directory in Explorer."
-        };
-
-        // Null-conditional guards against an unexpected cast failure (belt-and-suspenders — T-10-09).
-        openFoldersPulldown?.AddPushButton(openModulesData);
-        openFoldersPulldown?.AddPushButton(openLogsData);
+            try
+            {
+                AddCoreItem(panel, item, assemblyPath, isDark);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Core ribbon: the {Button} button could not be added", item.Name);
+            }
+        }
     }
 
-    private static System.Windows.Media.Imaging.BitmapImage? LoadEmbeddedIcon(string resourceName)
+    private static void AddCoreItem(RibbonPanel panel, Ribbon.CoreItem item, string assemblyPath, bool isDark)
     {
-        try
+        if (item.Kind == Ribbon.CoreItemKind.Push)
         {
-            // BitmapCacheOption.OnLoad fully decodes at EndInit, so the stream can be
-            // disposed as soon as this method returns (QC-04 sweep — TASK-066).
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
-            if (stream is null) return null;
+            if (panel.AddItem(CorePushData(item, assemblyPath, isDark)) is PushButton push)
+                Icons.ThemeManager.TrackCore(push, item.Icon);
+            return;
+        }
 
-            var image = new System.Windows.Media.Imaging.BitmapImage();
-            image.BeginInit();
-            image.StreamSource = stream;
-            image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch
+        RibbonItemData data = item.Kind == Ribbon.CoreItemKind.Split
+            ? new SplitButtonData(item.Name, item.Text)
+            : new PulldownButtonData(item.Name, item.Text);
+        var face = (ButtonData)data;
+        face.ToolTip = item.Tooltip;
+        face.Image = Icons.IconResolver.ResolveCore(item.Icon, 16, isDark);
+        face.LargeImage = Icons.IconResolver.ResolveCore(item.Icon, 32, isDark);
+
+        // A pulldown's items are added after AddItem returns: a cast of the data before it gives null (G-03).
+        if (panel.AddItem(data) is not PulldownButton menu)
+            return;
+        foreach (var child in item.Items)
         {
-            return null; // Missing icon is not fatal \u2014 button shows without icon
+            if (menu.AddPushButton(CorePushData(child, assemblyPath, isDark)) is { } button)
+                Icons.ThemeManager.TrackCore(button, child.Icon);
         }
+
+        // The Modules face always opens Module Management (its first item), never the item run last: a face that changed
+        // to Reload all after one use would reload every module on the next plain click.
+        if (menu is SplitButton split)
+            split.IsSynchronizedWithCurrentItem = false;
+        Icons.ThemeManager.TrackCore(menu, item.Icon);
     }
+
+    private static PushButtonData CorePushData(Ribbon.CoreItem item, string assemblyPath, bool isDark) =>
+        new(item.Name, item.Text, assemblyPath, item.Command!)
+        {
+            ToolTip = item.Tooltip,
+            Image = Icons.IconResolver.ResolveCore(item.Icon, 16, isDark),
+            LargeImage = Icons.IconResolver.ResolveCore(item.Icon, 32, isDark),
+        };
 }
