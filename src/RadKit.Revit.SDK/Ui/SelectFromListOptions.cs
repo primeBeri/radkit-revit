@@ -68,7 +68,7 @@ public sealed class SelectFromListOptions<T>
 
     /// <summary>
     /// Optional group selected when the dialog opens (PyRevit's <c>default_group</c>). When
-    /// <see langword="null"/> or not among the groups, the dialog starts on the "All" entry.
+    /// <see langword="null"/> or not among the groups, the dialog starts on the "(All groups)" entry.
     /// Ignored unless <see cref="GroupSelector"/> is supplied.
     /// </summary>
     public string? DefaultGroup { get; init; }

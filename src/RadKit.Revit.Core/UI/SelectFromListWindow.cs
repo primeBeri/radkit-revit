@@ -48,9 +48,10 @@ internal sealed class SelectFromListWindow : Window
     private Wpf.Ui.Controls.Button? _regexToggle;
 
     // Group drop-down state (only built when the model carries groups).
-    private const string AllGroupsLabel = "All";
+    // Not "All": a real group may be named that, and would then appear twice (TASK-048).
+    private const string AllGroupsLabel = "(All groups)";
     private IReadOnlyList<string> _groups = Array.Empty<string>();
-    private string? _selectedGroup;   // null = "All"
+    private string? _selectedGroup;   // null = every group
 
     /// <summary>The rows the user confirmed (checked rows, or the single selected row). Empty until OK.</summary>
     public IReadOnlyList<Row> SelectedRows { get; private set; } = Array.Empty<Row>();
@@ -147,7 +148,7 @@ internal sealed class SelectFromListWindow : Window
         foreach (var g in _groups)
             combo.Items.Add(g);
 
-        // Index 0 is "All" (no group filter); index i+1 is _groups[i].
+        // Index 0 is AllGroupsLabel (no group filter); index i+1 is _groups[i].
         int defaultIdx = 0;
         if (defaultGroup is not null)
         {
