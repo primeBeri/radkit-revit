@@ -353,4 +353,44 @@ public class RibbonSyncPlannerTests
         Assert.Equal([("P", ButtonSyncKind.Restore), ("Q", ButtonSyncKind.Build)],
             plan.Buttons.Select(a => (a.Panel.Panel, a.Kind)));
     }
+
+    // ---- TASK-307: a button that failed to build is left out of the panel's baseline, so the next sync tries it again ----
+
+    [Fact]
+    public void Built_LeavesOutTheButtonsThatFailed_AndKeepsTheRest()
+    {
+        var config = new PanelConfig { Name = "P", Order = 7, Buttons = [Push("A"), Push("B"), Push("C")] };
+
+        var built = RibbonSyncPlanner.Built(config, ["B"]);
+
+        Assert.Equal(("P", 7), (built.Name, built.Order));
+        Assert.Equal(["A", "C"], built.Buttons.Select(b => b.Name));
+        Assert.Equal(["A", "B", "C"], config.Buttons.Select(b => b.Name));   // the manifest's config is not changed
+    }
+
+    [Fact]
+    public void Built_WithNothingFailed_IsTheConfigItself()
+    {
+        var config = Panel("P", Push("A"));
+
+        Assert.Same(config, RibbonSyncPlanner.Built(config, []));
+    }
+
+    [Fact]
+    public void Built_CopiesEveryPropertyOfPanelConfig()
+    {
+        // Built copies a PanelConfig by hand: a new property must be copied there too, or the baseline loses it.
+        Assert.Equal(["Buttons", "Name", "Order"], typeof(PanelConfig).GetProperties().Select(p => p.Name).Order());
+    }
+
+    [Fact]
+    public void AButtonLeftOutOfTheBaseline_IsBuiltByTheNextSync()
+    {
+        // The next sync sees it as added: nothing of it is live, so it is built (appended at the panel end).
+        var plan = Plan(Built(RibbonSyncPlanner.Built(Panel("P", Push("A"), Push("B")), ["B"])),
+            Ribbon(Panel("P", Push("A"), Push("B"))), "P/A");
+
+        var build = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.Build, "B"), (build.Kind, build.Button.Name));
+    }
 }

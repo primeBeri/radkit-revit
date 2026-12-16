@@ -45,6 +45,10 @@ public class RibbonIntegrationTests
     private const string EnablePanel = "RAD·kit IntegEnable";
     private static readonly Guid FaultGuid = Guid.Parse("a0270000-0000-0000-0000-000000000100");
     private const string FaultPanel = "RAD·kit IntegFault";
+    // TASK-307: a button that fails inside a panel built after start-up.
+    private static readonly Guid RetryGuid = Guid.Parse("a0270000-0000-0000-0000-000000000130");
+    private const string RetryPanel = "RAD·kit IntegRetry";
+    private const string RetryExtra = "RAD·kit IntegRetry2";
     // TASK-228: a panel another add-in made, under the name a module declares.
     private static readonly Guid ForeignGuid = Guid.Parse("a0270000-0000-0000-0000-000000000110");
     private const string ForeignTab = "RAD·kit ForeignTab";
@@ -495,6 +499,54 @@ public class RibbonIntegrationTests
             Assert.That(panel.GetItems().Single(i => i.Name == pingSlot.FullName).Visible, Is.True,
                 "the next sync should diff from the version the failed one was applying");
             Assert.That(CommandRegistry.TryGetEntry(pingSlot.FullName!, out _), Is.True);
+        }
+        finally
+        {
+            RibbonBuilder.FaultForTest = null;
+            CleanUp(loader, dir);
+        }
+    }
+
+    [Test]
+    public void ANewPanelsButtonThatFails_IsReported_AndTheNextSyncBuildsIt()
+    {
+        // TASK-307: BuildPanel only logged a failed button, the panel was reported 'new panel built', and its baseline
+        // recorded the button as built, so no later sync tried it again.
+        AssertCoreTabPresent();
+
+        var dir = RetargetedRibbonFixture(RetryGuid, RetryPanel);
+        var huml = Path.Combine(dir, "RibbonFixtureModule", "module.huml");
+        var original = File.ReadAllText(huml);
+        var loader = new ModuleLoader();
+        try
+        {
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            RibbonBuilder.BuildModuleRibbon(loader.SnapshotModules().Single(), _uiapp);
+
+            File.WriteAllText(huml, original + ExtraPanel(RetryExtra));
+            RibbonBuilder.FaultForTest = (panel, button) =>
+            {
+                if (panel == RetryExtra && button == Button) throw new InvalidOperationException("Injected build failure.");
+            };
+            RibbonSyncReport failed;
+            try { failed = loader.ReloadModule(RetryGuid, _uiapp)!; }
+            finally { RibbonBuilder.FaultForTest = null; }
+
+            var extraSlot = ProxyTypePool.AssignCommandSlot(RetryGuid, RetryExtra, Button)!;
+            var extra = PanelOn(CoreTab, RetryExtra);
+            Assert.That(extra.GetItems().Any(i => i.Name == extraSlot.FullName), Is.False, "the failed button was not built");
+            Assert.That(failed.Items, Has.Some.Matches<RibbonSyncItem>(i =>
+                i.PanelName == RetryExtra && i.ButtonName == Button && i.Tier == RibbonSyncTier.RestartRequired),
+                "the failed button should be reported, not only the panel as built");
+
+            // The same manifest again, nothing failing: the button is built now.
+            var retried = loader.ReloadModule(RetryGuid, _uiapp)!;
+
+            Assert.That(extra.GetItems().Any(i => i.Name == extraSlot.FullName && i.Visible), Is.True,
+                "the next sync should build the button that failed");
+            Assert.That(retried.Items, Has.Some.Matches<RibbonSyncItem>(i =>
+                i.PanelName == RetryExtra && i.ButtonName == Button && i.Tier == RibbonSyncTier.ApproximatelyPlaced));
+            Assert.That(CommandRegistry.TryGetEntry(extraSlot.FullName!, out _), Is.True, "the built button should dispatch");
         }
         finally
         {

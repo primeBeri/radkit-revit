@@ -58,6 +58,22 @@ internal static class RibbonSyncPlanner
     }
 
     /// <summary>
+    /// What a panel's build made of <paramref name="config"/>: the config without the buttons that failed to build
+    /// (TASK-307). Kept as the panel's baseline, it makes the next sync see those buttons as added and build them again;
+    /// with the whole config they would count as built and never be tried again. <paramref name="config"/> itself when
+    /// nothing failed.
+    /// </summary>
+    public static PanelConfig Built(PanelConfig config, IReadOnlyCollection<string> failed) =>
+        failed.Count == 0
+            ? config
+            : new PanelConfig
+            {
+                Name = config.Name,
+                Order = config.Order,
+                Buttons = [.. config.Buttons.Where(b => !failed.Contains(b.Name))],
+            };
+
+    /// <summary>
     /// The declared panels by (tab, panel), in declaration order. A panel declared twice in a tab is legal (only its
     /// button names must be unique) and the builder builds both declarations into the one live panel, so they are
     /// merged here into one config: the first's order, every declaration's buttons in turn.

@@ -63,7 +63,8 @@ each action (one that throws is `RestartRequired`, the rest go on) and baselines
 
 - Diff against `ModuleRibbonState.Materialised` (what was built, per `(tab, panel)`), never against a manifest:
   record a panel only where it is built (`ModuleRibbonState.Own`) or synced; a panel Revit refused is
-  absent, so the next sync retries it. A panel declared twice in a tab is one, merged config.
+  absent, and a button that failed is left out of its panel's baseline (`RibbonSyncPlanner.Built`), so the next
+  sync retries either. A panel declared twice in a tab is one, merged config.
 - A panel no longer declared is hidden whole, its items untouched; declared again, it is shown and diffed
   against the config it was hidden with. Build only new panels (`BuildModuleRibbon(…, only)`): re-entering a
   built panel collides in the name registry. A new panel Revit refuses is `RestartRequired`.
