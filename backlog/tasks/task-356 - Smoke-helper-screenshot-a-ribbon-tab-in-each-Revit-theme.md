@@ -1,10 +1,11 @@
 ---
 id: TASK-356
 title: 'Smoke helper: screenshot a ribbon tab in each Revit theme'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15T20:15:11Z'
-updated_date: '2026-12-15T20:15:18Z'
+updated_date: '2026-12-16T00:12:33Z'
 labels:
   - should-v1
   - smoke
@@ -34,3 +35,9 @@ Found while: TASK-344. AC#4 needed a look at the RAD·kit Test tab in both theme
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. RadKitSmoke.psm1: Get-SmokeRevitIni, Set-SmokeRevitTheme (held via Save-SmokeHeld, written in the file's own encoding, [AppFrame] only, FollowSystemColorTheme=0 where present), Get-SmokeImageTheme (mean brightness), Save-SmokeRibbonImage (UIA tab select, PrintWindow, crop, restore after exit). Self-tests in tools/ci/Test-CiGuards.ps1 (red first). 2. tools/smoke/Save-RibbonImage.ps1 and README section. 3. Live: 2025, 2026, 2027 in both themes on the RAD·kit Test tab; Revit.ini byte-identical afterwards. Minor call: restore the whole ini byte for byte (held copy) rather than re-editing the Theme line, so Revit's own exit rewrite is discarded too.
+<!-- SECTION:PLAN:END -->

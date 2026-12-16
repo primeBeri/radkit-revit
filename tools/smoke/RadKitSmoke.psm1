@@ -533,6 +533,126 @@ function Get-SmokeRibbonPanel {
     @($names | Select-Object -Unique)
 }
 
+# ------------------------------------------------------------------------------------------- theme and ribbon image
+
+function Get-SmokeRevitIni {
+    <# Revit's own settings file for a year, which holds the UI theme ([AppFrame] Theme=). #>
+    param([Parameter(Mandatory)][int]$Year)
+    Join-Path $env:APPDATA "Autodesk\Revit\Autodesk Revit $Year\Revit.ini"
+}
+
+function Set-SmokeRevitTheme {
+    <#
+    Sets Revit's UI theme for its next start (TASK-356): [AppFrame] Theme=1 is light, 0 dark, and
+    FollowSystemColorTheme=0 where the year has it (2026 on), or Windows' theme would win. The user's Revit.ini is held
+    aside (Save-SmokeHeld) and a changed copy written in the file's own encoding: it is UTF-16 LE with a BOM, which
+    Set-Content would change. Restore-SmokeHeld puts the user's file back byte for byte; call it once Revit has exited,
+    because Revit rewrites the file on exit. An ini without an [AppFrame] Theme line is refused and left alone.
+    #>
+    param([Parameter(Mandatory)][string]$IniPath, [Parameter(Mandatory)][ValidateSet('Light', 'Dark')][string]$Theme)
+    if (-not (Test-Path -LiteralPath $IniPath)) { throw "No Revit.ini at '$IniPath': start this Revit once by hand first." }
+    $reader = [IO.StreamReader]::new($IniPath, $true)
+    try { $text = $reader.ReadToEnd(); $encoding = $reader.CurrentEncoding } finally { $reader.Dispose() }
+
+    $frame = [regex]::Match($text, '(?ms)^\[AppFrame\][^\[]*')
+    if (-not ($frame.Success -and $frame.Value -match '(?m)^Theme=\d+')) {
+        throw "Revit.ini at '$IniPath' has no [AppFrame] Theme line: choose a theme in this Revit once by hand first."
+    }
+    $value = if ($Theme -eq 'Light') { 1 } else { 0 }
+    $section = $frame.Value -replace '(?m)^Theme=\d+', "Theme=$value" -replace '(?m)^FollowSystemColorTheme=\d+', 'FollowSystemColorTheme=0'
+    $changed = $text.Substring(0, $frame.Index) + $section + $text.Substring($frame.Index + $frame.Length)
+
+    [void](Save-SmokeHeld -Path $IniPath)
+    [IO.File]::WriteAllText($IniPath, $changed, $encoding)
+}
+
+function Get-SmokeImageTheme {
+    <# 'Dark' or 'Light' by an image's mean brightness (sampled on an 8 px grid): what a ribbon capture shows. #>
+    param([Parameter(Mandatory)][System.Drawing.Bitmap]$Image)
+    $sum = 0.0; $n = 0
+    for ($y = 0; $y -lt $Image.Height; $y += 8) {
+        for ($x = 0; $x -lt $Image.Width; $x += 8) { $sum += $Image.GetPixel($x, $y).GetBrightness(); $n++ }
+    }
+    if ($sum / [Math]::Max(1, $n) -lt 0.5) { 'Dark' } else { 'Light' }
+}
+
+if (-not ('RadKitSmokeShot' -as [type])) {
+    # Only the user32 calls are compiled: in PowerShell 7 a C# Graphics.GetHdc needs System.Private.Windows.*
+    # references, so the bitmap work stays in PowerShell.
+    Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class RadKitSmokeShot {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+}
+'@
+}
+
+function Save-SmokeRibbonImage {
+    <#
+    Saves a ribbon tab as a PNG, on one year in one theme (TASK-356), for a visual check of icons. Sets the theme,
+    starts Revit on a scratch model, selects the tab through UI Automation, captures the main window with PrintWindow
+    (PW_RENDERFULLCONTENT; no real input, so it can run unattended) and keeps the top Height pixels, the ribbon. Closes
+    Revit, then restores the user's Revit.ini, pass or fail. Returns the session state, the tab's panels (none: the tab
+    is missing), the theme the image shows, and the session's RAD·kit warnings and errors.
+    #>
+    param(
+        [Parameter(Mandatory)]$Paths,
+        [Parameter(Mandatory)][string]$Tab,
+        [Parameter(Mandatory)][ValidateSet('Light', 'Dark')][string]$Theme,
+        [Parameter(Mandatory)][string]$Path,
+        [int]$Height = 230)
+    Add-Type -AssemblyName System.Drawing
+    Assert-NoRevitRunning
+    $restored = @(Restore-SmokeHeld)
+    if ($restored) { Write-Warning "Restored what an earlier run left held: $($restored -join ', ')" }
+    $session = $null
+    $result = [pscustomobject]@{ State = 'NotStarted'; Panels = @(); Shown = $null; Issues = @(); Path = $null }
+    try {
+        Set-SmokeRevitTheme -IniPath (Get-SmokeRevitIni -Year $Paths.Year) -Theme $Theme
+        $session = Start-SmokeRevit -Paths $Paths
+        $result.State = $session.State
+        if ($session.State -ne 'Ready') { return $result }
+        $result.Panels = @(Get-SmokeRibbonPanel -Session $session -Tab $Tab)
+        Start-Sleep -Seconds 2 # let the selected tab's icons paint
+        # Revit's frame by its title: Process.MainWindowHandle is at times a short-lived untitled window on 2027 (TASK-250).
+        $ae = [System.Windows.Automation.AutomationElement]
+        $frame = $ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
+            [System.Windows.Automation.PropertyCondition]::new($ae::ProcessIdProperty, $session.Process.Id)) |
+            Where-Object { $_.Current.Name -like 'Autodesk Revit*' } | Select-Object -First 1
+        if (-not $frame) { $result.State = 'NoWindow'; return $result }
+        $hwnd = [IntPtr]$frame.Current.NativeWindowHandle
+        $rect = [RadKitSmokeShot+RECT]::new()
+        [void][RadKitSmokeShot]::GetWindowRect($hwnd, [ref]$rect)
+        $full = [System.Drawing.Bitmap]::new($rect.Right - $rect.Left, $rect.Bottom - $rect.Top)
+        try {
+            $graphics = [System.Drawing.Graphics]::FromImage($full)
+            $dc = $graphics.GetHdc()
+            try { [void][RadKitSmokeShot]::PrintWindow($hwnd, $dc, 2) }
+            finally { $graphics.ReleaseHdc($dc); $graphics.Dispose() }
+            $ribbon = $full.Clone([System.Drawing.Rectangle]::new(0, 0, $full.Width, [Math]::Min($full.Height, $Height)), $full.PixelFormat)
+            try {
+                $result.Shown = Get-SmokeImageTheme -Image $ribbon
+                $ribbon.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+                $result.Path = $Path
+            }
+            finally { $ribbon.Dispose() }
+        }
+        finally { $full.Dispose() }
+    }
+    finally {
+        if ($session) {
+            Stop-SmokeRevit -Session $session
+            $result.Issues = @(Get-SmokeSessionLog $session | Where-Object { $_ -match '\[(WRN|ERR)\]' })
+            Remove-Item -LiteralPath $session.Model -Force -ErrorAction SilentlyContinue
+        }
+        # After Revit has gone: it rewrites Revit.ini on exit.
+        [void](Restore-SmokeHeld)
+    }
+    $result
+}
+
 # ------------------------------------------------------------------------------------------- assert
 
 function New-SmokeResult {
