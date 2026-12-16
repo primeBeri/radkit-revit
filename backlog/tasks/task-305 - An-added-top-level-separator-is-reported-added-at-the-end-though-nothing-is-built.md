@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T05:13:00Z'
-updated_date: '2026-12-11T05:56:35Z'
+updated_date: '2026-12-16T00:08:23Z'
 labels:
   - bug
   - ribbon
@@ -14,6 +14,7 @@ labels:
 milestone: m-19
 dependencies: []
 priority: low
+type: bug
 ordinal: 90210
 ---
 

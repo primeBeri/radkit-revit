@@ -20,7 +20,9 @@ mode is two cooperating knobs — neither alone is enough".
   ricaun-io/ricaun.RevitTest#90), so the TRX held no result and vstest could still exit 0. The check then called a
   report without results OK when it had no expected list; it now fails it and quotes the TRX's warning.
   1.12.1-alpha.1 (InvariantCulture) passed 6 of 6 runs, including four on 2025, so 1.12.1 fixes both. A prerelease is
-  not pinned on master: TASK-355 moves to the stable 1.12.1.
+  not pinned on master, so TASK-355 waited for the stable 1.12.1 (2026-12-16): 6 of 6 runs reported every test once
+  (2026, 2027, then four on 2025 in a row). 1.12.1 also reports a failing placeholder test when its console dies,
+  which the check fails as missing expected tests.
 - **Rejected:** counting `[Test]` attributes in the source (one sits in a doc comment, giving 66). The expected list is
   read from the built assembly's metadata, without loading it.
 
