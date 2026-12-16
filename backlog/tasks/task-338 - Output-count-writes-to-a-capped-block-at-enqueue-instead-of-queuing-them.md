@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-13T02:13:01Z'
-updated_date: '2026-12-16T09:26:51Z'
+updated_date: '2026-12-16T09:27:11Z'
 labels:
   - post-v1
 milestone: m-20
@@ -22,8 +22,8 @@ Found while: TASK-213 (Pass 1 review), split from TASK-294 item 2. Queued Output
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 A worker's Output write to a command block already past its cap is counted at enqueue, not queued: a burst queues at most one closure (headless test, red first)
-- [x] #2 The count is exact: the closed block's TruncatedCount includes the counted writes; a write queued after a BeginCommand, EndCommand or Clear is never counted against the full block (theory over the four); a 4-worker real-dispatcher stress loses no count
+- [x] #1 The count is exact: the closed block's TruncatedCount includes the counted writes; a write queued after a BeginCommand, EndCommand or Clear is never counted against the full block (theory over the four); a 4-worker real-dispatcher stress loses no count
+- [x] #2 Once the UI thread has seen a command's block drop an entry, and while no change of where the next write lands is queued, a worker's Output write to it is counted at enqueue: a burst queues exactly one fold (headless test, red first). The blocked-UI-thread case is TASK-364
 <!-- AC:END -->
 
 ## Definition of Done
