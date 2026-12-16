@@ -44,9 +44,10 @@ internal sealed class ModuleManagementDialog : Window
 
     /// <summary>
     /// Per-row UI handles for in-place refresh (D-07).
-    /// Stored so RefreshRow can update only the affected row without a full rebuild.
+    /// Stored so RefreshRow can update only the affected row without a full rebuild. Each row keeps its own record, so
+    /// a duplicate folder's row (same GUID) is never redrawn from the other's (TASK-300).
     /// </summary>
-    private readonly List<(Guid Guid, TextBlock Badge, StackPanel ActionPanel, FrameworkElement Row, TextBlock NameVersion)> _rowControls = new();
+    private readonly List<(ModuleRecordState Record, TextBlock Badge, StackPanel ActionPanel, FrameworkElement Row, TextBlock NameVersion)> _rowControls = new();
 
     /// <summary>Re-entrance guard — prevents double-click and overlapping operations (D-06).</summary>
     private bool _operationInProgress;
@@ -180,11 +181,7 @@ internal sealed class ModuleManagementDialog : Window
         foreach (var record in sorted)
         {
             var (row, badge, actionPanel, nameVersion) = BuildModuleRow(record);
-
-            // Guid may be default(Guid) for Error-state modules with null Manifest —
-            // that is acceptable because their action buttons are all disabled and
-            // RunOperation is never invoked for them (G-07).
-            _rowControls.Add((record.Manifest?.Guid ?? Guid.Empty, badge, actionPanel, row, nameVersion));
+            _rowControls.Add((record, badge, actionPanel, row, nameVersion));
             _rowsPanel.Children.Add(row);
         }
     }
@@ -620,20 +617,18 @@ internal sealed class ModuleManagementDialog : Window
     // RefreshRow — in-place update of a single row after an operation (D-07)
     // -----------------------------------------------------------------------
 
+    /// <summary>Redraws every row that shows <paramref name="moduleGuid"/>, each from its own record (TASK-300): a
+    /// duplicate folder shows the GUID twice. ModuleLoader mutates the records in place, so each is current.</summary>
     private void RefreshRow(Guid moduleGuid)
     {
-        // Find the row control entry for this module
-        var entryIndex = _rowControls.FindIndex(e => e.Guid == moduleGuid);
-        if (entryIndex < 0)
-            return;
+        foreach (var index in ModuleRowModel.RowsShowing([.. _rowControls.Select(e => e.Record)], moduleGuid))
+            RefreshRow(_rowControls[index]);
+    }
 
-        var entry = _rowControls[entryIndex];
-
-        // Find the corresponding ModuleRecordState in the snapshot list.
-        // ModuleLoader mutates the record in-place — same object reference.
-        var record = _modules.FirstOrDefault(r => r.Manifest?.Guid == moduleGuid);
-        if (record is null)
-            return;
+    private void RefreshRow(
+        (ModuleRecordState Record, TextBlock Badge, StackPanel ActionPanel, FrameworkElement Row, TextBlock NameVersion) entry)
+    {
+        var record = entry.Record;
 
         // Update name/version text, badge text and colour
         var model = ModelFor(record);
