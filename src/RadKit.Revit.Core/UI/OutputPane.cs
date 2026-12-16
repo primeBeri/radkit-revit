@@ -237,7 +237,7 @@ internal sealed class OutputPane : DockPanel
         {
             // A themed rule (with breathing space either side) between consecutive command blocks,
             // so the boundary between one command's output and the next reads clearly. Only in the
-            // multi-block "All commands" view; single-block views render no inter-block rule.
+            // multi-block "Last N commands" view; single-block views render no inter-block rule.
             if (i < blocks.Count - 1)
                 _outputRtb.Document.Blocks.Add(MakeBlockSeparator());
 
@@ -472,7 +472,7 @@ internal sealed class OutputPane : DockPanel
 
     /// <summary>
     /// A full-width 1px <c>RadBorderBrush</c> rule with generous vertical margin, used between
-    /// consecutive command blocks in the "All commands" view (TASK-31) to strengthen the boundary.
+    /// consecutive command blocks in the "Last N commands" view (TASK-31) to strengthen the boundary.
     /// </summary>
     private static BlockUIContainer MakeBlockSeparator()
     {

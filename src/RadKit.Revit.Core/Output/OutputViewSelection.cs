@@ -13,7 +13,7 @@ internal enum OutputViewAction
     /// <summary>Re-render: the newest block (Last command) is now a different/updated block.</summary>
     AdvanceToNewest,
 
-    /// <summary>Re-render: every block (All commands), e.g. a new block at top or an evicted block.</summary>
+    /// <summary>Re-render: every block (the "Last N commands" view), e.g. a new block at top or an evicted block.</summary>
     RerenderAll,
 
     /// <summary>Re-render: the pinned block changed state (e.g. closed).</summary>
@@ -43,7 +43,7 @@ internal sealed class OutputViewSelection
 
     /// <summary>
     /// True only when "Last command" is selected — the one mode a newly started command follows into
-    /// view (AC #3). A pinned individual command or "All commands" is never hijacked.
+    /// view (AC #3). A pinned individual command or the "Last N commands" view is never hijacked.
     /// </summary>
     public bool ShouldAutoAdvanceOnNewBlock() => Mode.Kind == OutputViewKind.LastCommand;
 

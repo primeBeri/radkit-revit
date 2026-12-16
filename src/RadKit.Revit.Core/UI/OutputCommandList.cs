@@ -9,8 +9,8 @@ using RadKit.Revit.Core.Output;
 namespace RadKit.Revit.Core.UI;
 
 /// <summary>
-/// The Output tab's master list (TASK-31): two pinned view-mode rows ("Last command", "All commands")
-/// separated by a rule, above the individual recent command rows newest-first. A row click raises
+/// The Output tab's master list (TASK-31): two pinned view-mode rows ("Last command", and "Last N commands", the
+/// retained ring, TASK-055) separated by a rule, above the individual recent command rows newest-first. A row click raises
 /// <see cref="SelectionChanged"/> with the chosen <see cref="OutputViewMode"/>; the host
 /// (<see cref="OutputTabView"/>) drives the row set from <see cref="OutputHistory"/> events via
 /// <see cref="AddBlockRow"/>/<see cref="UpdateBlockRow"/>/<see cref="RemoveBlockRow"/>/
@@ -34,12 +34,15 @@ internal sealed class OutputCommandList : Border
 
     private OutputViewMode _selected = OutputViewMode.LastCommand;
 
-    public OutputCommandList()
+    /// <param name="capacity">The history's effective ring size (<see cref="OutputHistory.Capacity"/>, clamped), which the
+    /// ring row names: older commands roll off, so "All commands" would promise more than the list keeps (TASK-055).</param>
+    public OutputCommandList(int capacity)
     {
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
 
         _lastCommandRow = MakeViewModeRow("Last command", OutputViewMode.LastCommand);
-        _allCommandsRow = MakeViewModeRow("All commands", OutputViewMode.AllCommands);
+        _allCommandsRow = MakeViewModeRow(RingLabel(capacity), OutputViewMode.AllCommands);
+        _allCommandsRow.ToolTip = RingToolTip;
         _blocksHost = new StackPanel();
 
         var rule = new Border { Height = 1, Margin = new Thickness(8, 4, 8, 4) };
@@ -133,6 +136,13 @@ internal sealed class OutputCommandList : Border
     // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
+
+    /// <summary>The ring row's label: how many commands the list keeps, newest first (TASK-055).</summary>
+    internal static string RingLabel(int capacity) =>
+        capacity == 1 ? "Last 1 command" : $"Last {capacity.ToString(CultureInfo.InvariantCulture)} commands";
+
+    private const string RingToolTip =
+        "Every command the window still keeps. Older ones roll off; output-history-size in config.huml sets how many.";
 
     private Border MakeViewModeRow(string label, OutputViewMode mode)
     {
