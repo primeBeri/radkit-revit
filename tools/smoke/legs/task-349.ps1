@@ -5,7 +5,8 @@
 # The user's config.huml is held (Save-SmokeHeld) and replaced by one whose only source is an empty folder, with no
 # start-up check, so Update all checks nothing outside the machine and says everything is up to date.
 # Ribbon items are found by automation id, which Revit builds from the tab, panel and item names
-# (CustomCtrl_%CustomCtrl_%RAD·kit%Core%Modules…); a menu's items are in a top-level Popup window of Revit's.
+# (CustomCtrl_%CustomCtrl_%RAD·kit%Core%Modules…); a menu's items are in a Popup window of Revit's, under its main window
+# in the UIA tree on Revit 2026.5 (TASK-373), at the top level before.
 # Reload all's confirmation and Update all's answer are closed with WM_CLOSE, which cancels; nothing is reloaded or installed.
 
 $null = . (Join-Path $PSScriptRoot 'task-346.ps1') # Wait-Smoke346Window, Invoke-Smoke346Button, RadKitSmoke346
@@ -31,8 +32,10 @@ function Open-Smoke349Menu($Main, [int]$ProcessId, [string]$Toggle) {
     $menu = $Toggle -replace '_FlyoutButtonShowFlyout$', ''
     $items = @()
     for ($try = 1; $try -le 5 -and $items.Count -eq 0; $try++) {
-        $popups = $ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
-            [System.Windows.Automation.PropertyCondition]::new($ae::ProcessIdProperty, $ProcessId)) | Where-Object { $_.Current.ClassName -eq 'Popup' }
+        $popups = @($ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
+                [System.Windows.Automation.PropertyCondition]::new($ae::ProcessIdProperty, $ProcessId))) + @($Main.FindAll(
+                [System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) |
+            Where-Object { $_.Current.ClassName -eq 'Popup' }
         $items = @($popups | ForEach-Object { Find-Smoke349ById $_ ('%Core%' + $menu + '%[A-Za-z]+$') } |
                 Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and -not $_.Current.IsOffscreen })
         if ($items.Count -eq 0) { Start-Sleep -Seconds 1 }
