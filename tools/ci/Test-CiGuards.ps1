@@ -193,8 +193,8 @@ try {
         $dir = Join-Path $work "smoke-$([guid]::NewGuid().ToString('N'))"
         New-Item -ItemType Directory $dir | Out-Null
         $output = pwsh -NoProfile -Command $Body -args (@($smokeModule, $dir) + $Data) 2>&1 | Out-String
-        if ($output -match $Pattern) { Write-Host "PASS  Smoke theme: $Case" }
-        else { $script:failures++; Write-Host "::error::CI guard self-test 'Smoke theme: $Case' printed no match for '$Pattern'. Output: $output" }
+        if ($output -match $Pattern) { Write-Host "PASS  Smoke helper: $Case" }
+        else { $script:failures++; Write-Host "::error::CI guard self-test 'Smoke helper: $Case' printed no match for '$Pattern'. Output: $output" }
     }
     $iniCase = {
         param($module, $dir, $original, $theme)
@@ -230,6 +230,23 @@ try {
             "$($shade.Name)=$(Get-SmokeImageTheme -Image $bmp)"
             $bmp.Dispose()
         }
+    }
+    # TASK-358: a log entry is a header line with its message on the next line (and any exception after it), so a
+    # warning is reported with its message, not as a bare header.
+    Assert-Smoke 'a session log''s warnings and errors are reported with their messages' `
+        '(?s)<09:00:01\.000 \[WRN\] Icon file x\.png is missing>\r?\n<09:00:02\.000 \[ERR\] Failed to build button Ping>\r?\n<09:00:04\.000 \[FTL\] Start-up failed>\r?\n<09:00:05\.000 \[WRN\]>\r?\ncount=4' {
+        param($module, $dir)
+        Import-Module $module
+        $lines = @(
+            '09:00:00.000 [INF] [] [] [user:] [doc:]', '  Loading modules',
+            '09:00:01.000 [WRN] [rad.alpha] [] [user:] [doc:]', '  Icon file x.png is missing',
+            '09:00:02.000 [ERR] [] [] [user:] [doc:]', '  Failed to build button Ping', 'System.InvalidOperationException: Injected.', '   at X.Y()',
+            '09:00:03.000 [DBG] [] [] [user:] [doc:]', '  [WRN] in a message is not a header',
+            '09:00:04.000 [FTL] [] [] [user:] [doc:]', '  Start-up failed',
+            '09:00:05.000 [WRN] [] [] [user:] [doc:]')
+        $issues = @(Select-SmokeLogIssue -Line $lines)
+        $issues | ForEach-Object { "<$_>" }
+        "count=$($issues.Count)"
     }
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

@@ -417,6 +417,22 @@ function Get-SmokeSessionLog {
     }
 }
 
+function Select-SmokeLogIssue {
+    <#
+    The warnings, errors and fatal entries among log lines, one string each: time, level and message. RAD·kit writes an
+    entry as a header line ('09:03:00.950 [ERR] [module] [command] [user:] [doc:]') with the message on the next line and
+    any exception after it, so a header alone says nothing (TASK-358).
+    #>
+    param([AllowEmptyCollection()][string[]]$Line = @())
+    $header = '^(\d\d:\d\d:\d\d\.\d{3}) \[([A-Z]{3})\]'
+    for ($i = 0; $i -lt $Line.Count; $i++) {
+        $match = [regex]::Match($Line[$i], $header)
+        if (-not $match.Success -or $match.Groups[2].Value -notin 'WRN', 'ERR', 'FTL') { continue }
+        $message = if ($i + 1 -lt $Line.Count -and $Line[$i + 1] -notmatch $header) { $Line[$i + 1].Trim() } else { '' }
+        "$($match.Groups[1].Value) [$($match.Groups[2].Value)] $message".TrimEnd()
+    }
+}
+
 function Test-SmokeFailFast {
     <# True when the Application event log has the HappyFixture's FailFast since Since (.NET Runtime, event 1025). #>
     param([Parameter(Mandatory)][datetime]$Since)
@@ -644,7 +660,7 @@ function Save-SmokeRibbonImage {
     finally {
         if ($session) {
             Stop-SmokeRevit -Session $session
-            $result.Issues = @(Get-SmokeSessionLog $session | Where-Object { $_ -match '\[(WRN|ERR)\]' })
+            $result.Issues = @(Select-SmokeLogIssue -Line @(Get-SmokeSessionLog $session))
             Remove-Item -LiteralPath $session.Model -Force -ErrorAction SilentlyContinue
         }
         # After Revit has gone: it rewrites Revit.ini on exit.
