@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
 using RadKit.Revit.Core.Output;
 using RadKit.Revit.SDK;
 using Xunit;
@@ -12,6 +15,44 @@ public sealed class LogFilterModelTests
 
     private static LogEntry Entry(RadKitLogLevel level = RadKitLogLevel.Information, string module = "rad.alpha",
         string command = "Hello", string message = "Room 12 renamed") => new(Now, level, module, command, message);
+
+    // ---- TASK-339: what a change of the Log asks of the drop-downs
+
+    [Fact]
+    public void AnAdd_OffersOnlyTheAddedEntries()
+    {
+        var added = Entry(module: "rad.beta");
+        var change = new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, added, 499);
+
+        Assert.Equal([added], LogFilterModel.EntriesToObserve(change, [Entry(), added])!);
+    }
+
+    [Fact]
+    public void AnEviction_AsksForNothing()
+    {
+        // Once the Log is full every landed entry evicts the oldest. Choices never shrink and a removal adds none, so
+        // re-reading all 500 entries per eviction was work for nothing.
+        var change = new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Remove, Entry(), 0);
+
+        Assert.Null(LogFilterModel.EntriesToObserve(change, [Entry(), Entry(module: "rad.beta")]));
+    }
+
+    [Theory]
+    [InlineData(NotifyCollectionChangedAction.Reset)]
+    [InlineData(NotifyCollectionChangedAction.Replace)]
+    [InlineData(NotifyCollectionChangedAction.Move)]
+    public void AnyOtherChange_ReadsEveryEntry(NotifyCollectionChangedAction action)
+    {
+        var all = new List<LogEntry> { Entry(), Entry(module: "rad.beta") };
+        var change = action switch
+        {
+            NotifyCollectionChangedAction.Reset => new NotifyCollectionChangedEventArgs(action),
+            NotifyCollectionChangedAction.Replace => new NotifyCollectionChangedEventArgs(action, all[1], all[0], 0),
+            _ => new NotifyCollectionChangedEventArgs(action, all[1], 1, 0),
+        };
+
+        Assert.Equal(all, LogFilterModel.EntriesToObserve(change, all)!);
+    }
 
     [Fact]
     public void ANewModel_PassesEverything()

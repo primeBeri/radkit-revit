@@ -576,10 +576,9 @@ internal sealed class LogPane : DockPanel
 
     private void OnLogEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Add && e.NewItems is not null)
-            RefreshLogFilterChoices(e.NewItems.OfType<LogEntry>());
-        else
-            RefreshLogFilterChoices();   // Reset/Remove (ring-buffer eviction): full reconcile
+        // An eviction (Remove) asks nothing of the drop-downs: no full reconcile per landed entry once full (TASK-339).
+        if (LogFilterModel.EntriesToObserve(e, OutputState.Instance.LogEntries) is { } entries)
+            RefreshLogFilterChoices(entries);
 
         // The ICollectionView auto-tracks ObservableCollection changes — no full rebuild needed.
         QueueScrollLogToNewest();
