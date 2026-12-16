@@ -83,7 +83,7 @@ Layout: `%APPDATA%\RadKit\Revit\{year}\Staging\` — `{guid}\` staged, `{guid}.j
 
 - `StageFromZip` verifies the GUID against the **installed** module, and the version against the offered one
   and newer than the installed (TASK-166), before any swap. Install from file passes no versions: it may
-  reinstall or downgrade.
+  reinstall or downgrade, once the user confirms (`InstallFromFileStage`, TASK-278); a reinstall is the repair path.
 - `UpdateModule` calls `staging.CheckStaged` **before** hide/unload — keep it first: unload → swap →
   rollback is reserved for failures that cannot be predicted (`OnLoad`/`OnRevitStartup` throwing,
   dependency load errors).
