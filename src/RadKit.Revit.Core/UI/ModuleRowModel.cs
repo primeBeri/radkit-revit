@@ -81,6 +81,8 @@ internal sealed record ModuleRowModel
     {
         var manifest = record.Manifest;
         var known = manifest is not null && manifest.Guid != Guid.Empty;
+        // A copy in Error that shares its GUID (TASK-179) acts on nothing by GUID: that would reach the owner (TASK-300).
+        var updatable = known && IsAbove(offeredVersion, manifest!.Version) && (record.State != ModuleState.Error || ownsGuid);
         var canReload = record.State == ModuleState.Active
             ? known
             : ownsGuid && Loader.ErrorRecovery.CanRetry(record);
@@ -104,10 +106,18 @@ internal sealed record ModuleRowModel
             CanToggle = known && (record.State != ModuleState.Error || ownsGuid),
             ToggleLabel = record.State == ModuleState.Disabled ? "Enable" : "Disable",
             CanRemove = true, // by its folder: a module whose manifest never parsed is removable too (TASK-171 AC#1)
-            UpdateText = known && IsAbove(offeredVersion, manifest!.Version) ? $"Update available {offeredVersion}" : null,
-            OfferedVersion = known && IsAbove(offeredVersion, manifest!.Version) ? offeredVersion : null,
+            UpdateText = updatable ? $"Update available {offeredVersion}" : null,
+            OfferedVersion = updatable ? offeredVersion : null,
         };
     }
+
+    /// <summary>
+    /// The indices of the rows that show the module <paramref name="guid"/>, each drawn from its own record
+    /// (<paramref name="rowRecords"/>, in row order). Two with a duplicate folder (TASK-179), so a change to the GUID
+    /// redraws both, each from its own folder's record (TASK-300). None for <see cref="Guid.Empty"/>.
+    /// </summary>
+    public static IEnumerable<int> RowsShowing(IReadOnlyList<ModuleRecordState> rowRecords, Guid guid) =>
+        guid == Guid.Empty ? [] : Enumerable.Range(0, rowRecords.Count).Where(i => rowRecords[i].Manifest?.Guid == guid);
 
     /// <summary>Whether <paramref name="offered"/> is a version above <paramref name="installed"/>: an offer kept from an
     /// earlier check is stale once that version (or a later one) is installed.</summary>

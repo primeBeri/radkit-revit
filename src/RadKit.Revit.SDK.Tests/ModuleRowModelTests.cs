@@ -146,6 +146,40 @@ public class ModuleRowModelTests
     }
 
     [Fact]
+    public void ADuplicateCopyInError_OffersNoUpdate()
+    {
+        // TASK-300: Update opens Updates for the GUID, which updates the owner's folder, not this copy.
+        var row = ModuleRowModel.From(Record(ModuleState.Error, error: "Duplicate module"), offeredVersion: "2.0.0", ownsGuid: false);
+
+        Assert.False(row.CanUpdate);
+        Assert.Null(row.UpdateText);
+    }
+
+    [Fact]
+    public void AnActiveModule_WhoseGuidACopyShares_StillOffersItsUpdate()
+    {
+        var row = ModuleRowModel.From(Record(ModuleState.Active), offeredVersion: "2.0.0", ownsGuid: false);
+
+        Assert.True(row.CanUpdate);
+    }
+
+    [Fact]
+    public void RowsShowing_AreEveryRowWhoseOwnRecordHasTheGuid()
+    {
+        // TASK-300: RefreshRow took the first row with the GUID and, apart, the first record with it, so with a duplicate
+        // folder (sorted by state) a row could be redrawn from the other folder's record, and the other row not at all.
+        var copy = Record(ModuleState.Error, error: "Duplicate module");
+        var owner = Record(ModuleState.Active);
+        var other = Record(ModuleState.Active);
+        other.Manifest = new ModuleManifest { Guid = Guid.NewGuid(), Id = "rad.beta", Name = "Beta", Version = "1.0.0" };
+        var unparsed = Record(ModuleState.Error, parseFailed: true);
+        unparsed.Manifest = null;
+
+        Assert.Equal([1, 2], ModuleRowModel.RowsShowing([other, owner, copy, unparsed], G1));
+        Assert.Empty(ModuleRowModel.RowsShowing([unparsed], Guid.Empty));
+    }
+
+    [Fact]
     public void Discovered_OffersNoLifecycleAction()
     {
         var row = ModuleRowModel.From(Record(ModuleState.Discovered), offeredVersion: null, ownsGuid: true);
