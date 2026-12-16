@@ -76,7 +76,7 @@ internal static class ErrorRecovery
         var moduleId = record.Manifest?.Id ?? "?";
         if (!record.UnloadTimedOut)
             return $"'{moduleId}' was not {(enabling ? "enabled" : "reloaded")}. {record.RestartRequiredReason}";
-        var held = record.WpfClassesHoldingIt.Count == 0 ? "" : $" ({WpfClassCause(record.WpfClassesHoldingIt)})";
+        var held = KnownHoldCause(record) is { } cause ? $" ({cause})" : "";
         return $"'{moduleId}' did not unload when it was last stopped{held}, so its code may still be running. Restart Revit " +
                (enabling
                    ? "to enable it, or press Modules › Reload all and then Enable to load a fresh copy beside it now."
@@ -93,16 +93,56 @@ internal static class ErrorRecovery
     /// The note in place of <see cref="LeakNote"/> when WPF held the module's own classes (TASK-312): the cause is known,
     /// and so is what its author can change.
     /// </summary>
-    public static string WpfClassNote(IReadOnlyList<string> classes) =>
-        $"A copy of this module did not unload when it was stopped: {WpfClassCause(classes)}, so it stays in memory. " +
-        "Restart Revit to free it. (For its author: define no WPF class in the module; build each window from a plain " +
-        "Window in code, and ship no WPF control library of its own.)";
+    public static string WpfClassNote(IReadOnlyList<string> classes) => KnownCauseNote(WpfClassCause(classes), WpfClassAdvice);
 
-    /// <summary>Why the unload of <paramref name="record"/> did not finish, for a message: the WPF classes when known.</summary>
+    /// <summary>
+    /// The note on a module whose last unload timed out: what held it, when <see cref="WpfTypeCachePins"/> or
+    /// <see cref="TypeDescriptorPins"/> found it (TASK-312, TASK-335), with what its author can change; else
+    /// <see cref="LeakNote"/>.
+    /// </summary>
+    public static string HoldNote(ModuleRecordState record)
+    {
+        if (KnownHoldCause(record) is not { } cause)
+            return LeakNote;
+        var advice = new List<string>();
+        if (record.WpfClassesHoldingIt.Count > 0) advice.Add(WpfClassAdvice);
+        if (record.BoundTypesHoldingIt.Count > 0) advice.Add(BindingAdvice);
+        return KnownCauseNote(cause, string.Join(" ", advice));
+    }
+
+    /// <summary>Why the unload of <paramref name="record"/> did not finish, for a message: what held it when known.</summary>
     public static string HoldCause(ModuleRecordState record) =>
-        record.WpfClassesHoldingIt.Count == 0
-            ? "something still holds it (an event subscription, a static field or a WPF object)"
-            : WpfClassCause(record.WpfClassesHoldingIt);
+        KnownHoldCause(record) ?? "something still holds it (an event subscription, a static field or a WPF object)";
+
+    /// <summary>What held the module's last unload, when it was found (TASK-312, TASK-335); otherwise null.</summary>
+    public static string? KnownHoldCause(ModuleRecordState record)
+    {
+        var causes = new List<string>();
+        if (record.WpfClassesHoldingIt.Count > 0) causes.Add(WpfClassCause(record.WpfClassesHoldingIt));
+        if (record.BoundTypesHoldingIt.Count > 0) causes.Add(BoundTypeCause(record.BoundTypesHoldingIt));
+        return causes.Count == 0 ? null : string.Join("; and ", causes);
+    }
+
+    /// <summary>
+    /// The one wording of the TypeDescriptor cause (TASK-335): a window bound to a module type other than through
+    /// INotifyPropertyChanged. The types are named, as the bindings that hold them can't be.
+    /// </summary>
+    public static string BoundTypeCause(IReadOnlyList<string> types) =>
+        $".NET's TypeDescriptor holds on to {(types.Count == 1 ? "a type" : "types")} from its assemblies for the rest of " +
+        $"the session ({string.Join(", ", types)}), typically a window bound to an object that does not implement " +
+        "INotifyPropertyChanged, through a property of the module's own type, or showing a module object as content";
+
+    private const string WpfClassAdvice =
+        "Define no WPF class in the module; build each window from a plain Window in code, and ship no WPF control " +
+        "library of its own.";
+
+    private const string BindingAdvice =
+        "Bind a window only to objects that implement INotifyPropertyChanged, through properties of plain types, and show " +
+        "no module object as content; see 'Keep it unloadable' in the module authoring guide.";
+
+    private static string KnownCauseNote(string cause, string advice) =>
+        $"A copy of this module did not unload when it was stopped: {cause}, so it stays in memory. Restart Revit to free " +
+        $"it. (For its author: {char.ToLowerInvariant(advice[0])}{advice[1..]})";
 
     /// <summary>
     /// The one wording of the WPF cause (TASK-312), for every message: the classes come from any of the module's

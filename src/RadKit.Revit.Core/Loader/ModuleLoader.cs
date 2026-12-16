@@ -679,9 +679,7 @@ internal sealed class ModuleLoader
             record.ErrorMessage = "Update staged — restart Revit to complete the update.";
             outcome = ModuleUpdateOutcome.StagedForRestart;
             message = $"'{moduleId}' could not be unloaded — the update is staged and will be applied when Revit restarts." +
-                (record.WpfClassesHoldingIt.Count == 0
-                    ? ""
-                    : $" It stays loaded until then: {ErrorRecovery.WpfClassCause(record.WpfClassesHoldingIt)}.");
+                (ErrorRecovery.KnownHoldCause(record) is { } cause ? $" It stays loaded until then: {cause}." : "");
             Log.Warning("UpdateModule: {Message}", message);
             return null;
         }
@@ -1414,6 +1412,7 @@ internal sealed class ModuleLoader
         record.ErrorMessage = null;
         record.UnloadTimedOut = false;
         record.WpfClassesHoldingIt = [];
+        record.BoundTypesHoldingIt = [];
         record.RestartRequiredReason = null;
 
         try
@@ -1647,16 +1646,18 @@ internal sealed class ModuleLoader
             record.TransitionTo(ModuleState.Error, "UnloadModule: the ALC did not unload");
             record.ErrorMessage = "ALC did not unload within the bounded GC wait.";
             record.UnloadTimedOut = true;
-            // TASK-312: WPF holds a class from the module's assemblies for good (typically a window class it defined
-            // and showed); name it when that is why.
-            record.WpfClassesHoldingIt = FindWpfClassesHolding(weakRef);
+            // TASK-312, TASK-335: WPF holds a class from the module's assemblies for good (typically a window class it
+            // defined and showed), or .NET's TypeDescriptor a type a window was bound to; name it when that is why.
+            (record.WpfClassesHoldingIt, record.BoundTypesHoldingIt) = FindTypesHolding(weakRef);
             if (record.WpfClassesHoldingIt.Count > 0)
                 Log.Warning("Module {ModuleId}: WPF holds classes {Classes} from its assemblies, so it stays loaded until Revit restarts",
                     record.Manifest?.Id, string.Join(", ", record.WpfClassesHoldingIt));
+            if (record.BoundTypesHoldingIt.Count > 0)
+                Log.Warning("Module {ModuleId}: .NET's TypeDescriptor holds types {Types} from its assemblies (a window bound to " +
+                    "them other than through INotifyPropertyChanged), so it stays loaded until Revit restarts",
+                    record.Manifest?.Id, string.Join(", ", record.BoundTypesHoldingIt));
             // Whatever stopped it (reload, disable, update, Reload Modules): TASK-105 AC#8.
-            record.AddNote(record.WpfClassesHoldingIt.Count > 0
-                ? ErrorRecovery.WpfClassNote(record.WpfClassesHoldingIt)
-                : ErrorRecovery.LeakNote);
+            record.AddNote(ErrorRecovery.HoldNote(record));
         }
         else
         {
@@ -1710,25 +1711,38 @@ internal sealed class ModuleLoader
 
     /// <summary>
     /// Reads which of the module's own WPF classes WPF holds (<see cref="WpfTypeCachePins"/>); a test sets a fake. Called
-    /// only once the wait has timed out.
+    /// only once the wait has timed out, as is <see cref="FindBoundTypesHolding"/>.
     /// </summary>
     internal Func<IReadOnlyCollection<Assembly>, IReadOnlyList<string>> FindWpfTypesHolding { get; set; } =
         WpfTypeCachePins.FindModuleTypes;
+
+    /// <summary>Reads which of the module's types .NET's TypeDescriptor holds (<see cref="TypeDescriptorPins"/>); a test sets
+    /// a fake.</summary>
+    internal Func<IReadOnlyCollection<Assembly>, IReadOnlyList<string>> FindBoundTypesHolding { get; set; } =
+        TypeDescriptorPins.FindModuleTypes;
 
     /// <summary>
     /// The ALC is touched only in this NoInlining callee, after the wait timed out, so the wait's frame never held it.
     /// </summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private IReadOnlyList<string> FindWpfClassesHolding(WeakReference weakRef)
+    private (IReadOnlyList<string> WpfClasses, IReadOnlyList<string> BoundTypes) FindTypesHolding(WeakReference weakRef)
     {
-        try
+        if (weakRef.Target is not AssemblyLoadContext context)
+            return ([], []);
+        var assemblies = context.Assemblies.ToList();
+        return (Diagnose(FindWpfTypesHolding, "WPF classes"), Diagnose(FindBoundTypesHolding, "TypeDescriptor types"));
+
+        IReadOnlyList<string> Diagnose(Func<IReadOnlyCollection<Assembly>, IReadOnlyList<string>> find, string what)
         {
-            return weakRef.Target is AssemblyLoadContext context ? FindWpfTypesHolding(context.Assemblies.ToList()) : [];
-        }
-        catch (Exception ex) // a diagnosis only: the unload's Error, note and staging go on without it
-        {
-            Log.Warning(ex, "UnloadModule: could not read which WPF classes hold the module");
-            return [];
+            try
+            {
+                return find(assemblies);
+            }
+            catch (Exception ex) // a diagnosis only: the unload's Error, note and staging go on without it
+            {
+                Log.Warning(ex, "UnloadModule: could not read which {What} hold the module", what);
+                return [];
+            }
         }
     }
 

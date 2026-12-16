@@ -223,6 +223,35 @@ public sealed class ModuleUnloadCollectionTests : IDisposable
             "wpf.md's rule (TASK-327) may be relaxable: re-check and update the guidance.");
     }
 
+    /// <summary>
+    /// TASK-335: what pins the two cases above is .NET's TypeDescriptor, so an unload that times out can name the type
+    /// it holds: the non-INPC class, or the enum whose converter the binding looked up.
+    /// </summary>
+    [StaTheory]
+    [InlineData("X", "0", "FixturePoint", "RadKit.Fixtures.HappyFixtureModule.FixturePoint")]
+    [InlineData("Units", "Metres", "FixtureViewModel", "RadKit.Fixtures.HappyFixtureModule.FixtureUnits")]
+    public void ABindingThatPinsTheAlc_TypeDescriptorIsNamedAsItsHolder(string path, string shown, string typeName, string held)
+    {
+        var alcRef = LoadBindThenUnload(_tempRoot, path, shown, System.Windows.Data.BindingMode.OneWay, release: true, typeName);
+        Assert.False(GcUntilCollected(alcRef), "the binding no longer pins the module: see the two tests above");
+
+        Assert.Contains(held, TypeDescriptorTypesOf(alcRef));
+    }
+
+    /// <summary>TASK-335: a module object shown as content is held the same way, and named.</summary>
+    [StaFact]
+    public void AModuleViewModelShownAsContent_TypeDescriptorIsNamedAsItsHolder()
+    {
+        var alcRef = LoadShowThenUnload(_tempRoot, asContent: true);
+        Assert.False(GcUntilCollected(alcRef), "content no longer pins the module: see AModuleViewModelShownAsContent_StillPinsTheAlc");
+
+        Assert.Contains("RadKit.Fixtures.HappyFixtureModule.FixtureViewModel", TypeDescriptorTypesOf(alcRef));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IReadOnlyList<string> TypeDescriptorTypesOf(WeakReference alcRef)
+        => TypeDescriptorPins.FindModuleTypes(((AssemblyLoadContext)alcRef.Target!).Assemblies.ToList());
+
     /// <summary>The baseline for the content test below: a shown window displaying a module view model's text, bound, collects.</summary>
     [StaFact]
     public void AShownWindowBoundToAModuleViewModel_CollectsAfterTheRelease()
