@@ -6,6 +6,7 @@
 # Updates window. A Beta zip one patch above the installed Beta then goes into the folder: Update all opens the Updates
 # window with Beta ticked, and the leg cancels it, so nothing is installed. Reload all asks first (its Reload Modules link
 # is clicked), unloads every module and loads them again (the log's 'unloaded' and 'Module loaded:' lines); Module Management stays open and lists the modules again.
+# While each dialog is up, the top bar is greyed out, and it is enabled again once it closes (TASK-368).
 # Windows are closed with a Win32 WM_CLOSE, not through UI Automation, as task-312.ps1 does.
 
 if (-not ('RadKitSmoke346' -as [type])) {
@@ -73,6 +74,18 @@ function Invoke-Smoke346Button($Root, [string]$Name, [switch]$Async) {
                     param($b) $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }))
     }
     else { $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+}
+
+function Get-Smoke346Enabled($Root) {
+    # TASK-368: whether the top bar's Sort by name and Reload all can be clicked, as 'Sort by name=True, Reload all=True'.
+    $ae = [System.Windows.Automation.AutomationElement]
+    $buttons = @($Root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)))
+    @('Sort by name', 'Reload all' | ForEach-Object {
+            $name = $_
+            $b = $buttons | Where-Object { ($_.Current.Name -replace '\s+', ' ') -eq $name } | Select-Object -First 1
+            "$name=$(if ($b) { $b.Current.IsEnabled } else { 'missing' })"
+        }) -join ', '
 }
 
 @(
@@ -151,8 +164,14 @@ sources::
                 $boxes = @(Get-Smoke346Elements $dialog ([System.Windows.Automation.ControlType]::CheckBox)).Count
                 Add-SmokeCheck -Result $Result -Name 'nothing offered: Update all says everything is up to date, and opens no Updates window' `
                     -Passed ($text -match 'up to date' -and $boxes -eq 0) -Seen "$text (check boxes: $boxes)"
+                $enabled = Get-Smoke346Enabled $managementUi
+                Add-SmokeCheck -Result $Result -Name "while its dialog is up, the top bar is greyed out (TASK-368)" `
+                    -Passed ($enabled -eq 'Sort by name=False, Reload all=False') -Seen $enabled
                 if (-not [RadKitSmoke346]::ClickButton($dialog, 'Close')) { [RadKitSmoke346]::Close($dialog) }
                 Start-Sleep -Seconds 2
+                $enabled = Get-Smoke346Enabled $managementUi
+                Add-SmokeCheck -Result $Result -Name 'once it closes, the top bar is enabled again (TASK-368)' `
+                    -Passed ($enabled -eq 'Sort by name=True, Reload all=True') -Seen $enabled
 
                 # 3. Beta one patch up on the source: Update all opens the Updates window with Beta ticked. Cancel it.
                 Compress-Archive -Path "$zipSource\*" -DestinationPath (Join-Path $store "$id-$next-revit$($Paths.Year).zip")
@@ -177,6 +196,9 @@ sources::
                 $confirm = Wait-Smoke346Window $revitPid 'Reload Modules' -Seconds 30 -Except @($management); Start-Sleep -Seconds 2
                 $confirmText = Get-Smoke346Text $confirm
                 Add-SmokeCheck -Result $Result -Name 'Reload all asks to save first' -Passed ($confirmText -match 'Save and synchronise') -Seen $confirmText
+                $enabled = Get-Smoke346Enabled $managementUi
+                Add-SmokeCheck -Result $Result -Name 'while it asks, the top bar is greyed out (TASK-368)' `
+                    -Passed ($enabled -eq 'Sort by name=False, Reload all=False') -Seen $enabled
                 $clicked = [RadKitSmoke346]::ClickButton($confirm, 'Reload Modules')
                 if (-not $clicked) {
                     $link = Get-Smoke346Elements $confirm ([System.Windows.Automation.ControlType]::Button) |
@@ -198,6 +220,9 @@ sources::
                 $rows = Get-Smoke346Text $management
                 Add-SmokeCheck -Result $Result -Name 'Module Management is still open and lists Alpha and Beta again' `
                     -Passed ($rows -match 'Alpha Module' -and $rows -match 'Beta Module') -Seen $rows
+                $enabled = Get-Smoke346Enabled $managementUi
+                Add-SmokeCheck -Result $Result -Name 'and its top bar is enabled again (TASK-368)' `
+                    -Passed ($enabled -eq 'Sort by name=True, Reload all=True') -Seen $enabled
                 [RadKitSmoke346]::Close($management); Start-Sleep -Seconds 2
             }
             finally {

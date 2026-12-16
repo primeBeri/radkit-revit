@@ -49,8 +49,9 @@ internal sealed class ModuleManagementDialog : Window
     /// </summary>
     private readonly List<(ModuleRecordState Record, TextBlock Badge, StackPanel ActionPanel, FrameworkElement Row, TextBlock NameVersion)> _rowControls = new();
 
-    /// <summary>Re-entrance guard — prevents double-click and overlapping operations (D-06).</summary>
-    private bool _operationInProgress;
+    /// <summary>One operation at a time: refuses a double click or an overlapping operation (D-06), and greys the top bar
+    /// and the rows' buttons out while one runs (TASK-368).</summary>
+    private readonly ModuleManagementBusy _busy;
 
     private enum SortMode { Name, State }
     private SortMode _sortMode = SortMode.Name;
@@ -100,6 +101,7 @@ internal sealed class ModuleManagementDialog : Window
             UpdateAll: () => OpenUpdates(onlyModule: null)));
         DockPanel.SetDock(topBar, Dock.Top);
         dock.Children.Add(topBar);
+        _busy = new ModuleManagementBusy(topBar, () => _rowControls.Select(c => (UIElement)c.ActionPanel));
 
         // Scroll area
         var scroll = new ScrollViewer
@@ -346,21 +348,15 @@ internal sealed class ModuleManagementDialog : Window
 
     // -----------------------------------------------------------------------
     // RunOperation — executes a lifecycle operation with re-entrance guard
-    //   and disables all action buttons during the operation (D-06, T-10-04/05)
+    //   and greys the window's buttons out during the operation (D-06, T-10-04/05, TASK-368)
     // -----------------------------------------------------------------------
 
     private void RunOperation(Action operation, Guid affectedGuid)
     {
-        // Belt-and-suspenders double-click guard (T-10-04)
-        if (_operationInProgress)
+        // Belt-and-suspenders double-click guard (T-10-04); greys the top bar and every row out (D-06, T-10-05, TASK-368)
+        if (!_busy.TryEnter())
             return;
-
-        _operationInProgress = true;
         App.Current!.IsOperationInProgress = true;
-
-        // Disable all action panels before starting (D-06, T-10-05)
-        foreach (var (_, _, actionPanel, _, _) in _rowControls)
-            actionPanel.IsEnabled = false;
 
         try
         {
@@ -373,14 +369,9 @@ internal sealed class ModuleManagementDialog : Window
         }
         finally
         {
-            // Refresh only the affected row (D-07)
+            // Refresh only the affected row (D-07), then enable the rows as they are now
             RefreshRow(affectedGuid);
-
-            // Re-enable all action panels
-            foreach (var (_, _, actionPanel, _, _) in _rowControls)
-                actionPanel.IsEnabled = true;
-
-            _operationInProgress = false;
+            _busy.Exit();
             App.Current!.IsOperationInProgress = false;
         }
     }
@@ -392,7 +383,7 @@ internal sealed class ModuleManagementDialog : Window
 
     private void InstallFromFile()
     {
-        if (_operationInProgress)
+        if (_busy.IsBusy)
             return;
         // decision-032: the machine config may turn it off. Said before the picker, so nothing is chosen in vain.
         if (App.Current is { } app && !Updates.UpdatePolicyText.InstallFromFileAllowed(app.Config))
@@ -407,10 +398,8 @@ internal sealed class ModuleManagementDialog : Window
             Filter = "Module zip (*.zip)|*.zip",
             CheckFileExists = true,
         };
-        if (picker.ShowDialog(this) != true)
+        if (picker.ShowDialog(this) != true || !_busy.TryEnter())
             return;
-
-        _operationInProgress = true;
         try
         {
             var result = Commands.InstallFromFileFlow.Install(App.Current!, _uiApp, picker.FileName);
@@ -423,16 +412,15 @@ internal sealed class ModuleManagementDialog : Window
         }
         finally
         {
-            _operationInProgress = false;
+            _busy.Exit();
             ReloadModules();
         }
     }
 
     private void InstallAvailable()
     {
-        if (_operationInProgress)
+        if (!_busy.TryEnter())
             return;
-        _operationInProgress = true;
         try
         {
             Commands.InstallAvailableFlow.Run(App.Current!, _uiApp, this);
@@ -444,7 +432,7 @@ internal sealed class ModuleManagementDialog : Window
         }
         finally
         {
-            _operationInProgress = false;
+            _busy.Exit();
             ReloadModules();
         }
     }
@@ -457,7 +445,7 @@ internal sealed class ModuleManagementDialog : Window
     /// </summary>
     private void RemoveModule(ModuleRecordState record, ModuleRowModel model)
     {
-        if (_operationInProgress || App.Current is not { } app)
+        if (_busy.IsBusy || App.Current is not { } app)
             return;
         var year = app.RunningRevitYear;
         var id = record.Manifest?.Id ?? string.Empty;
@@ -471,7 +459,19 @@ internal sealed class ModuleManagementDialog : Window
         };
         if (offerData)
             confirm.VerificationText = ModuleRemovalText.DeleteDataOption;
-        if (confirm.Show() != TaskDialogResult.Yes)
+        // The question's dialog is owned by Revit's window, so this one stays clickable: grey it out meanwhile (TASK-368).
+        if (!_busy.TryEnter())
+            return;
+        bool confirmed;
+        try
+        {
+            confirmed = confirm.Show() == TaskDialogResult.Yes;
+        }
+        finally
+        {
+            _busy.Exit(); // RunOperation below holds it again
+        }
+        if (!confirmed)
             return;
         var deleteData = offerData && confirm.WasVerificationChecked();
 
@@ -507,10 +507,8 @@ internal sealed class ModuleManagementDialog : Window
     /// </summary>
     private void OpenUpdates(Guid? onlyModule)
     {
-        if (_operationInProgress)
+        if (!_busy.TryEnter())
             return;
-
-        _operationInProgress = true;
         try
         {
             Commands.UpdateModulesFlow.Run(App.Current!, _uiApp, onlyModule);
@@ -521,7 +519,7 @@ internal sealed class ModuleManagementDialog : Window
         }
         finally
         {
-            _operationInProgress = false;
+            _busy.Exit();
             ReloadModules();
         }
     }
@@ -533,10 +531,8 @@ internal sealed class ModuleManagementDialog : Window
     /// </summary>
     private void ReloadAll()
     {
-        if (_operationInProgress || App.Current is not { } app)
+        if (App.Current is not { } app || !_busy.TryEnter())
             return;
-
-        _operationInProgress = true;
         app.IsOperationInProgress = true;
         try
         {
@@ -550,7 +546,7 @@ internal sealed class ModuleManagementDialog : Window
         finally
         {
             app.IsOperationInProgress = false;
-            _operationInProgress = false;
+            _busy.Exit();
             ReloadModules();
         }
     }
