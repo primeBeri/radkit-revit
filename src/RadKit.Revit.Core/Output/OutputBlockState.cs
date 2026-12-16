@@ -27,6 +27,9 @@ internal sealed class OutputBlockState
         StartedAt = startedAt;
     }
 
+    /// <summary>True while a <see cref="Begin"/> waits for the write that opens its block.</summary>
+    public bool IsStartPending => _pendingStart;
+
     /// <summary>
     /// Returns <see langword="true"/> exactly once — on the first body write after <see cref="Begin"/> —
     /// signalling that the <c>CommandStart</c> header should be emitted now.

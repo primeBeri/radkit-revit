@@ -19,7 +19,9 @@ namespace RadKit.Revit.Core.Output;
 /// no extra locking. (With no WPF dispatcher — only headless — writes apply inline on the caller
 /// and are not serialised across threads.) A posted drain applies a bounded batch and yields behind input,
 /// and Log writes beyond the Log's cap are dropped before they land, so a module that logs faster than the
-/// UI thread can show neither grows memory without bound nor holds Revit's UI thread (TASK-213).
+/// UI thread can show neither grows memory without bound nor holds Revit's UI thread (TASK-213). Likewise, once the UI
+/// thread has seen a command's block drop an entry, and while no change of the open block is queued, a worker's Output
+/// write to it is only counted, with one queued fold per burst (TASK-338).
 ///
 /// The singleton decouples the window's lifetime from writers: output written before the
 /// window is opened is buffered here and shown when the window first appears.
@@ -39,14 +41,16 @@ internal sealed class OutputState
     /// Production code uses <see cref="Instance"/>; tests construct their own state over an STA test
     /// thread's dispatcher (TASK-158).
     /// </summary>
-    internal OutputState(IUiDispatcher ui, TimeSpan? drainBudget = null)
+    internal OutputState(IUiDispatcher ui, TimeSpan? drainBudget = null, int entryCap = OutputHistory.DefaultEntryCap)
     {
         _ui = ui;
+        _entryCap = entryCap;
         _drainBudget = drainBudget ?? DefaultDrainBudget;
         _flushLog = FlushLog;
     }
 
     private readonly TimeSpan _drainBudget;
+    private readonly int _entryCap;
 
     // -----------------------------------------------------------------------
     // Output history (TASK-31) + Log collection (UI-thread-owned)
@@ -70,7 +74,7 @@ internal sealed class OutputState
     /// Only ever created/accessed on the UI thread (every write is applied there by
     /// <see cref="InvokeOnUiThread"/>), so the lazy <c>??=</c> needs no lock.
     /// </remarks>
-    public OutputHistory History => _history ??= new OutputHistory(_historySize);
+    public OutputHistory History => _history ??= new OutputHistory(_historySize, _entryCap);
 
     /// <summary>
     /// Sets the history ring size from <see cref="Config.CoreConfig.OutputHistorySize"/>. Call once at
@@ -108,22 +112,132 @@ internal sealed class OutputState
     /// marshalling to the UI dispatcher when called from a background thread. The block is created
     /// lazily on the first append after <see cref="BeginCommand"/> (silent commands enrol nothing).
     /// </summary>
-    public void AppendOutput(OutputEntry entry) =>
-        InvokeOnUiThread(() => History.AppendEntry(entry));
+    public void AppendOutput(OutputEntry entry)
+    {
+        if (!_ui.CheckAccess() && TryCountDropped())
+            return;
+        InvokeOnUiThread(() =>
+        {
+            History.AppendEntry(entry);
+            PublishFullBlock();
+        });
+    }
 
     /// <summary>
     /// Marks the start of a command in <see cref="History"/>. Emits nothing until the first
     /// <see cref="AppendOutput"/>. Marshals to the UI dispatcher.
     /// </summary>
     public void BeginCommand(string moduleId, string commandName, string title, DateTimeOffset startedAt) =>
-        InvokeOnUiThread(() => History.BeginCommand(moduleId, commandName, title, startedAt));
+        InvokeChangingTheOpenBlock(() => History.BeginCommand(moduleId, commandName, title, startedAt));
 
     /// <summary>
     /// Closes the running command's block in <see cref="History"/>, recording its outcome and elapsed
     /// time. A no-op for a silent command. Marshals to the UI dispatcher.
     /// </summary>
     public void EndCommand(string outcome, DateTimeOffset endedAt) =>
-        InvokeOnUiThread(() => History.EndCommand(outcome, endedAt));
+        InvokeChangingTheOpenBlock(() => History.EndCommand(outcome, endedAt));
+
+    // -----------------------------------------------------------------------
+    // Writes to a full command block (TASK-338)
+    // -----------------------------------------------------------------------
+    //
+    // A command block keeps its head: once it has dropped an entry it keeps none of the writes after it, so a
+    // worker's write to it is counted at once instead of queued as a closure that would only be counted when the UI
+    // thread ran it. That is sound only while the write's turn in the queue would reach that same block: the block
+    // (OutputHistory.DroppingCommandBlock) is published from the UI thread only when no write that can change where
+    // the next write lands (BeginCommand, EndCommand, a Clear) is queued, and queueing one withdraws it. The counts
+    // reach the block through one queued fold per burst, which runs ahead of any later change. The bound starts once
+    // the UI thread has applied a drop: while a command blocks the UI thread, its workers' writes still queue.
+
+    private readonly object _fullBlockLock = new();
+
+    /// <summary>The open command block past its cap, while no change of the open block is queued; else null.</summary>
+    private OutputCommandBlock? _fullBlock;
+
+    /// <summary>Changes of the open block queued and not applied yet. Guarded by <see cref="_fullBlockLock"/>.</summary>
+    private int _openBlockChangesQueued;
+
+    /// <summary>Writes counted against <see cref="_fullBlock"/> and not folded into it yet. Guarded likewise.</summary>
+    private int _countedDrops;
+
+    /// <summary>Off the UI thread: counts the write when it would be dropped anyway; false when it must be queued.</summary>
+    private bool TryCountDropped()
+    {
+        if (Volatile.Read(ref _fullBlock) is null)
+            return false;
+        bool post;
+        lock (_fullBlockLock)
+        {
+            if (_fullBlock is not { } block)
+                return false;
+            if (_countedDrops > 0)
+            {
+                // The fold queued for the first of them takes this one too. Saturated: a runaway writer must not wrap it.
+                if (_countedDrops < int.MaxValue)
+                    _countedDrops++;
+                // Its drain may have failed to post (the writer that queued it saw the exception): try again, as a
+                // queued write would.
+                post = Volatile.Read(ref _drainPosted) == 0 && Interlocked.Exchange(ref _drainPosted, 1) == 0;
+            }
+            else
+            {
+                _countedDrops = 1;
+                _pending.Enqueue(() => FoldCountedDrops(block));
+                post = Interlocked.Exchange(ref _drainPosted, 1) == 0;
+            }
+        }
+        if (post)
+            PostDrain(behindInput: false);
+        return true;
+    }
+
+    private void FoldCountedDrops(OutputCommandBlock block)
+    {
+        int count;
+        lock (_fullBlockLock)
+        {
+            count = _countedDrops;
+            _countedDrops = 0;
+        }
+        block.CountDropped(count);
+    }
+
+    /// <summary>UI thread, after an append: publishes the block the next write would be dropped into, if any.</summary>
+    private void PublishFullBlock()
+    {
+        if (History.DroppingCommandBlock is not { } block)
+            return;
+        lock (_fullBlockLock)
+        {
+            if (_openBlockChangesQueued == 0)
+                _fullBlock = block;
+        }
+    }
+
+    /// <summary>
+    /// <see cref="InvokeOnUiThread"/> for a write that can change where the next write lands: from now until it has
+    /// applied, no write is counted against the full block, as the writes queued after it may reach another.
+    /// </summary>
+    private void InvokeChangingTheOpenBlock(Action change)
+    {
+        lock (_fullBlockLock)
+        {
+            _openBlockChangesQueued++;
+            _fullBlock = null;
+        }
+        InvokeOnUiThread(() =>
+        {
+            try
+            {
+                change();
+            }
+            finally
+            {
+                lock (_fullBlockLock)
+                    _openBlockChangesQueued--;
+            }
+        });
+    }
 
     /// <summary><see langword="true"/> when the history holds at least one command block.</summary>
     public bool HasOutput => History.Blocks.Count > 0;
@@ -211,14 +325,14 @@ internal sealed class OutputState
     /// Marshals to the UI dispatcher when called from a background thread.
     /// </summary>
     public void ClearOutput() =>
-        InvokeOnUiThread(() => History.Clear());
+        InvokeChangingTheOpenBlock(() => History.Clear());
 
     /// <summary>
     /// Clears only the open block of one channel: what <c>IOutputChannel.Clear()</c> does (TASK-186). Marshals to
     /// the UI dispatcher when called from a background thread.
     /// </summary>
     public void ClearOutput(string moduleId, string commandName) =>
-        InvokeOnUiThread(() => History.ClearOwn(moduleId, commandName));
+        InvokeChangingTheOpenBlock(() => History.ClearOwn(moduleId, commandName));
 
     // -----------------------------------------------------------------------
     // Dispatcher helper
@@ -226,6 +340,9 @@ internal sealed class OutputState
 
     /// <summary>Writes not yet applied, in the order they were made, from every thread.</summary>
     private readonly ConcurrentQueue<Action> _pending = new();
+
+    /// <summary>Writes queued and not applied yet, for a test.</summary>
+    internal int PendingWrites => _pending.Count;
 
     /// <summary>1 while a drain is posted to the UI thread or running there.</summary>
     private int _drainPosted;

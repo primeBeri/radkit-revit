@@ -428,6 +428,154 @@ public sealed class OutputStateDispatchTests
             state.History.Blocks[0].Entries.Select(e => e.Text));
     }
 
+    // ------------------------------------------------- TASK-338: writes to a full command block are counted, not queued
+
+    /// <summary>A worker's command whose block (cap 3) is full and has dropped one write, every write applied.</summary>
+    private static OutputState FullBlock(ManualUi ui)
+    {
+        var state = new OutputState(ui, Timeout.InfiniteTimeSpan, entryCap: 3);
+        state.BeginCommand("rad.test", "Cmd", "Title", Now);
+        foreach (var text in new[] { "a", "b", "c", "d" })
+            state.AppendOutput(Output(text));
+        RunAll(ui);
+        var block = Assert.Single(state.History.Blocks);
+        Assert.Equal(1, block.TruncatedCount);
+        return state;
+    }
+
+    private static void RunAll(ManualUi ui)
+    {
+        while (ui.Posts.Count > 0)
+            ui.RunNext();
+    }
+
+    [Fact]
+    public void WritesToAFullCommandBlock_AreCountedAtOnce_NotQueued()
+    {
+        // A module that keeps writing past the cap while Revit's UI thread is busy queued a closure per write, each
+        // only to be counted when it ran: memory grew with the backlog for writes that are never shown.
+        var ui = new ManualUi();
+        var state = FullBlock(ui);
+
+        for (var i = 0; i < 1_000; i++)
+            state.AppendOutput(Output($"dropped {i}"));
+
+        Assert.True(state.PendingWrites == 1, $"{state.PendingWrites} writes queued for a block that keeps none of them (one fold)");
+        Assert.Single(ui.Posts);
+        RunAll(ui);
+        var block = Assert.Single(state.History.Blocks);
+        Assert.Equal(new[] { "a", "b", "c" }, block.Entries.Select(e => e.Text));
+        Assert.Equal(1_001, block.TruncatedCount);
+    }
+
+    [Fact]
+    public void WritesCountedAtOnce_AreInTheCountTheClosedBlockShows()
+    {
+        var ui = new ManualUi();
+        var state = FullBlock(ui);
+
+        for (var i = 0; i < 5; i++)
+            state.AppendOutput(Output($"dropped {i}"));
+        state.EndCommand("Succeeded", Now);
+        RunAll(ui);
+
+        var block = Assert.Single(state.History.Blocks);
+        Assert.False(block.IsOpen);
+        Assert.Equal(6, block.TruncatedCount);
+    }
+
+    public static TheoryData<string> ChangesQueuedBeforeAWrite => new() { "EndCommand", "BeginCommand", "ClearOwn", "Clear" };
+
+    [Theory]
+    [MemberData(nameof(ChangesQueuedBeforeAWrite))]
+    public void AWriteQueuedAfterAChangeOfBlock_IsNeverCountedAgainstTheFullOne(string change)
+    {
+        // The full block is the target only while nothing queued ahead of the write changes the open block.
+        var ui = new ManualUi();
+        var state = FullBlock(ui);
+        var full = state.History.Blocks[0];
+
+        switch (change)
+        {
+            case "EndCommand": state.EndCommand("Succeeded", Now); break;
+            case "BeginCommand": state.BeginCommand("rad.test", "Cmd2", "Second", Now); break;
+            case "ClearOwn": state.ClearOutput("rad.test", "Cmd"); break;
+            default: state.ClearOutput(); break;
+        }
+        state.AppendOutput(Output("after"));
+        RunAll(ui);
+
+        Assert.Equal(1, full.TruncatedCount);
+        Assert.Equal("after", Assert.Single(state.History.Current!.Entries).Text);
+    }
+
+    [Fact]
+    public void AFullBlockAppliedAheadOfAQueuedEnd_IsNotCountedAgainst()
+    {
+        // The UI thread applies the write that fills the block while the command's end is still queued behind it: a
+        // worker's write made then lands, at its turn, after the end, so it must be queued, not counted.
+        var ui = new ManualUi();
+        var state = new OutputState(ui, TimeSpan.Zero, entryCap: 3); // a zero budget: each posted drain applies one write
+        state.BeginCommand("rad.test", "Cmd", "Title", Now);
+        foreach (var text in new[] { "a", "b", "c", "d" })
+            state.AppendOutput(Output(text));
+        state.EndCommand("Succeeded", Now);
+        for (var i = 0; i < 5; i++)
+            ui.RunNext(); // Begin to d applied; the end still queued
+
+        state.AppendOutput(Output("after"));
+        RunAll(ui);
+
+        Assert.Equal(1, state.History.Blocks.Single(b => !b.IsAdHoc).TruncatedCount);
+        Assert.Equal("after", Assert.Single(state.History.Current!.Entries).Text);
+    }
+
+    [Fact]
+    public void AFailedPostForACountedWrite_IsTriedAgainByTheNext()
+    {
+        var ui = new ManualUi();
+        var state = FullBlock(ui);
+
+        ui.FailNextPost = true;
+        Assert.Throws<InvalidOperationException>(() => state.AppendOutput(Output("dropped 0"))); // as any worker write's
+        for (var i = 1; i < 10; i++)
+            state.AppendOutput(Output($"dropped {i}"));
+
+        Assert.Single(ui.Posts); // the fold is not left waiting for some other write
+        RunAll(ui);
+        Assert.Equal(11, Assert.Single(state.History.Blocks).TruncatedCount);
+    }
+
+    [StaFact]
+    public void ManyWorkersWritingPastTheCap_OnARealDispatcher_LoseNoCount()
+    {
+        var ui = Dispatcher.CurrentDispatcher;
+        var state = new OutputState(new WpfUiDispatcher(() => ui), entryCap: 10);
+        state.BeginCommand("rad.test", "Cmd", "Title", Now);
+        const int workers = 4, perWorker = 5_000;
+
+        var tasks = Enumerable.Range(0, workers).Select(w => Task.Run(() =>
+        {
+            for (var i = 0; i < perWorker; i++)
+                state.AppendOutput(Output($"w{w}:{i}"));
+        })).ToArray();
+        // The UI thread keeps writing, and so draining and folding, until the workers finish: the fold races the counts.
+        var all = Task.WhenAll(tasks);
+        var uiWrites = 0;
+        var clock = Stopwatch.StartNew();
+        while (!all.IsCompleted)
+        {
+            Assert.True(clock.Elapsed < WorkerTimeout, "a worker's output writes blocked on the UI thread");
+            state.AppendOutput(Output($"ui:{uiWrites++}"));
+        }
+        state.EndCommand("Succeeded", Now);
+        PumpUntil(() => state.PendingWrites == 0);
+
+        var block = Assert.Single(state.History.Blocks);
+        Assert.Equal(10, block.Entries.Count);
+        Assert.Equal(workers * perWorker + uiWrites - 10, block.TruncatedCount);
+    }
+
     /// <summary>A state whose posted drains stop on count only, so a busy test runner cannot end a batch early.</summary>
     private static OutputState CountBoundOnly(IUiDispatcher ui) => new(ui, Timeout.InfiniteTimeSpan);
 

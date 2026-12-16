@@ -87,9 +87,14 @@ internal sealed class OutputCommandBlock
             return true;
         }
 
-        TruncatedCount++;
+        if (TruncatedCount < int.MaxValue) // saturated, as CountDropped is (TASK-338)
+            TruncatedCount++;
         return false;
     }
+
+    /// <summary>Counts <paramref name="count"/> entries dropped before they were queued (TASK-338). Internal: only
+    /// <see cref="OutputState"/> drives this, for a block already past its cap.</summary>
+    internal void CountDropped(int count) => TruncatedCount = (int)Math.Min((long)TruncatedCount + count, int.MaxValue);
 
     /// <summary>The per-block entry cap this block keeps the head of.</summary>
     public int EntryCap => _entryCap;
