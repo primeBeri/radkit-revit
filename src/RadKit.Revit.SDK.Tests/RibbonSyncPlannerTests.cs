@@ -193,6 +193,22 @@ public class RibbonSyncPlannerTests
     }
 
     [Fact]
+    public void APanelRefusedForARevitLimit_IsNotPlanned_AtALaterSync()
+    {
+        // TASK-306: Revit's tab and panel limits never lift in-session, so a refused panel tried at every sync only
+        // logged an error and claimed a restart would cure it. Its note on the module's row already says why.
+        var plan = RibbonSyncPlanner.Plan(
+            Built(Panel("P", Push("A"))),
+            Ribbon(Panel("P", Push("A")), Panel("Refused", Push("B")), Panel("New", Push("C"))),
+            Names,
+            _ => new HashSet<string> { "P/A" },
+            refused: new HashSet<PanelKey> { Key("Refused") });
+
+        Assert.Equal([(PanelSyncKind.Show, Key("P")), (PanelSyncKind.Build, Key("New"))], plan.Panels.Select(p => (p.Kind, p.Key)));
+        Assert.Empty(plan.Buttons);
+    }
+
+    [Fact]
     public void ANewPanel_IsBuilt_OnItsOwn()
     {
         var plan = Plan(Built(Panel("P", Push("A"))), Ribbon(Panel("P", Push("A")), Panel("New", Push("B"))), "P/A");

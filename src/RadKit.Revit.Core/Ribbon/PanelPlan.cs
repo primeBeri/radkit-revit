@@ -36,11 +36,18 @@ internal static class PanelPlan
 
     /// <summary>The skip reason for a tab beyond <see cref="MaxCustomTabs"/>.</summary>
     public static string TabLimitReason(string tabName)
-        => $"tab '{tabName}' would exceed Revit's limit of {MaxCustomTabs} custom tabs per session";
+        => $"tab '{tabName}' would exceed Revit's limit of {MaxCustomTabs} custom tabs per session (other add-ins' tabs count against it)";
 
     /// <summary>The skip reason for a panel beyond <see cref="MaxPanelsPerTab"/>.</summary>
     public static string PanelLimitReason(string tabName)
-        => $"tab '{tabName}' already holds Revit's limit of {MaxPanelsPerTab} panels";
+        => $"tab '{tabName}' already holds Revit's limit of {MaxPanelsPerTab} panels (or another add-in's panels count against it)";
+
+    /// <summary>
+    /// True when <paramref name="reason"/> is a limit skip of <paramref name="tabName"/>, from this plan or from Revit at
+    /// build time (one text for both). Revit never removes a tab or panel in-session, so it lasts the session (TASK-306).
+    /// </summary>
+    public static bool IsLimitReason(string tabName, string reason)
+        => reason == TabLimitReason(tabName) || reason == PanelLimitReason(tabName);
 
     /// <summary>
     /// Orders the panels by <see cref="PanelOrdering"/> and decides each one.

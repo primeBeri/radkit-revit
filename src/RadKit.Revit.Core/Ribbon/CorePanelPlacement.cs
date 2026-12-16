@@ -32,7 +32,7 @@ internal static class CorePanelPlacement
         catch (Autodesk.Revit.Exceptions.InvalidOperationException)
         {
             Log.Warning("Core: {Reason}, so Core's buttons are in panel {PanelName} on the Add-Ins tab instead",
-                PanelPlan.TabLimitReason(tabName) + " (other add-ins' tabs count against it)", FallbackPanelName);
+                PanelPlan.TabLimitReason(tabName), FallbackPanelName);
             return false;
         }
     }

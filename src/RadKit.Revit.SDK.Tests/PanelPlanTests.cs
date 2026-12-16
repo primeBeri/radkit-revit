@@ -75,6 +75,20 @@ public sealed class PanelPlanTests
     }
 
     [Fact]
+    public void ALimitReason_IsOneText_WhereverTheRefusalIsFound_AndIsTheOnlyLastingOne()
+    {
+        // TASK-306: the plan's own skip and Revit's refusal at build time note the same text, so the module's row carries
+        // one note per panel; and only a limit is remembered for the session (a conflict is cured by a rename).
+        Assert.Contains("other add-ins' tabs count against it", PanelPlan.TabLimitReason("T"));
+        Assert.Contains("another add-in's panels count against it", PanelPlan.PanelLimitReason("T"));
+        Assert.True(PanelPlan.IsLimitReason("T", PanelPlan.TabLimitReason("T")));
+        Assert.True(PanelPlan.IsLimitReason("T", PanelPlan.PanelLimitReason("T")));
+        Assert.False(PanelPlan.IsLimitReason("T", PanelPlan.TabLimitReason("Other")));
+        Assert.False(PanelPlan.IsLimitReason("T", "the tab name is blank"));
+        Assert.False(PanelPlan.IsLimitReason("T", "Revit refused to create tab 'T' (boom)"));
+    }
+
+    [Fact]
     public void APanelBeyondThePanelLimit_IsSkipped_NamingTheLimit()
     {
         var decls = Enumerable.Range(1, 101).Select(i => new Decl("T", $"p{i:000}", i)).ToList();

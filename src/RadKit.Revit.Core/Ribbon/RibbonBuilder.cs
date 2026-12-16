@@ -128,7 +128,7 @@ internal static class RibbonBuilder
             {
                 // Only CreateRibbonPanel's refusal names the limit; a later failure is a build failure.
                 skipped++;
-                var limit = PanelPlan.PanelLimitReason(tabName) + " (or another add-in's panels count against it)";
+                var limit = PanelPlan.PanelLimitReason(tabName);
                 Log.Error(ex, "Ribbon: skipped panel {PanelName} of module {ModuleId}: {Reason}",
                     panelConfig.Name, moduleId, limit);
                 NoteSkippedPanel(record, tabName, panelConfig.Name, limit);
@@ -242,7 +242,7 @@ internal static class RibbonBuilder
             }
             catch (Autodesk.Revit.Exceptions.InvalidOperationException ex)
             {
-                var limit = PanelPlan.PanelLimitReason(tabName) + " (or another add-in's panels count against it)";
+                var limit = PanelPlan.PanelLimitReason(tabName);
                 Log.Error(ex, "Ribbon: skipped panel {PanelName} of module {ModuleId}: {Reason}",
                     panelConfig.Name, record.Manifest.Id, limit);
                 Skip(key, limit);
@@ -308,7 +308,8 @@ internal static class RibbonBuilder
             ribbonState.Materialised,
             ribbon,
             (panelName, button) => GetLivePanelItemNames(button, panelName, moduleGuid),
-            key => ribbonState.PanelFor(key)?.GetItems().Select(i => i.Name).ToHashSet(StringComparer.Ordinal) ?? []);
+            key => ribbonState.PanelFor(key)?.GetItems().Select(i => i.Name).ToHashSet(StringComparer.Ordinal) ?? [],
+            ribbonState.Refused);
 
         // Each action is guarded (Guard): one that throws is reported and the rest go on. Whatever happens, the kept
         // panels' baseline becomes the current manifest (finally): every action re-applies safely against the live
@@ -853,10 +854,15 @@ internal static class RibbonBuilder
 
     /// <summary>
     /// Notes a panel that is missing from the ribbon on its module's record, beside the log line, so Module Management
-    /// shows it on the module's row (TASK-214). The module stays Active.
+    /// shows it on the module's row (TASK-214). The module stays Active. A limit is remembered, so later syncs leave the
+    /// panel alone (TASK-306): Revit never lifts it in-session.
     /// </summary>
     private static void NoteSkippedPanel(ModuleRecordState record, string tabName, string panelName, string reason)
-        => record.AddNote($"Panel '{panelName}' on tab '{tabName}' was not added to the ribbon: {reason}.");
+    {
+        record.AddNote($"Panel '{panelName}' on tab '{tabName}' was not added to the ribbon: {reason}.");
+        if (PanelPlan.IsLimitReason(tabName, reason))
+            ModuleRibbonRegistry.GetOrCreate(record).Refuse(new PanelKey(tabName, panelName));
+    }
 
     /// <summary>
     /// Creates the tab unless it exists. Returns false, with the error already logged, when Revit
@@ -883,7 +889,7 @@ internal static class RibbonBuilder
         }
         catch (Autodesk.Revit.Exceptions.InvalidOperationException ex)
         {
-            error = PanelPlan.TabLimitReason(tabName) + " (other add-ins' tabs count against it)";
+            error = PanelPlan.TabLimitReason(tabName);
             Log.Error(ex, "Ribbon: could not create tab {TabName} for module {ModuleId}: {Reason}", tabName, moduleId, error);
             return false;
         }
