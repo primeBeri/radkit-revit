@@ -202,6 +202,7 @@ findable by every 1.x Core, and a 1.x release named by them is found by 1.0.
 |---|---|---|
 | Module asset | `{id}-{version}-revit{year}.zip`: parsed from the right, so `{id}` may contain hyphens and `{version}` a prerelease tag (`foo-1.2.0-beta.1-revit2026.zip`), but not one with a hyphen before a digit: `foo-1.0.0-rc-1` reads as id `foo-1.0.0-rc`, version `1`, so RADKIT009 refuses to pack it. `{version}` is a semantic version of one to three numbers, `{year}` four digits; `.zip` and `-revit` match in any case. `{id}` and `{version}` must equal the module's `module.huml` values | `UpdateAssetNameTests` |
 | RAD·kit bundle | `RADkit.bundle-{version}.zip`, in any case. Disjoint from the module rule: neither name parses under the other rule | `CoreBundleAssetNameTests` |
+| RAD·kit years marker | `RADkit.bundle-{version}-revit{year}-{year}….years`, years of four digits, ascending. Published beside the bundle in its GitHub release; a check reads the bundle's Revit years from the name, with no download, and leaves out a bundle without the running year. A release with no marker is offered and refused at staging, as before | `CoreBundleAssetNameTests` |
 
 On GitHub the asset's file name, not the release tag, carries the version, and releases marked
 prerelease or draft are skipped. A `.zip` that parses under neither rule is ignored, and each check logs

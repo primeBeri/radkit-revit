@@ -243,3 +243,11 @@ $zipPath = Join-Path $repoRoot "artifacts\RADkit.bundle-$version.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath }
 Compress-Archive -Path $bundleRoot -DestinationPath $zipPath
 Write-Host "bundle: created $zipPath" -ForegroundColor Green
+
+# The years marker the release publishes beside the bundle (TASK-321): a GitHub check reads the years from its name
+# (CoreBundleAssetName.TryParseYearsMarker), so a bundle without the running year is not downloaded to find out.
+Get-ChildItem (Join-Path $repoRoot 'artifacts') -Filter "RADkit.bundle-$version-revit*.years" | Remove-Item
+$markerName = "RADkit.bundle-$version-revit$(($RevitYears | Sort-Object) -join '-').years"
+$markerPath = Join-Path $repoRoot "artifacts\$markerName"
+Set-Content -Path $markerPath -Value (($RevitYears | Sort-Object) -join "`n") -NoNewline
+Write-Host "bundle: created $markerPath" -ForegroundColor Green

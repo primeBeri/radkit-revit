@@ -138,7 +138,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: release-bundle
-          path: artifacts/${{ needs.guard.outputs.asset }}
+          path: |
+            artifacts/${{ needs.guard.outputs.asset }}
+            artifacts/RADkit.bundle-*-revit*.years
           if-no-files-found: error
 
   github-release:
@@ -174,7 +176,10 @@ jobs:
           if ($found) { Write-Host "::error::Tag $env:TAG appeared since the guard ran; nothing was published."; exit 1 }
           $flags = @("--prerelease=$env:PRERELEASE")   # the guard writes exactly true or false
           if ($env:PRERELEASE -eq 'true') { $flags += '--latest=false' }
-          gh release create $env:TAG "release/$env:ASSET" --target $env:GITHUB_SHA --title "RAD·kit $env:VERSION" --notes-file $env:NOTES @flags
+          # The years marker beside the bundle (TASK-321): a check reads the years from its name, with no download.
+          $marker = @(Get-ChildItem release -Filter "RADkit.bundle-$env:VERSION-revit*.years")
+          if ($marker.Count -ne 1) { Write-Host "::error::Expected one years marker for $env:VERSION, found $($marker.Count)."; exit 1 }
+          gh release create $env:TAG "release/$env:ASSET" "release/$($marker[0].Name)" --target $env:GITHUB_SHA --title "RAD·kit $env:VERSION" --notes-file $env:NOTES @flags
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   nuget:

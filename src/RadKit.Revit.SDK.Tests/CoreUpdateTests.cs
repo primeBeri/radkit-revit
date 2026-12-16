@@ -60,6 +60,65 @@ public class CoreBundleAssetNameTests
         Assert.False(CoreBundleAssetName.TryParse(name, out _),
             $"'{name}' parsed as a RAD·kit bundle, but the rule rejects it. {UpdateAssetNameTests.FrozenFor1x}");
     }
+
+    // ---------------------------------------------------------------- TASK-321: the years marker asset
+
+    [Theory]
+    [InlineData("RADkit.bundle-1.2.0-revit2025-2026-2027.years", "1.2.0", new[] { 2025, 2026, 2027 })]
+    [InlineData("radkit.bundle-1.0.0-rc.1-revit2026.years", "1.0.0-rc.1", new[] { 2026 })] // a prerelease, one year
+    public void TryParseYearsMarker_ValidNames_ExtractsVersionAndYears(string name, string version, int[] years)
+    {
+        Assert.True(CoreBundleAssetName.TryParseYearsMarker(name, out var parsed, out var parsedYears), name);
+        Assert.Equal(version, parsed!.ToString());
+        Assert.Equal(years, parsedYears);
+    }
+
+    [Fact]
+    public void YearsMarkerName_ParsesBack()
+    {
+        var name = CoreBundleAssetName.YearsMarkerName(SemVersion.Parse("2.0.0-beta.2"), [2027, 2025]);
+
+        Assert.Equal("RADkit.bundle-2.0.0-beta.2-revit2025-2027.years", name);
+        Assert.True(CoreBundleAssetName.TryParseYearsMarker(name, out var version, out var years));
+        Assert.Equal("2.0.0-beta.2", version!.ToString());
+        Assert.Equal([2025, 2027], years);
+    }
+
+    [Theory]
+    [InlineData("RADkit.bundle-1.2.0.zip")]                  // the bundle itself
+    [InlineData("RADkit.bundle-1.2.0-revit.years")]          // no year
+    [InlineData("RADkit.bundle-1.2.0-revit2025-26.years")]   // a year that is not four digits
+    [InlineData("RADkit.bundle-1.2.0-revit2025-.years")]     // an empty year
+    [InlineData("RADkit.bundle-notaversion-revit2025.years")]
+    [InlineData("RADkit.bundle-1.2.0-revit2025.txt")]
+    [InlineData("rad.test.mod-1.2.0-revit2026.zip")]         // a module asset
+    public void TryParseYearsMarker_InvalidNames_ReturnsFalse(string name)
+    {
+        Assert.False(CoreBundleAssetName.TryParseYearsMarker(name, out _, out _), name);
+    }
+
+    [Fact] // older Cores must pass over it: it is neither a bundle, a module asset nor a zip they would log
+    public void AYearsMarker_IsNoBundle_NoModuleAsset_AndNoUnrecognisedZip()
+    {
+        const string marker = "RADkit.bundle-1.2.0-revit2025-2026-2027.years";
+
+        Assert.False(CoreBundleAssetName.TryParse(marker, out _));
+        Assert.False(UpdateAssetName.TryParse(marker, out _, out _, out _));
+        Assert.False(UpdateAssetName.IsUnrecognisedZip(marker));
+    }
+
+    [Fact] // the release publishes the marker pack-bundle.ps1 writes
+    public void PackBundleWritesTheYearsMarker_AndTheReleaseUploadsIt()
+    {
+        var packBundle = File.ReadAllText(Path.Combine(TestAssets.RepoRoot, "tools", "pack-bundle.ps1"));
+        var release = File.ReadAllText(Path.Combine(TestAssets.RepoRoot, ".github", "workflows", "release.yml"));
+
+        Assert.True(packBundle.Contains("\"RADkit.bundle-$version-revit$(($RevitYears | Sort-Object) -join '-').years\"", StringComparison.Ordinal),
+            "tools/pack-bundle.ps1 no longer writes RADkit.bundle-{Version}-revit{years}.years beside the bundle, the name " +
+            "CoreBundleAssetName.TryParseYearsMarker reads.");
+        Assert.True(release.Contains("RADkit.bundle-*-revit*.years", StringComparison.Ordinal),
+            ".github/workflows/release.yml no longer uploads and publishes the years marker beside the bundle.");
+    }
 }
 
 /// <summary>
