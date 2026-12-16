@@ -115,7 +115,7 @@ pwsh tools\smoke\Save-RibbonImage.ps1 -Year 2026 -Tab 'RAD·kit Test' -OutDirect
   - the tab has panels;
   - the image shows the theme asked for, judged by its mean brightness (`Get-SmokeImageTheme`).
 
-  The session's RAD·kit warnings and errors follow the line.
+  The session's RAD·kit warnings and errors follow the line, each with its time and message.
 - **In a leg.** Call `Save-SmokeRibbonImage -Paths -Tab -Theme -Path`, which returns the same result.
 
 ## Driving Revit unattended (TASK-110)
