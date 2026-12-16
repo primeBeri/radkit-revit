@@ -405,6 +405,9 @@ dotnet run --project tools/RadKit.Revit.IconHelper -- generate --manifest ./modu
 
 # Generate specific icons
 dotnet run --project tools/RadKit.Revit.IconHelper -- generate sync import_export link --output ./icons
+
+# Core's fallback icon, the RAD·kit mark, from docs/assets (run from the repository root; TASK-345)
+dotnet run --project tools/RadKit.Revit.IconHelper -- mark
 ```
 
 For each icon name, generates 4 files:
@@ -427,7 +430,9 @@ Each glyph is drawn on Material's 24-unit grid, so every icon has the same optic
 
 1. `IconResolver` receives an icon name and the current theme
 2. Looks for `icons/{name}_{size}_{theme}.png` in the module's directory
-3. If not found, falls back to a default placeholder icon shipped with the core
+3. If not found, or the button declares no icon, falls back to the RAD·kit mark, embedded in Core (TASK-345): the dark
+   variant in the dark theme, the ink one in light, the heavy cut at 16 px. A missing file is logged once. The fallback
+   is tracked like any icon, so it switches theme too. `radkit-icons mark` renders it from `docs/assets`.
 4. Custom icons (hand-crafted PNGs following the naming convention) take precedence — the Icon Helper skips existing files unless `--force` is passed
 
 ### Theme Switching

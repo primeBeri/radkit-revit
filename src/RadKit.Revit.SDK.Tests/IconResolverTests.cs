@@ -121,6 +121,95 @@ public sealed class IconResolverTests : IDisposable
         }
     }
 
+    // TASK-345: a button with no icon shows the fallback, the RAD·kit mark: one image per size and theme.
+    [StaFact]
+    public void Resolve_NoIconName_ReturnsTheFallback_OfItsSizeAndTheme()
+    {
+        var dir = CreateModuleIconDir();
+        try
+        {
+            foreach (var size in new[] { 16, 32 })
+                foreach (var isDark in new[] { true, false })
+                    foreach (var name in new[] { null, "", "  " })
+                    {
+                        var fallback = IconResolver.Fallback(size, isDark);
+                        Assert.NotNull(fallback);
+                        Assert.Same(fallback, IconResolver.Resolve(name, size, isDark, dir));
+                    }
+
+            Assert.NotSame(IconResolver.Fallback(32, true), IconResolver.Fallback(32, false));
+            Assert.NotSame(IconResolver.Fallback(16, true), IconResolver.Fallback(32, true));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // TASK-345: a declared icon whose file is missing shows the fallback and says which file it looked for, once.
+    [StaFact]
+    public void Resolve_MissingFile_ReturnsTheFallback_AndWarnsOnce_NamingTheFile()
+    {
+        LogCapture.Install();
+        var dir = CreateModuleIconDir();
+        try
+        {
+            var first = IconResolver.Resolve("does-not-exist", 32, true, dir);
+            var again = IconResolver.Resolve("does-not-exist", 32, true, dir);
+
+            Assert.Same(IconResolver.Fallback(32, true), first);
+            Assert.Same(first, again);
+            var logged = Assert.Single(LogCapture.Matching("FilePath", Path.Combine(dir, "does-not-exist_32_D.png")));
+            Assert.Equal(Serilog.Events.LogEventLevel.Warning, logged.Level);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // TASK-345: a reload clears the module's cache, and its still-missing files are reported again in that reload's log.
+    [StaFact]
+    public void ClearModuleCache_ReportsAStillMissingFileAgain()
+    {
+        LogCapture.Install();
+        var dir = CreateModuleIconDir();
+        try
+        {
+            IconResolver.Resolve("does-not-exist", 16, false, dir);
+            IconResolver.ClearModuleCache(dir);
+            IconResolver.Resolve("does-not-exist", 16, false, dir);
+
+            Assert.Equal(2, LogCapture.Matching("FilePath", Path.Combine(dir, "does-not-exist_16_L.png")).Count);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    // TASK-345: the warnings are cleared by the same key as the bitmaps, so any directory string the cache clears by
+    // (here with forward slashes) also re-arms its missing-file warnings.
+    [StaFact]
+    public void ClearModuleCache_ReArmsTheWarnings_ForTheDirectoryStringItCachesBy()
+    {
+        LogCapture.Install();
+        var dir = CreateModuleIconDir();
+        var slashed = dir.Replace('\\', '/');
+        try
+        {
+            IconResolver.Resolve("does-not-exist", 16, false, slashed);
+            IconResolver.ClearModuleCache(slashed);
+            IconResolver.Resolve("does-not-exist", 16, false, slashed);
+
+            Assert.Equal(2, LogCapture.Matching("FilePath", Path.Combine(slashed, "does-not-exist_16_L.png")).Count);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     // AC #4b — a placeholder fallback is never cached: once the real file appears, it is picked up.
     [StaFact]
     public void Resolve_MissingThenFileAppears_ReturnsRealIconNotStalePlaceholder()

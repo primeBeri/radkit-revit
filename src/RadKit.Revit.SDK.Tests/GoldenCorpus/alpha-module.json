@@ -67,6 +67,21 @@
                 "Stacked": []
               },
               {
+                "Type": "Push",
+                "Name": "NoIcon",
+                "Text": "No\nIcon",
+                "Command": "AlphaModule.HelloCommand",
+                "Tooltip": "Declares no icon: shows the RAD·kit mark",
+                "TooltipLong": null,
+                "Icon": null,
+                "Url": null,
+                "HelpUrl": null,
+                "Availability": null,
+                "Highlight": null,
+                "Items": [],
+                "Stacked": []
+              },
+              {
                 "Type": "ResourceLink",
                 "Name": "RAD.kit Repo",
                 "Text": "Repo",

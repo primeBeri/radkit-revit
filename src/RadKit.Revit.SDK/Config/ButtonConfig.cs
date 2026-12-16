@@ -65,8 +65,8 @@ public class ButtonConfig
 
     /// <summary>
     /// Icon name (maps to a file in the module's <c>icons/</c> directory).
-    /// <para><b>Failure mode: n/a (cosmetic string).</b> A missing icon file falls back to the
-    /// existing static placeholder (<c>RadKit.Revit.Core.Icons.IconResolver</c>) — not a
+    /// <para><b>Failure mode: n/a (cosmetic string).</b> With no icon, or a missing icon file, the button shows the
+    /// RAD·kit mark (<c>RadKit.Revit.Core.Icons.IconResolver</c>); a missing file is logged. Not a
     /// deserialization concern.</para>
     /// </summary>
     public string? Icon { get; set; }

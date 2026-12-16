@@ -21,8 +21,9 @@ Background: `.claude/history/rules/wpf.md` and
 - Keep two caches: `_moduleCache` (disk, keyed `{iconDir}|{name}|{size}|{D|L}`, lower-invariant) and
   `_coreCache` (embedded, never evicted). Only `_moduleCache` is ever cleared.
 - Check the cache **before** any `File.Exists`/`GetManifestResourceStream` — a hit must be zero-I/O.
-- Cache only successful loads, never misses — a miss must keep returning the unchanged placeholder and
-  pick up an icon file added later in the session.
+- Cache only successful loads, never misses — a miss must keep returning the unchanged fallback (the RAD·kit mark)
+  and pick up an icon file added later in the session. The once-per-file missing-file warning set
+  (`_warnedMissing`) is keyed like `_moduleCache`, and `ClearModuleCache` clears both by the same prefix.
 - Every cached `BitmapImage` must be frozen (`LoadFromStream` freezes) — instances are shared across
   buttons and threads.
 - Evict through `ThemeManager.ClearModule` (which calls `IconResolver.ClearModuleCache`); don't add
@@ -51,7 +52,8 @@ Background: `.claude/history/rules/wpf.md` and
   never apply.
 - Look up each tracked button's icon by live item name in `BuildProxyNameToIconMap` (built on
   `RibbonLeafWalker`, `ribbon.md`), then write the fresh `(Button, Icon, Dir)` back into
-  `TrackedButtons` (`RemoveAll` + `Add`); drop tracking if the icon or button is gone.
+  `TrackedButtons` (`RemoveAll` + `Add`); drop tracking if the button is gone. A button with no icon maps to `""`,
+  which resolves to the RAD·kit mark (TASK-345), so it stays tracked.
 - The map must cover dropdown items (same slot pool as top-level buttons) and exhausted placeholders
   (`ProxyNaming` composite name), or those items fall out of tracking on the first reload.
 - Dropdown (`pulldown`/`split-button`) items get icons via `ApplyIcons(…, small: false)` (16 px row +

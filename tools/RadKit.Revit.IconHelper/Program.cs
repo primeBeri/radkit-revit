@@ -40,6 +40,27 @@ generateCommand.SetAction(parseResult =>
     return IconGenerator.Run(names, manifest, outputDir, force);
 });
 
+var assetsOption = new Option<DirectoryInfo>("--assets")
+{
+    Description = "Folder of the brand's mark SVGs (default: docs/assets)",
+    DefaultValueFactory = _ => new DirectoryInfo(Path.Combine("docs", "assets")),
+};
+
+var markOutputOption = new Option<DirectoryInfo>("--output")
+{
+    Description = "Output directory (default: src/RadKit.Revit.Core/Resources)",
+    DefaultValueFactory = _ => new DirectoryInfo(Path.Combine("src", "RadKit.Revit.Core", "Resources")),
+};
+
+var markCommand = new Command("mark",
+    "Render the RAD·kit mark as Core's fallback icon (placeholder_{16|32}_{D|L}.png), for a button with no icon or a missing icon file. Run from the repository root.")
+{
+    assetsOption,
+    markOutputOption,
+};
+markCommand.SetAction(parseResult => MarkRenderer.Run(parseResult.GetValue(assetsOption)!, parseResult.GetValue(markOutputOption)!));
+
 var root = new RootCommand("radkit-icons — RAD·kit Icon Generator");
 root.Add(generateCommand);
+root.Add(markCommand);
 return root.Parse(args).Invoke();

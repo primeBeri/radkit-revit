@@ -109,7 +109,7 @@ is read as `push`.
 | `url` | string | none | `resource-link` | soft-fail-the-element: missing on a `resource-link`. |
 | `tooltip` | string | none | all | n/a. |
 | `tooltip-long` | string | none | all | n/a. Expanded tooltip. |
-| `icon` | string | none | all | n/a. File in the module's `icons/` folder; a missing file falls back to a placeholder. |
+| `icon` | string | none | all | n/a. File in the module's `icons/` folder. With no `icon`, or a missing file, the button shows the RAD·kit mark in the current theme; a missing file also logs a warning naming it. |
 | `help-url` | string | none | all | soft-fail-the-element: not an absolute `http` or `https` URL warns and the help link is dropped. |
 | `availability` | preset | `document-open` | `push`, `resource-link`, in every position | soft-fail: an unknown value warns and becomes `document-open`. Values below. |
 | `highlight` | `none`, `new`, `updated` | none (inherit the module's) | `push`, `resource-link` | soft-fail: an unknown value warns and acts as `none`, so it hides the badge rather than inheriting. |

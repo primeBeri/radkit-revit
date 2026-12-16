@@ -52,7 +52,7 @@ A module is a folder in `%APPDATA%\RadKit\Revit\{year}\Modules\` holding:
 | The assembly (`Acme.Modules.Survey.Main.dll`) | Your code. The project sets `<RadKitModule>true</RadKitModule>`, which brings the deploy, validation and pack targets ([module-csproj.md](module-csproj.md)) |
 | `module.huml` | The manifest: identity, compatibility and ribbon ([module-manifest.md](module-manifest.md)) |
 | The entry class | The type `entry-type` names. It implements `IRadKitModule`; see [the lifecycle](#5-the-lifecycle) |
-| `icons\` | Button icons, `{name}_{size}_{D\|L}.png`: `star_32_D.png` for the dark theme, `star_32_L.png` for light, at 16 and 32 px. The manifest's `icon: "star"` picks all four. A missing file shows a placeholder |
+| `icons\` | Button icons, `{name}_{size}_{D\|L}.png`: `star_32_D.png` for the dark theme, `star_32_L.png` for light, at 16 and 32 px. The manifest's `icon: "star"` picks all four. A button with no icon, or a missing file, shows the RAD·kit mark |
 | Your dependencies | Copied beside the assembly; the module loads its own copies ([module-publishing.md](module-publishing.md)) |
 
 Each module loads into its own collectible `AssemblyLoadContext`, so it can be reloaded and updated without
