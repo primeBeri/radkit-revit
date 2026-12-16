@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T16:27:28Z'
-updated_date: '2026-12-16T07:29:08Z'
+updated_date: '2026-12-16T07:36:40Z'
 labels:
   - post-v1
   - bug
@@ -50,6 +50,8 @@ Task 1 (Standard, TDD): FileSystemSource.ListZipsAsync with a static in-flight m
 Triage (Claude, 2026-12-09, a minor call): post-v1. Revit stays responsive (the check returns at its bound); only pool workers are held, and they free themselves when Windows gives up on the share. Revisit if repeated checks against a dead share show up in support.
 
 Validation: R25/R26/R27 0 warnings, headless 2070/2070 each before the rebase onto #58; after it 2074/2074 (floor 2074); format clean. Inline self-review against updater-sources.md. Smoke: not needed (a reachable source lists as before; the join only applies while a listing is running). Learning capture: updater-sources.md line. No drafts.
+
+CI R26 failed once on the join test (2 listings, expected 1): on a busy runner the first check's pool thread started after its 200 ms bound, so the later check listed and finished first and the late thread listed afresh. Correct behaviour; the tests now wait for the first listing to start (SpinWait). Re-run 3x on R26 locally, green.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
