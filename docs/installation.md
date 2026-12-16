@@ -221,6 +221,11 @@ A zip of a module you already have (the same GUID and id) installs as an update,
 **Update Modules** does. That is also how you repair a module whose `module.huml` no longer reads: reinstall it from
 its zip. Once a source offers a newer version, the module's row says **Update available** with an **Update** button.
 
+**Reload or update every module at once:** Module Management's **Reload all** does what the ribbon's **Reload Modules**
+does: after asking you to save your model, it unloads every module, rescans the `Modules` folder and loads them again.
+**Update all…** opens **Update Modules** with every available update ticked, RAD·kit Core included; nothing is installed
+until you press **Update**, and when there is nothing to update it says so.
+
 **Remove a module:** in that year's Revit, open **RAD·kit > Module Management** and choose **Remove** on its row,
 whatever its state (Active, Disabled or Error). After you confirm, the module is unloaded, its buttons are hidden
 (restart Revit to free their place on the ribbon), and its folder leaves `Modules` for

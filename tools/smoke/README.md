@@ -33,7 +33,9 @@ BetaModule and drives Revit's UI to update it in session after its window was sh
 About › Copy Diagnostics and reads the report it saves and copies. `legs\task-133.ps1` (RC-81) builds AlphaModule and
 minimises the Output window three times, bringing it back by the ribbon, by output and by a failing command.
 `legs\task-351.ps1` (RC-83) builds AlphaModule and clicks its Hello button with real mouse and keyboard input, holding
-Shift or Ctrl: Revit must stay in the foreground, so leave the machine alone while it runs.
+Shift or Ctrl: Revit must stay in the foreground, so leave the machine alone while it runs. `legs\task-346.ps1` holds
+your `config.huml` for a leg-only update source, then drives Module Management's Update all (nothing offered; then
+Beta one patch up, ticked, cancelled) and Reload all (confirmed; every module reloaded, the rows back).
 Every start opens a model, so Revit must be signed in to an Autodesk account; signed out, every leg times out.
 
 | Leg | Arrange | Checks |
@@ -50,6 +52,7 @@ Every start opens a model, so Revit must be signed in to an Autodesk account; si
 | 312-1 | BetaModule built and installed, a copy one patch version up zipped | after its window is shown, its Refresh button clicked (a module Click handler, TASK-325, updating two rows bound to a module view model, TASK-327) and the window closed, Install from file updates it in session: no unload timeout, the new version installed, Beta's folder restored |
 | 039-1 | nothing; the year's installed modules | About names the Revit and .NET versions; Copy Diagnostics says the report is on the clipboard and saved; the saved file has every section and names this Revit's log file; the clipboard holds the same text |
 | 133-1 | AlphaModule built and installed | the Output window's title bar has no Minimise; minimised (as Win+Down does): the ribbon button restores and activates it, Create Demo's output restores it without taking Revit's focus, ThrowTest restores it from the Log tab onto the Output tab; the save prompt is answered "don't save" |
+| 346-1 | BetaModule built and installed; `config.huml` held and rewritten with one empty `path` source | Update all with nothing offered says all are up to date and opens no Updates window; with Beta one patch up on the source, the Updates window ticks it, and cancelling installs and stages nothing; Reload all asks to save, unloads Alpha and Beta and loads the folder again, and the window lists them again; `config.huml` back byte for byte |
 | 351-1 | AlphaModule built and installed | Hello Alpha clicked with real input: first with Shift let go at once, then plainly, with Shift, Ctrl, Shift+Ctrl, and a Shift let go at once; Tool One in More Tools2 with Shift and with Ctrl; Split Demo's face with Shift (the split drop-down's item is RC-83's by-hand step). Each run logs the keys it saw (`"Shift"`, `"None"`, `"Control"`, `"Control, Shift"`, …); Revit must stay in front (a click is skipped, failing, if not) |
 
 To add a leg, add an entry `@{ Id; Title; Run = { param($Paths, $Configuration, $Result) ... } }` to a leg file. It
