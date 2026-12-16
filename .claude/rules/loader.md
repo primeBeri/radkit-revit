@@ -26,8 +26,8 @@ that method is first JIT-compiled.
 - Keep `CommandRegistry` free of Revit-typed fields (it holds `UIApplication` via an AppDomain-store
   property) — `LoadModule` touches it on the success path.
 - Keep owned panels / tracked buttons out of the loader record: `ModuleRibbonState` in
-  `ModuleRibbonRegistry`, keyed by `DirectoryPath` so they survive `ReloadAll` (a plain static
-  dictionary, UI thread only).
+  `ModuleRibbonRegistry`, keyed by the module's GUID (`RibbonStateKey`) so they survive `ReloadAll` and a renamed
+  folder: live items are named after the GUID (a plain static dictionary, UI thread only).
 - Keep `ModuleCompatibilityGate`, `SemVersion`, `CoreVersionInfo` and `PathContainment` free of
   `Autodesk.Revit.*` / `System.Windows.*` — all are headless-tested.
 

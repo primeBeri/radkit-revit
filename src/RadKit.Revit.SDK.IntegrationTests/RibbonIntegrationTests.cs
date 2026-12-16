@@ -54,6 +54,9 @@ public class RibbonIntegrationTests
     private const string SeparatorPanel = "RAD·kit IntegSeparator";
     private const string SeparatorBuilt = "RAD·kit IntegSeparator2";
     private const string SeparatorAdded = "RAD·kit IntegSeparator3";
+    // TASK-309: a module folder renamed while Revit runs.
+    private static readonly Guid RenameGuid = Guid.Parse("a0270000-0000-0000-0000-000000000150");
+    private const string RenamePanel = "RAD·kit IntegRenamed";
     // TASK-228: a panel another add-in made, under the name a module declares.
     private static readonly Guid ForeignGuid = Guid.Parse("a0270000-0000-0000-0000-000000000110");
     private const string ForeignTab = "RAD·kit ForeignTab";
@@ -94,7 +97,7 @@ public class RibbonIntegrationTests
             // AC #1 — the declared panel + button exist under the RAD·kit tab.
             var panel = _uiapp.GetRibbonPanels(CoreTab).FirstOrDefault(p => p.Name == Panel);
             Assert.That(panel, Is.Not.Null, "the declared panel should be created under the RAD·kit tab");
-            Assert.That(ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).OwnedPanels, Does.Contain(panel));
+            Assert.That(ModuleRibbonRegistry.GetOrCreate(record).OwnedPanels, Does.Contain(panel));
 
             // The push button is named by its proxy slot's full type name.
             var slotBefore = ProxyTypePool.AssignCommandSlot(RibbonGuid, Panel, Button);
@@ -187,7 +190,7 @@ public class RibbonIntegrationTests
             Assert.That(TabExists(LateTab), Is.True, "the missing tab should be created after startup");
             var panel = _uiapp.GetRibbonPanels(LateTab).FirstOrDefault(p => p.Name == LatePanel);
             Assert.That(panel, Is.Not.Null, "the module's panel should be built on its new tab");
-            Assert.That(ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).OwnedPanels, Does.Contain(panel));
+            Assert.That(ModuleRibbonRegistry.GetOrCreate(record).OwnedPanels, Does.Contain(panel));
             var slot = ProxyTypePool.AssignCommandSlot(LateTabGuid, LatePanel, Button);
             Assert.That(panel!.GetItems().Any(i => i.Name == slot!.FullName), Is.True,
                 "the panel's push button should be built too");
@@ -219,7 +222,7 @@ public class RibbonIntegrationTests
             Assert.That(outcome.SkipReason, Does.Contain("another add-in").And.Contain(ForeignPanel));
             Assert.That(outcome.Conflict, Is.True, "renaming the panel fixes it, not a restart");
             Assert.That(foreign.GetItems(), Has.Count.EqualTo(itemsBefore), "no button may land in the other add-in's panel");
-            Assert.That(ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).OwnedPanels, Does.Not.Contain(foreign));
+            Assert.That(ModuleRibbonRegistry.GetOrCreate(record).OwnedPanels, Does.Not.Contain(foreign));
             RibbonBuilder.HideModulePanels(record);
             Assert.That(foreign.Visible, Is.True, "disabling the module must not hide the other add-in's panel");
         }
@@ -231,7 +234,7 @@ public class RibbonIntegrationTests
     /// tuple: NUnit's <c>Matches&lt;T&gt;</c> throws, rather than fails, when an item is not a <c>T</c> (TASK-352).
     /// </summary>
     private static List<string> TrackedButtonNames(ModuleRecordState record) =>
-        ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons.Select(t => t.Button.Name).ToList();
+        ModuleRibbonRegistry.GetOrCreate(record).TrackedButtons.Select(t => t.Button.Name).ToList();
 
     [Test]
     public void Ribbon_AButtonWithNoIcon_ShowsTheRadKitMark_AndIsTrackedForTheTheme_AcrossReload()
@@ -387,7 +390,7 @@ public class RibbonIntegrationTests
             Assert.That(TrackedButtonNames(record), Does.Contain(extraSlot.FullName),
                 "a panel shown again should have its buttons tracked for the theme again");
             // Tracking is dropped and re-added by reference: Revit must hand back the item objects it built.
-            var tracked = ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).TrackedButtons
+            var tracked = ModuleRibbonRegistry.GetOrCreate(record).TrackedButtons
                 .Where(t => t.Button.Name == extraSlot.FullName).ToList();
             Assert.That(tracked, Has.Count.EqualTo(1), "a button shown again should be tracked once");
             Assert.That(ReferenceEquals(tracked[0].Button, again.GetItems().Single(i => i.Name == extraSlot.FullName)), Is.True,
@@ -593,6 +596,39 @@ public class RibbonIntegrationTests
             var added = AdWindowsBridge.ItemKinds(PanelOn(CoreTab, SeparatorAdded))!;
             Assert.That(added.Count(k => k == "RibbonSeparator"), Is.EqualTo(1),
                 $"the reload should draw the added separator; items: {string.Join(", ", added)}");
+        }
+        finally { CleanUp(loader, dir); }
+    }
+
+    [Test]
+    public void AModuleFolderRenamedInSession_ShowsItsPanelAgain_OnReloadAll()
+    {
+        // TASK-309: ribbon state was keyed by folder, so the renamed folder started with none, built into its own hidden
+        // panel ('The name already exists' for every button, the panel left hidden). Keyed by GUID, it shows and diffs.
+        AssertCoreTabPresent();
+
+        var dir = RetargetedRibbonFixture(RenameGuid, RenamePanel);
+        var loader = new ModuleLoader();
+        try
+        {
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            RibbonBuilder.BuildModuleRibbon(loader.SnapshotModules().Single(), _uiapp);
+            var slot = ProxyTypePool.AssignCommandSlot(RenameGuid, RenamePanel, Button)!;
+
+            // Modules load from a shadow copy, so the folder can be renamed while Revit runs.
+            Directory.Move(Path.Combine(dir, "RibbonFixtureModule"), Path.Combine(dir, "RibbonFixtureRenamed"));
+            var reports = loader.ReloadAll(dir, _uiapp);
+
+            var record = loader.SnapshotModules().Single();
+            Assert.That(record.State, Is.EqualTo(ModuleState.Active), record.ErrorMessage);
+            Assert.That(Path.GetFileName(record.DirectoryPath), Is.EqualTo("RibbonFixtureRenamed"));
+            var panel = PanelOn(CoreTab, RenamePanel);
+            Assert.That(panel.Visible, Is.True, "the panel should be shown again, not left hidden");
+            Assert.That(panel.GetItems().Count(i => i.Name == slot.FullName), Is.EqualTo(1), "its button should not be built twice");
+            Assert.That(panel.GetItems().Single(i => i.Name == slot.FullName).Visible, Is.True);
+            Assert.That(CommandRegistry.TryGetEntry(slot.FullName!, out _), Is.True, "its button should dispatch");
+            Assert.That(reports.SelectMany(r => r.Items).Where(i => i.Tier == RibbonSyncTier.RestartRequired), Is.Empty,
+                "nothing should need a restart");
         }
         finally { CleanUp(loader, dir); }
     }
