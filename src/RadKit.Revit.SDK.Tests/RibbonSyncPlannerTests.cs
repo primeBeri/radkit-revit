@@ -308,14 +308,37 @@ public class RibbonSyncPlannerTests
     }
 
     [Fact]
-    public void AnAddedMarker_IsBuilt_AsAnyNewButtonIs()
+    public void AnAddedTopLevelSeparator_PlansNothing()
     {
-        // It owns no live item to restore, so it goes to the build path, which adds a separator at the panel end.
+        // TASK-305: RibbonBuilder never builds a top-level separator, in session or at start-up, so a plan to build one
+        // was reported as 'added at the end' though nothing changed.
         var plan = Plan(Built(Panel("P", Push("A"))), Ribbon(Panel("P", Push("A"), Marker(ButtonType.Separator))), "P/A");
 
-        var build = Assert.Single(plan.Buttons);
-        Assert.Equal((ButtonSyncKind.Build, ButtonType.Separator), (build.Kind, build.Button.Type));
-        Assert.Empty(build.ItemNames);
+        Assert.Empty(plan.Buttons);
+    }
+
+    [Fact]
+    public void AnAddedSlideout_IsReportedForTheNextRestart_AndNothingIsBuilt()
+    {
+        // TASK-305: the slideout is made only while a panel is built (AddSlideOut), so one added to a kept panel takes effect
+        // at the next start; the buttons after it stay where they are until then.
+        var plan = Plan(Built(Panel("P", Push("A"))), Ribbon(Panel("P", Push("A"), Marker(ButtonType.Slideout))), "P/A");
+
+        var action = Assert.Single(plan.Buttons);
+        Assert.Equal((ButtonSyncKind.AfterRestart, ButtonType.Slideout, RibbonSyncTier.RestartRequired),
+            (action.Kind, action.Button.Type, action.Tier));
+        Assert.Equal("a slideout was added", action.Reason);
+        Assert.Empty(action.ItemNames);
+    }
+
+    [Fact]
+    public void AnAddedSlideout_IsNoticed_UnderAppliesAfterARestart()
+    {
+        var report = new RibbonSyncReport("m");
+        report.Add(RibbonSyncTier.RestartRequired, "Tools", string.Empty, "a slideout was added");
+
+        Assert.Equal(["Applies only after a Revit restart:", "  • panel 'Tools' — a slideout was added"],
+            RibbonSyncReport.ComposeNoticeLines([report]));
     }
 
     [Fact]

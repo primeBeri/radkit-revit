@@ -110,6 +110,17 @@ internal static class RibbonSyncPlanner
             var existed = Keys(before);
             foreach (var button in Buttons(after).Where(b => !existed.Contains(b.Name)))
             {
+                // Markers have no item to build (TASK-305). A top-level separator is never built, at start-up either; the
+                // slideout is made only while a panel is built, so it appears at the next start.
+                if (button.Type == ButtonType.Separator)
+                    continue;
+                if (button.Type == ButtonType.Slideout)
+                {
+                    actions.Add(Action(ButtonSyncKind.AfterRestart, button, [], RibbonSyncTier.RestartRequired,
+                        "a slideout was added"));
+                    continue;
+                }
+
                 var names = liveNamesOf(key.Panel, button);
                 var live = names.Count(liveItems.Contains);
                 if (names.Count > 0 && live == names.Count)
