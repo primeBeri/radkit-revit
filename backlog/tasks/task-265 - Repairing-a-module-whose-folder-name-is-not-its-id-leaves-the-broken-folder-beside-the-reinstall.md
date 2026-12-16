@@ -6,12 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T02:31:44Z'
-updated_date: '2026-12-10T02:33:59Z'
+updated_date: '2026-12-16T03:42:51Z'
 labels:
   - post-v1
   - bug
 milestone: m-19
 dependencies: []
+priority: low
+type: bug
 ordinal: 90600
 ---
 

@@ -1,34 +1,15 @@
-using System.Diagnostics;
 using Autodesk.Revit.Attributes;
-using Autodesk.Revit.UI;
-using Nice3point.Revit.Toolkit.External;
 
 namespace RadKit.Revit.Core.Commands;
 
-/// <summary>
-/// Opens the configured Modules directory in Windows Explorer.
-/// Satisfies LINK-01: quick-link to modules folder from Core ribbon.
-/// </summary>
+/// <summary>Links › Open Modules Folder: the configured Modules directory in Explorer (LINK-01).</summary>
 [Transaction(TransactionMode.Manual)]
-public class OpenModulesFolderCommand : ExternalCommand
+[Regeneration(RegenerationOption.Manual)]
+public sealed class OpenModulesFolderCommand : OpenFolderCommand
 {
-    public override void Execute()
-    {
-        var dir = App.Current?.Config.ModulesDirectory;
+    /// <inheritdoc/>
+    protected override string Label => "Modules";
 
-        if (!string.IsNullOrWhiteSpace(dir))
-        {
-            // UseShellExecute = true is mandatory on .NET 8.
-            // The two-argument Process.Start overload silently fails because
-            // .NET 8 defaults UseShellExecute to false (G-01).
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"\"{dir}\"",
-                UseShellExecute = true
-            });
-        }
-
-        Result = Autodesk.Revit.UI.Result.Succeeded;
-    }
+    /// <inheritdoc/>
+    protected override string? Folder => App.Current?.Config.ModulesDirectory;
 }

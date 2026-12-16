@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-13T00:01:44Z'
-updated_date: '2026-12-13T00:02:04Z'
+updated_date: '2026-12-16T03:40:35Z'
 labels:
   - bug
   - loader
@@ -14,6 +14,7 @@ labels:
 milestone: m-20
 dependencies: []
 priority: low
+type: bug
 ordinal: 90340
 ---
 

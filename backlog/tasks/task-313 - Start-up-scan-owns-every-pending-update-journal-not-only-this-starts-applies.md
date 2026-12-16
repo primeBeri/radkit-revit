@@ -4,7 +4,7 @@ title: Start-up scan owns every pending update journal, not only this start's ap
 status: To Do
 assignee: []
 created_date: '2026-12-11T08:38:40Z'
-updated_date: '2026-12-11T08:47:49Z'
+updated_date: '2026-12-16T03:40:35Z'
 labels:
   - bug
   - loader
@@ -13,6 +13,7 @@ labels:
 milestone: m-19
 dependencies: []
 priority: low
+type: bug
 ordinal: 90260
 ---
 
