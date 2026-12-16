@@ -457,7 +457,7 @@ internal sealed class ModuleLoader
         // Active run's here. Deleted once replaced, unless an older ALC is still alive: it may run from these files.
         var previousCopy = record.ShadowCopyPath;
         LoadModuleIsolated(record, revitApplication, ownsPendingApply: false);
-        if (record.LoadContextWeakRef?.IsAlive != true)
+        if (!record.AnyLeakedLoadContextAlive)
             DeleteStaleCopy(previousCopy, record);
         if (record.State != ModuleState.Active)
         {
@@ -1101,12 +1101,12 @@ internal sealed class ModuleLoader
     /// <returns>True when no ALC of the failed version is left alive.</returns>
     /// <remarks>OnUnload runs only when <see cref="ModuleRecordState.Module"/> is set, which is only while its OnLoad
     /// has returned (TASK-207, TASK-271). One that outlives the wait stays tracked in
-    /// <see cref="ModuleRecordState.LoadContextWeakRef"/> (unless an older ALC still alive is tracked there), so
+    /// <see cref="ModuleRecordState.LeakedLoadContexts"/>, beside any older one still alive (TASK-311), so
     /// <see cref="ModuleRecordState.HoldsLoadedCode"/> stays true and its shadow copy is kept.</remarks>
     private static bool ReleaseFailedLoad(ModuleRecordState record)
     {
         if (!HoldsLoadContext(record))
-            return record.LoadContextWeakRef?.IsAlive != true;
+            return !record.AnyLeakedLoadContextAlive;
         record.Error = null; // Core's own reference to that exception; the caller has taken ErrorMessage
         var weakRef = ShutDownAndInitiateUnload(record);
         var collected = WaitForUnload(weakRef, maxIterations: 3);
@@ -1116,8 +1116,7 @@ internal sealed class ModuleLoader
             Log.Information("Released the failed load of {ModuleId}", record.Manifest?.Id);
             return true;
         }
-        if (record.LoadContextWeakRef?.IsAlive != true) // an older unload's ALC still alive stays the one tracked
-            record.LoadContextWeakRef = weakRef;
+        record.TrackLeakedLoadContext(weakRef); // beside any older leak still alive (TASK-311)
         Log.Information("{ModuleId}'s failed load stays loaded, unused, until Revit restarts " +
             "(still referenced, usually by the exception it threw)", record.Manifest?.Id);
         return false;
@@ -1584,11 +1583,11 @@ internal sealed class ModuleLoader
         var weakRef = ShutDownAndInitiateUnload(record);
         var unloaded = WaitForUnload(weakRef);
         Diagnostics.UnloadHistory.Session.Record(record.IdOrFolder, unloaded, DateTimeOffset.Now);
-        // Kept only while the ALC is still alive: HoldsLoadedCode reads it, so its folder is not swapped in session. An
-        // older ALC still alive (a reload that went on past a leak, TASK-105 AC#8) stays the one tracked, as in
-        // ReleaseFailedLoad: a clean unload of the newer copy says nothing about it.
-        if (record.LoadContextWeakRef?.IsAlive != true)
-            record.LoadContextWeakRef = unloaded ? null : weakRef;
+        // Tracked only while the ALC is still alive: HoldsLoadedCode reads it, so its folder is not swapped in session. Any
+        // older ALC still alive (a reload that went on past a leak, TASK-105 AC#8) stays tracked beside it (TASK-311): a
+        // clean unload of the newer copy says nothing about it.
+        if (!unloaded)
+            record.TrackLeakedLoadContext(weakRef);
 
         if (!unloaded)
         {

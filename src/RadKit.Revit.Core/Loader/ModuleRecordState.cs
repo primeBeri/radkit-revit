@@ -93,11 +93,34 @@ internal sealed class ModuleRecordState
     /// <summary>The module's isolated AssemblyLoadContext. Null after successful unload.</summary>
     public ModuleLoadContext? LoadContext { get; set; }
 
+    private readonly List<WeakReference> _leakedLoadContexts = [];
+
     /// <summary>
-    /// Weak reference to the LoadContext for post-Unload() GC polling.
-    /// Tracks whether the ALC has been collected after Unload() is called.
+    /// Weak references to the module's ALCs that an unload, or the release of a failed load (TASK-207), left alive: every
+    /// one, not only the oldest (TASK-311), so <see cref="HoldsLoadedCode"/> stays true while any of them may still run,
+    /// and lazily load, from its shadow copy. The ones collected since are left out.
     /// </summary>
-    public WeakReference? LoadContextWeakRef { get; set; }
+    public IReadOnlyList<WeakReference> LeakedLoadContexts
+    {
+        get { lock (_leakedLoadContexts) return [.. _leakedLoadContexts.Where(w => w.IsAlive)]; }
+    }
+
+    /// <summary>Whether any ALC in <see cref="LeakedLoadContexts"/> is still alive. Reads only: safe off the UI thread.</summary>
+    public bool AnyLeakedLoadContextAlive
+    {
+        get { lock (_leakedLoadContexts) return _leakedLoadContexts.Any(w => w.IsAlive); }
+    }
+
+    /// <summary>Tracks an ALC that outlived its unload's wait (once; the collected ones are dropped here).</summary>
+    public void TrackLeakedLoadContext(WeakReference weakRef)
+    {
+        lock (_leakedLoadContexts)
+        {
+            _leakedLoadContexts.RemoveAll(w => !w.IsAlive);
+            if (weakRef.IsAlive && !_leakedLoadContexts.Contains(weakRef))
+                _leakedLoadContexts.Add(weakRef);
+        }
+    }
 
     /// <summary>
     /// The record's Error is an unload that missed the bounded GC wait (TASK-105): its code may still run, so it is not
@@ -126,7 +149,7 @@ internal sealed class ModuleRecordState
     /// finished collecting it. Its folder must not be swapped in session then (TASK-159). Best-effort: a record replaced
     /// by Reload Modules is not tracked; that is safe because modules run from a shadow copy.
     /// </summary>
-    public bool HoldsLoadedCode => LoadContext is not null || Module is not null || LoadContextWeakRef?.IsAlive == true;
+    public bool HoldsLoadedCode => LoadContext is not null || Module is not null || AnyLeakedLoadContextAlive;
 
     private readonly List<string> _notes = new();
 

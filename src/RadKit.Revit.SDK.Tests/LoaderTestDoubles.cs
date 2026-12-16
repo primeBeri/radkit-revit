@@ -38,6 +38,17 @@ internal sealed class FakeModuleActivator : IModuleActivator
         => new(factory, pinContexts);
 
     /// <summary>
+    /// Lets go of the <paramref name="index"/>th pinned ALC (creation order), so a GC can collect it once it is unloaded:
+    /// a leak that ends while another is still alive (TASK-311). Returns a weak reference to it.
+    /// </summary>
+    public WeakReference ReleasePinned(int index)
+    {
+        var released = new WeakReference(_pinned![index]);
+        _pinned[index] = null!;
+        return released;
+    }
+
+    /// <summary>
     /// Every shadow copy the loader activated from. A failed load's copy is overwritten on the
     /// record by the next load, so a test that reloads must delete these itself.
     /// </summary>

@@ -44,7 +44,7 @@ public sealed partial class ModuleLifecycleTests
         // ALC from a fresh shadow copy loads beside it, as Reload Modules already does.
         var pinnedByAThrow = Record(ModuleState.Error);
         var alive = new object();
-        pinnedByAThrow.LoadContextWeakRef = new WeakReference(alive);
+        pinnedByAThrow.TrackLeakedLoadContext(new WeakReference(alive));
         Assert.Equal(ErrorRecoveryKind.LoadFresh, ErrorRecovery.Classify(pinnedByAThrow));
         GC.KeepAlive(alive);
     }
@@ -413,6 +413,39 @@ public sealed partial class ModuleLifecycleTests
     }
 
     [Fact]
+    public void TwoLeaksOnOneRecord_TheFirstCollected_ARetryKeepsTheCopyTheSecondRunsFrom()
+    {
+        // TASK-311: one slot kept the oldest live ALC, so a second leak went untracked; once the first was collected,
+        // HoldsLoadedCode went false and a retry deleted the shadow copy the second still runs (and lazily loads) from.
+        var throwNext = false;
+        var activator = FakeModuleActivator.ForRecords(_ => throwNext ? new ThrowingModule() : new NoOpModule(), pinContexts: true);
+        var loader = InstallFixture(activator);
+        var record = Assert.Single(loader.Modules);
+
+        // The unload leaks the first ALC; the new load fails and its release leaks the second (TASK-207: no restart needed).
+        throwNext = true;
+        loader.ReloadModule(FixtureGuid, new object(), out _);
+        Assert.Equal(ModuleState.Error, record.State);
+        var secondCopy = record.ShadowCopyPath;
+        Assert.True(Directory.Exists(secondCopy), "a leaked copy is kept");
+
+        var first = activator.ReleasePinned(0);
+        for (var i = 0; i < 10 && first.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+        Assert.False(first.IsAlive, "the first leak should end once released");
+        Assert.True(record.HoldsLoadedCode, "the second leak is still alive");
+
+        throwNext = false;
+        loader.ReloadModule(FixtureGuid, new object(), out _);
+
+        Assert.Equal(ModuleState.Active, record.State);
+        Assert.True(Directory.Exists(secondCopy), "the copy a live leaked ALC runs from is never deleted");
+    }
+
+    [Fact]
     public void ACleanUnloadAfterALeak_KeepsTrackingTheLeakedAlc()
     {
         // Direction Check (Task 1): after AC#8's reload the old ALC is still alive; a later clean unload of the new copy
@@ -421,12 +454,12 @@ public sealed partial class ModuleLifecycleTests
         var record = Assert.Single(loader.Modules);
         var leakedAlc = new object();
         var leaked = new WeakReference(leakedAlc);
-        record.LoadContextWeakRef = leaked;
+        record.TrackLeakedLoadContext(leaked);
 
         loader.DisableModule(FixtureGuid);
 
         Assert.Equal(ModuleState.Disabled, record.State);
-        Assert.Same(leaked, record.LoadContextWeakRef);
+        Assert.Contains(leaked, record.LeakedLoadContexts);
         Assert.True(record.HoldsLoadedCode);
         GC.KeepAlive(leakedAlc);
     }
