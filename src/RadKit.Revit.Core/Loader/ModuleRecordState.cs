@@ -137,6 +137,12 @@ internal sealed class ModuleRecordState
     public IReadOnlyList<string> WpfClassesHoldingIt { get; set; } = [];
 
     /// <summary>
+    /// The module's types .NET's TypeDescriptor held when its unload timed out (TASK-335): typically a window bound to one
+    /// other than through INotifyPropertyChanged. Set and cleared with <see cref="WpfClassesHoldingIt"/>; names only.
+    /// </summary>
+    public IReadOnlyList<string> BoundTypesHoldingIt { get; set; } = [];
+
+    /// <summary>
     /// Why the record's Error waits for a restart, when it is an update whose swap or rollback did not finish: its folder
     /// may hold the version being thrown away, and its journal finishes at the next start (TASK-163). A sentence, shown
     /// when a retry is refused (<see cref="ErrorRecoveryKind.RestartRequired"/>). Cleared when a load starts.

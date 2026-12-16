@@ -290,6 +290,40 @@ public sealed partial class ModuleLifecycleTests
     }
 
     [Fact]
+    public void UpdateModule_AnUnloadHeldThroughTypeDescriptor_NamesTheTypeInTheMessage_TheNote_AndTheRefusal()
+    {
+        // TASK-335: a window bound to a module type other than through INotifyPropertyChanged keeps the module loaded
+        // through .NET's TypeDescriptor; say which type, and point its author at the binding rule.
+        var loader = InstallFixture(FakeModuleActivator.ForRecords(_ => new NoOpModule(), pinContexts: true));
+        loader.FindBoundTypesHolding = _ => ["Fixture.Point"];
+
+        loader.UpdateModule(FixtureGuid, StageFixtureUpdate("2.0.0"), new object(), out _, out var message);
+
+        var record = Assert.Single(loader.Modules);
+        var cause = ErrorRecovery.BoundTypeCause(["Fixture.Point"]);
+        Assert.Contains(cause, message);
+        Assert.Contains(ErrorRecovery.HoldNote(record), record.Notes);
+        Assert.Contains(cause, ErrorRecovery.HoldNote(record));
+        Assert.Contains("INotifyPropertyChanged", ErrorRecovery.HoldNote(record)); // what its author can change
+        Assert.DoesNotContain(ErrorRecovery.LeakNote, record.Notes);
+        Assert.Contains(cause, ErrorRecovery.RefusalMessage(record));
+    }
+
+    [Fact]
+    public void AnUnloadHeldByBothWpfClassesAndTypeDescriptor_NamesBoth()
+    {
+        var loader = InstallFixture(FakeModuleActivator.ForRecords(_ => new NoOpModule(), pinContexts: true));
+        loader.FindWpfTypesHolding = _ => ["Fixture.InfoWindow"];
+        loader.FindBoundTypesHolding = _ => ["Fixture.Point"];
+
+        loader.ReloadModule(FixtureGuid, new object(), out _);
+
+        var note = Assert.Single(Assert.Single(loader.Modules).Notes);
+        Assert.Contains(ErrorRecovery.WpfClassCause(["Fixture.InfoWindow"]), note);
+        Assert.Contains(ErrorRecovery.BoundTypeCause(["Fixture.Point"]), note);
+    }
+
+    [Fact]
     public void WpfClassCause_SaysClassOrClasses()
     {
         Assert.Contains("a class from its assemblies", ErrorRecovery.WpfClassCause(["A.W"]));

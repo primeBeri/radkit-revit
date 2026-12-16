@@ -144,8 +144,10 @@ A reload frees the old copy only when nothing outside the module still points in
 
 And when you build a window: make it a plain `new Window { … }`, never a subclass of a WPF type, and bind only to
 objects that implement `INotifyPropertyChanged`, with properties of plain types (text, numbers, `bool`,
-`DateTimeOffset`). A module that cannot be freed still reloads, but its old copy stays in memory until Revit closes,
-and the log says so.
+`DateTimeOffset`); never show a module object itself as a window's content or as a list item without a
+`DisplayMemberPath`. A module that cannot be freed still reloads, but its old copy stays in memory until Revit closes.
+The log and the module's row in Module Management say so, and name the window class or bound type that held it
+when RAD·kit can tell.
 
 ## 6. Rebuild and reload
 

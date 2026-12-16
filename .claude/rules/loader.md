@@ -53,7 +53,7 @@ that method is first JIT-compiled.
   showed, and a module type WPF described through `TypeDescriptor` (a bound source without `INotifyPropertyChanged`, a module
   enum property, a module object shown as content; TASK-327), which .NET never lets go; `WpfAssemblyCacheScrubber`
   clears only the UI thread's binding-engine caches. An unload that misses the bounded GC wait marks the module `Error` ("restart
-  Revit"), never silently `Unloaded`, and names such classes (`WpfTypeCachePins`).
+  Revit"), never silently `Unloaded`, and names what held it (`WpfTypeCachePins`, `TypeDescriptorPins`).
 - In a test asserting collection, take the `WeakReference` in a `NoInlining` helper that returns
   **before** the unload/reload call (never in the same frame, as above), then assert the weak reference
   with no extra GC —
