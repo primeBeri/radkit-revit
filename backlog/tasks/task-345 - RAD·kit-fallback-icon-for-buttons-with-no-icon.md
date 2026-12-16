@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:06:52Z'
-updated_date: '2026-12-16T01:02:42Z'
+updated_date: '2026-12-16T11:21:54Z'
 labels:
   - icons
   - ribbon
@@ -100,6 +100,8 @@ Verification:
 - Ribbon-image smoke (Save-RibbonImage.ps1) OK on 2025, 2026 and 2027, Light and Dark: No Icon shows the mark. A missing-file run on 2026 showed the mark on every button using the removed icon, with one warning per file.
 - Live theme switch on 2026 through rvt-mcp: Light to Dark to Light, and No Icon's Image and LargeImage were the mark of the new theme after each switch. Revit.ini was restored byte for byte.
 - Learning capture: nothing passes the admission test. The renderer's subset and the drift fix are enforced by MarkRendererTests' failure messages; the missing-file warning by IconResolverTests.
+
+Owner's look (2026-12-16): fine for now; the trefoil's end dots are too small and too close to the core at icon sizes. Follow-up: TASK-365.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:07:16Z'
-updated_date: '2026-12-16T03:32:29Z'
+updated_date: '2026-12-16T11:21:55Z'
 labels:
   - ribbon
   - icons
@@ -163,6 +163,8 @@ Pass 1 (Radberi-ProductionReadiness): no Critical, two Important, five Minor. Fi
 
 Pass 2: taken C1 (PulldownButtonData, no cast), C2 (no Ribbon./Icons. qualifiers in the new code), C3, D1 (https test reads the layout's URLs), P2, P3. Left: C4 (MarkRenderer flattening changes console order), D2, P1 (Wait-SmokeLog nudges the mouse), P4.
 Validation (on c8fa18d + Pass 2): standard verification R25/R26/R27, 0 warnings, headless 2032/2032 each; format clean; strict docs build no issues. Smoke on 2025.5, 2026.5, 2027.3, all PASS: 349-1, 349-2 (Help opens /help/, no failure dialog), 346-1, 312-1, 039-1; 349-1/349-2 again on 2026 after Pass 2. Fallback (AC#4) on 2026 with the TASK-216 scratch tab-filler probe: 14/14, Add-Ins › RAD·kit holds OutputLog, Modules (face), About, Links and none of the old buttons; Module Management opens from it. Captures in both themes on every year (artifacts/task-349, main checkout, not committed). Learning capture: nothing new; the split/pulldown UI Automation quirk is in the revit-manual-test-checklist skill and tools/smoke/README.md. Drafts: DRAFT-002 promoted to TASK-360 (Bug Fixes, low). Human-only: clicking each remaining Links item once is offered in MANUAL-CHECKS (optional).
+
+Owner's look (2026-12-16): liked; About first or last as a visual anchor. Follow-up: TASK-367 (Claude's call: last).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

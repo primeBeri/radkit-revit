@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:06:56Z'
-updated_date: '2026-12-16T01:57:17Z'
+updated_date: '2026-12-16T11:21:55Z'
 labels:
   - ui
   - must-v1
@@ -121,6 +121,8 @@ Verification:
 - In-Revit tier not needed: no Revit-bound logic changed.
 - Review: inline self-review against wpf.md (two Standard tasks).
 - Learning capture: nothing. The contrast test's failure message names the fix (no Foreground of its own on the icon).
+
+Owner's look (2026-12-16): Play Disabled for Disable; one Add button with a text menu; an upgrade icon for Update and the ribbon's Update All; Add, Reload and Update on the right. Follow-up: TASK-366.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
