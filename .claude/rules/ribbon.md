@@ -56,18 +56,18 @@ Never hand-roll another tab → panel → button → (stack children / dropdown 
 
 ## Hot-reload sync (`SyncModuleButtons`)
 
-Every ribbon change after startup (reload, Modules › Reload all, Enable, a retry, an update or rollback) goes through
+Every ribbon change after startup (reload, Reload all, Enable, a retry, an update or rollback) goes through
 `SyncModuleButtons`, which only carries out `RibbonSyncPlanner`'s plan. Put every new keep/hide/build decision in
 the planner, with a headless test (`RibbonSyncPlannerTests`), never in the executor. The executor guards
 each action (one that throws is `RestartRequired`, the rest go on) and baselines kept panels in a `finally`.
 
-- Diff against `ModuleRibbonState.Materialised` (what was built, per `(tab, panel)`), never against a manifest:
-  record a panel only where it is built (`ModuleRibbonState.Own`) or synced; a panel Revit refused is
-  absent, and a button that failed is left out of its panel's baseline (`RibbonSyncPlanner.Built`), so the next
-  sync retries either. A panel declared twice in a tab is one, merged config.
+- Diff against `ModuleRibbonState.Materialised` (what was built, per `(tab, panel)`), never a manifest: record a
+  panel only where built (`Own`) or synced. A refused panel is absent and a failed button is out of its panel's
+  baseline (`RibbonSyncPlanner.Built`), so the next sync retries either; a limit never lifts, so its refusal is
+  remembered (`Refused`). A panel declared twice in a tab is one, merged config.
 - A panel no longer declared is hidden whole, its items untouched; declared again, it is shown and diffed
   against the config it was hidden with. Build only new panels (`BuildModuleRibbon(…, only)`): re-entering a
-  built panel collides in the name registry. A new panel Revit refuses is `RestartRequired`.
+  built panel collides in the name registry. A new panel Revit refuses otherwise is `RestartRequired`.
 
 - A top-level key owns the **set** of live item names `GetLivePanelItemNames` gives (stack → each child,
   pulldown/split → its face, markers and gate failures → none). The button rules (hide a removed key;

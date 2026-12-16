@@ -28,10 +28,22 @@ internal sealed class ModuleRibbonState
     /// <summary>
     /// The hot-reload diff's baseline (TASK-192): for each owned panel, the config its live items reflect and whether
     /// it is shown. Written only where a panel is built or synced, so a sync diffs against what was built, not against
-    /// whatever manifest the module last parsed. A panel Revit refused is not here, so the next sync tries it again.
+    /// whatever manifest the module last parsed. A panel Revit refused is not here, so the next sync tries it again,
+    /// unless it was refused for a limit (<see cref="Refused"/>).
     /// Written only through <see cref="Own"/>, <see cref="MarkShown"/> and <see cref="MarkHidden"/>.
     /// </summary>
     public IReadOnlyDictionary<PanelKey, MaterialisedPanel> Materialised => _materialised;
+
+    private readonly HashSet<PanelKey> _refused = new();
+
+    /// <summary>
+    /// Panels Revit refused for its tab or panel limit (TASK-306). Revit never removes a tab or panel in-session, so a
+    /// sync does not try them again; the module's note says why.
+    /// </summary>
+    public IReadOnlySet<PanelKey> Refused => _refused;
+
+    /// <summary>Records that <paramref name="key"/> was refused for a limit.</summary>
+    public void Refuse(PanelKey key) => _refused.Add(key);
 
     /// <summary>The live panel for <paramref name="key"/>, or null when the module does not own one.</summary>
     public RibbonPanel? PanelFor(PanelKey key) => _panels.GetValueOrDefault(key);

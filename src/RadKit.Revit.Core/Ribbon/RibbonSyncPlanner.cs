@@ -22,11 +22,13 @@ internal static class RibbonSyncPlanner
     /// <param name="declared">The module's current ribbon.</param>
     /// <param name="liveNamesOf">The live panel-item names a top-level button owns once built, given its panel name.</param>
     /// <param name="liveItemsOf">The names of a built panel's items as they are now, hidden ones included.</param>
+    /// <param name="refused">Panels Revit refused for a limit (<c>ModuleRibbonState.Refused</c>): never built again (TASK-306).</param>
     public static RibbonSyncPlan Plan(
         IReadOnlyDictionary<PanelKey, MaterialisedPanel> built,
         IReadOnlyList<RibbonConfig> declared,
         Func<string, ButtonConfig, IReadOnlyList<string>> liveNamesOf,
-        Func<PanelKey, IReadOnlyCollection<string>> liveItemsOf)
+        Func<PanelKey, IReadOnlyCollection<string>> liveItemsOf,
+        IReadOnlySet<PanelKey>? refused = null)
     {
         var declaredPanels = DeclaredPanels(declared);
         var declaredKeys = declaredPanels.Select(p => p.Key).ToHashSet();
@@ -43,6 +45,8 @@ internal static class RibbonSyncPlanner
         {
             if (!built.TryGetValue(key, out var builtPanel))
             {
+                if (refused?.Contains(key) == true)
+                    continue;   // a limit never lifts in-session; the module's row already says why
                 panels.Add(new PanelSyncAction(PanelSyncKind.Build, key, config, WasShown: false));
                 continue;   // its buttons are built with it
             }

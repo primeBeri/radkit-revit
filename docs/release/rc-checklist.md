@@ -184,10 +184,11 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    `Staged update {guid} quarantined to {dir}: {reason}`; the installed version stays and loads.
 4. Install a probe module declaring 25 tabs, one panel each, and a probe whose panel name is blank. **Expect:**
    the blank probe in Error (`panel 1 in tab '{tab}': 'name' is required`). The tab probe builds until the limit, then logs one Error per refused panel,
-   `Ribbon: skipped panel {panel} of module {id}: {reason}`. The reason is `tab '{tab}' would exceed Revit's limit of 20 custom tabs per session`
-   when RAD·kit's plan refuses the panel, or Revit's own exception text when other add-ins' tabs filled the 20 first.
+   `Ribbon: skipped panel {panel} of module {id}: {reason}`. The reason is `tab '{tab}' would exceed Revit's limit of 20 custom
+   tabs per session (other add-ins' tabs count against it)`, whether RAD·kit's plan or Revit refused the panel.
    The tab probe stays Active, and its Module Management row lists one line per refused panel,
-   `Panel '{panel}' on tab '{tab}' was not added to the ribbon: {reason}.` *(TASK-214; Claude's UIA leg)*.
+   `Panel '{panel}' on tab '{tab}' was not added to the ribbon: {reason}.` *(TASK-214; Claude's UIA leg)*. Reload the
+   tab probe: no new Error, no restart notice and no second line for a refused panel *(TASK-306)*.
    Every other module is Active. Remove the probes.
 5. Optional: point `modules-directory` at an unreachable drive. **Expect:**
    `Core startup complete with problems: 1 step(s) failed, 6 skipped` (EnsureModulesDirectory fails; reconcile, load,
