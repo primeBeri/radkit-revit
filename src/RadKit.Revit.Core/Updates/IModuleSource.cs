@@ -17,7 +17,9 @@ namespace RadKit.Revit.Core.Updates;
 /// <item>Threading and the bound (TASK-157): <see cref="UpdateCatalogue.CheckAsync"/> runs each source's
 /// <see cref="ListAsync"/> on the thread pool, all at once, under one overall bound (10 s by default). A listing may
 /// block synchronously (a dead UNC share does): at the bound it is abandoned, its source named as not answering, and
-/// a late result ignored. The token is cancelled at the bound or when the user cancels; honour it where you can.</item>
+/// a late result ignored. The token is cancelled at the bound or when the user cancels; honour it where you can. A
+/// source whose listing can outlive the bound joins one still running rather than starting another, as
+/// <see cref="FileSystemSource"/> does (TASK-252).</item>
 /// </list>
 /// </summary>
 internal interface IModuleSource

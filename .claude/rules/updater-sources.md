@@ -21,6 +21,8 @@ design record: `docs/decisions/2026-07-05-update-sources-model.md`. History: `.c
 
 - Sources **throw** on network/IO failure and may block; only `UpdateCatalogue.CheckAsync` isolates them: all at
   once on the thread pool, one overall bound (abandons a blocked listing), one warning and one named failure each.
+  A `path` source joins its folder's listing still in flight from an earlier check (static, keyed by folder) rather
+  than starting another, so a dead share holds one worker (TASK-252); its catch only hands the failure to the joiners.
   Never add try/catch inside a source (the exceptions: the GitHub source's cached fallback, never on a cancellation
   or a 404; and a `path` source's per-file reads, the sidecar and a bundle's years, which downgrade that entry and never
   fail the listing), nor list one except through `CheckAsync` (downloads call the source directly).

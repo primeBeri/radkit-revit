@@ -55,6 +55,70 @@ public sealed class UpdateCatalogueTests : IDisposable
 
     // ------------------------------------------------------------------ bound and abandonment
 
+    // TASK-252: a check abandons a dead share's listing at the bound, but Windows holds that worker for ~60 s. Each check
+    // builds its sources afresh, so a second check must join the listing still running for the folder, not start another.
+    [Fact]
+    public async Task CheckAsync_AFolderStillBeingListedFromAnEarlierCheck_IsNotListedAgain()
+    {
+        var (listings, sources) = DeadShare();
+
+        var first = await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
+            bound: TimeSpan.FromMilliseconds(200));
+        var second = await UpdateCatalogue.CheckAsync(sources(true), Year, RunningCore, cancellationToken: Ct,
+            bound: TimeSpan.FromMilliseconds(200));
+
+        Assert.Equal(new[] { "dead-share" }, first.Failed);
+        Assert.Equal(new[] { "dead-share" }, second.Failed);
+        Assert.Equal(1, listings());
+    }
+
+    [Fact]
+    public async Task CheckAsync_ALaterCheckThatJoinsTheListing_GetsItsAnswer_WhenTheShareComesBack()
+    {
+        var (listings, sources) = DeadShare();
+        await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
+            bound: TimeSpan.FromMilliseconds(200));
+
+        var second = UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
+            bound: TimeSpan.FromSeconds(30));
+        _release.Set();
+        var check = await second;
+
+        Assert.Equal(new[] { "dead-share" }, check.Answered);
+        Assert.Empty(check.Failed);
+        Assert.Equal(1, listings());
+    }
+
+    [Fact]
+    public async Task CheckAsync_AfterTheListingEnds_TheNextCheckListsTheFolderAfresh()
+    {
+        var (listings, sources) = DeadShare();
+        _release.Set();
+        await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct, bound: TimeSpan.FromSeconds(30));
+
+        var check = await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
+            bound: TimeSpan.FromSeconds(30));
+
+        Assert.Equal(new[] { "dead-share" }, check.Answered);
+        Assert.Equal(2, listings());
+    }
+
+    /// <summary>A path source over a folder of its own whose listing blocks, ignoring its token, until
+    /// <see cref="_release"/> is set; <c>sources</c> builds a new source over it per check, as the commands do.</summary>
+    private (Func<int> Listings, Func<bool, IModuleSource[]> Sources) DeadShare()
+    {
+        var folder = @"\\dead-server\share-" + Guid.NewGuid().ToString("N");
+        var count = 0;
+        IEnumerable<string> List(string _)
+        {
+            Interlocked.Increment(ref count);
+            _release.Wait(TimeSpan.FromMinutes(2));
+            return Array.Empty<string>();
+        }
+        return (() => Volatile.Read(ref count),
+            upper => new IModuleSource[] { new FileSystemSource("dead-share", upper ? folder.ToUpperInvariant() : folder, List) });
+    }
+
     [Fact]
     public async Task CheckAsync_ASourceThatBlocks_IsAbandonedAtTheBound_AndTheOthersStillContribute()
     {
