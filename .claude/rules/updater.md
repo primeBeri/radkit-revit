@@ -46,7 +46,8 @@ Layout: `%APPDATA%\RadKit\Revit\{year}\Staging\` — `{guid}\` staged, `{guid}.j
   stopped Revit), then re-apply any staged content; `backup-done`, or `begin` once the disk shows the
   backup or the swap happened → undo, then re-apply; else `begin` → discard a partial backup, re-apply.
   A journal without `had-previous` (pre-TASK-162) keeps its old meaning. Never apply a GUID whose
-  journal is still open, at start-up or in session. Pinned in `UpdateStagingTests`.
+  journal is still open, at start-up or in session. Pinned in `UpdateStagingTests`. Load a module whose journal
+  is pending only from its own apply: the start-up scan owns just this start's reconciled GUIDs (`StartupApplies`).
 - **One same-year Revit at a time** writes a staging root (TASK-172): hold `UpdateStaging.TryLock` from
   Reconcile until start-up updates settle (at once if none; shutdown if one stays unsettled), around each stage
   and in-session apply (pre-unload). Release it on the thread that took it. A batch stops at the first

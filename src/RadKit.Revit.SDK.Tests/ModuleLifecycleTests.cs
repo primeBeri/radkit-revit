@@ -480,8 +480,10 @@ public sealed partial class ModuleLifecycleTests : IDisposable
         }.Concat(steps.Select(step => "step=" + step)));
     }
 
-    /// <summary>Scans with the staging root set, counting the module instances the activator makes.</summary>
-    private (ModuleRecordState Record, Func<int> Created) ScanWithStaging(IDisabledModulesStore? store = null)
+    /// <summary>Scans with the staging root set, counting the module instances the activator makes. The scan is this
+    /// start's: it owns the journals of <paramref name="startupApplies"/>, this start's pending updates (TASK-313).</summary>
+    private (ModuleRecordState Record, Func<int> Created) ScanWithStaging(
+        IDisabledModulesStore? store = null, IReadOnlySet<Guid>? startupApplies = null)
     {
         WriteValidModule(ModulesDir, "lifecycle-module", ModuleGuid.ToString(), ModuleId);
         var created = 0;
@@ -489,6 +491,7 @@ public sealed partial class ModuleLifecycleTests : IDisposable
         _loader = new ModuleLoader(_activator, store ?? new FakeDisabledModulesStore(), ribbonSync: _ribbon)
         {
             StagingRoot = StagingDir,
+            StartupApplies = startupApplies ?? new HashSet<Guid>(),
         };
         _loader.LoadAllWithoutStartup(ModulesDir, new object(), new CoreConfig { ModulesDirectory = ModulesDir });
         return (Assert.Single(_loader.Modules), () => created);
@@ -516,10 +519,29 @@ public sealed partial class ModuleLifecycleTests : IDisposable
         // swap-done: the start-up and in-session applies load the new version to confirm it.
         WriteJournal("begin", "backup-done", "swap-done");
 
-        var (record, created) = ScanWithStaging();
+        var (record, created) = ScanWithStaging(startupApplies: new HashSet<Guid> { ModuleGuid });
 
         Assert.Equal(ModuleState.Active, record.State);
         Assert.Equal(1, created());
+    }
+
+    [Theory]
+    [InlineData("begin")]
+    [InlineData("backup-done")]
+    [InlineData("swap-done")]
+    public void Scan_AModuleWhoseApplyIsNotThisStarts_IsError_AndNeverLoaded(string lastStep)
+    {
+        // TASK-313: the start-up scan owned every pending journal. One this start did not reconcile is another same-year
+        // Revit's in-session apply (it held the lock, so this start skipped reconcile) or one a skipped reconcile left:
+        // the folder may be missing, half swapped, or the version a rollback restores.
+        WriteJournal(new[] { "begin", "backup-done", "swap-done" }.TakeWhile(s => s != lastStep).Append(lastStep).ToArray());
+
+        var (record, created) = ScanWithStaging(startupApplies: new HashSet<Guid> { Guid.NewGuid() });
+
+        Assert.Equal(ModuleState.Error, record.State);
+        Assert.Equal(ModuleLoader.PendingApplyMessage, record.ErrorMessage);
+        Assert.Equal(0, created());
+        Assert.False(HoldsLoadContextOf(record));
     }
 
     [Fact]
