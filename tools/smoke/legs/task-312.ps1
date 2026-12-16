@@ -3,7 +3,7 @@
 # until Revit restarts, and the update would say so (option B, headless-tested in ModuleLifecycleTests).
 # Run: pwsh tools\smoke\Invoke-RadKitSmoke.ps1 -LegFile tools\smoke\legs\task-312.ps1
 # Each leg: Id, Title, and Run { param($Paths, $Configuration, $Result) }; see task-162.ps1.
-# The leg drives Revit's UI: the Info Panel button, Module Management and its Install from file picker. It clicks Beta's
+# The leg drives Revit's UI: the Info Panel button, Module Management and its Add from zip file picker. It clicks Beta's
 # Refresh button with a posted Enter (its default button) and closes the window with a Win32 WM_CLOSE, never through UI
 # Automation, whose peers can keep a window's objects alive. Beta's window has a Click and a Loaded handler and binds two
 # rows to an INotifyPropertyChanged view model on purpose: the leg proves module handlers (TASK-325) and that form of
@@ -79,10 +79,30 @@ function Invoke-Smoke312Button($Root, [string]$Name, [switch]$Async) {
     else { $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
 }
 
+function Invoke-Smoke312MenuItem($Root, [string]$Name, [int]$Seconds = 20) {
+    # An open WPF ContextMenu is not a top-level UI Automation element: its popup sits under the window that owns it, so
+    # only that window is searched (TASK-366). The menu opens once the Add click is processed, so it is polled.
+    # The item's Click runs after the menu closes, so Invoke returns at once; another thread keeps the leg safe if it does not.
+    $ae = [System.Windows.Automation.AutomationElement]
+    $items = [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        $item = $Root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $items) |
+            Where-Object { $_.Current.Name -like $Name } | Select-Object -First 1
+        if ($item) {
+            $smoke312Jobs.Add((Start-ThreadJob -ArgumentList $item -ScriptBlock {
+                        param($i) $i.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }))
+            return
+        }
+        Start-Sleep -Milliseconds 300
+    }
+    throw "No '$Name' menu item within $Seconds s."
+}
+
 @(
     @{
         Id    = '312-1'
-        Title = "A module that showed its window (a plain Window) is updated in session by Install from file"
+        Title = "A module that showed its window (a plain Window) is updated in session by Add from zip file"
         Run   = {
             param($Paths, $Configuration, $Result)
             Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -132,7 +152,7 @@ function Invoke-Smoke312Button($Root, [string]$Name, [switch]$Async) {
                 $closed = [RadKitSmoke312]::Find($revitPid, 'Beta Module Info') -eq [IntPtr]::Zero
                 Add-SmokeCheck -Result $Result -Name "Beta's window was shown and closed" -Passed $closed -Seen "closed: $closed"
 
-                # 2. Module Management › Install from file… with Beta $next.
+                # 2. Module Management › Add › Add from zip file… with Beta $next (TASK-366: one Add button with a menu).
                 Invoke-Smoke312Button $main 'RAD·kit'; Start-Sleep -Seconds 2
                 $managementWindow = [IntPtr]::Zero
                 for ($try = 1; $try -le 3 -and $managementWindow -eq [IntPtr]::Zero; $try++) {
@@ -142,11 +162,12 @@ function Invoke-Smoke312Button($Root, [string]$Name, [switch]$Async) {
                     catch { if ($try -eq 3) { throw } }
                 }
                 Start-Sleep -Seconds 2
-                Invoke-Smoke312Button ($ae::FromHandle($managementWindow)) 'Install from file*' -Async
+                Invoke-Smoke312Button ($ae::FromHandle($managementWindow)) 'Add'
+                Invoke-Smoke312MenuItem ($ae::FromHandle($managementWindow)) 'Add from zip file*'
                 $picker = Wait-Smoke312Window $revitPid 'Install a RAD' 30; Start-Sleep -Seconds 1
                 $why = [RadKitSmoke312]::OpenFile($picker, $zip)
                 if ($why) { throw "Open dialog: $why" }
-                $outcome = Wait-Smoke312Window $revitPid 'Install from file' 120; Start-Sleep -Seconds 2
+                $outcome = Wait-Smoke312Window $revitPid 'Add from zip file' 120; Start-Sleep -Seconds 2
                 $text = ($ae::FromHandle($outcome).FindAll([System.Windows.Automation.TreeScope]::Descendants,
                         [System.Windows.Automation.PropertyCondition]::new($ae::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)) |
                     ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join ' | '

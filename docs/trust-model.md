@@ -34,7 +34,7 @@ The `sources::` list in `config.huml` (`%APPDATA%\RadKit\Revit\config.huml`, see
   - the installed Bootstrap meets the minimum Bootstrap version it declares.
 
   Nothing checks who built it.
-- **A zip you install yourself is trusted too.** Module Management's **Install from file…** applies the same
+- **A zip you install yourself is trusted too.** Module Management's **Add › Add from zip file…** applies the same
   identity and compatibility checks as an update and nothing more: no signature or hash is checked, and the
   "downloaded from the internet" mark on a zip does not carry over to the files extracted from it. Install only
   zips you trust.

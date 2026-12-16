@@ -148,12 +148,65 @@ internal static class DialogChrome
     /// enabled coloured button, the theme's disabled text on a disabled one (<see cref="SetAppearance"/>), WPF-UI's own on
     /// Secondary. Unlike <see cref="Icon"/>, whose glyphs sit beside text in a window's own colour.
     /// </summary>
-    public static void SetIcon(Wpf.Ui.Controls.Button button, MaterialIconKind kind, string name, string tooltip)
+    public static void SetIcon(Wpf.Ui.Controls.Button button, MaterialIconKind kind, string name, string tooltip, bool struck = false)
     {
-        button.Content = new MaterialIcon { Kind = kind, Width = 16, Height = 16 };
+        var glyph = new MaterialIcon { Kind = kind, Width = IconSize, Height = IconSize };
+        button.Content = struck ? StruckThrough(glyph) : glyph;
         button.ToolTip = tooltip;
         System.Windows.Automation.AutomationProperties.SetName(button, name);
         System.Windows.Automation.AutomationProperties.SetHelpText(button, tooltip);
+    }
+
+    private const double IconSize = 16;
+
+    /// <summary>
+    /// <paramref name="glyph"/> struck through, as Material's own "off" icons are (TASK-366: Material.Icons has no struck
+    /// play glyph): a slash from top left to bottom right, and a gap cut from the glyph on both sides of it, so the two
+    /// read apart at 16 px. The slash binds to the glyph's Foreground, so it takes whatever text colour the button gives
+    /// the glyph: white, the disabled text, or WPF-UI's own.
+    /// </summary>
+    private static Grid StruckThrough(MaterialIcon glyph)
+    {
+        glyph.Clip = StruckGlyphClip;
+        var slash = new System.Windows.Shapes.Line
+        {
+            X1 = SlashInset,
+            Y1 = SlashInset,
+            X2 = IconSize - SlashInset,
+            Y2 = IconSize - SlashInset,
+            StrokeThickness = SlashThickness,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+        };
+        slash.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new Binding(nameof(Control.Foreground)) { Source = glyph });
+        var icon = new Grid { Width = IconSize, Height = IconSize };
+        icon.Children.Add(glyph);
+        icon.Children.Add(slash);
+        return icon;
+    }
+
+    private const double SlashInset = 2;
+    private const double SlashThickness = 1.75;
+    private const double SlashGap = 0.75; // cut from the glyph on each side of the slash: keeps more of a 16 px glyph than 1
+
+    /// <summary>The icon's square, less a band along the slash: the slash's width plus the gap on each side.</summary>
+    private static readonly Geometry StruckGlyphClip = BuildStruckGlyphClip();
+
+    private static Geometry BuildStruckGlyphClip()
+    {
+        var half = SlashThickness / 2 + SlashGap;
+        var offset = half / Math.Sqrt(2); // the band's half-width, along the normal (1, -1) of the 45° slash
+        var band = new StreamGeometry();
+        using (var context = band.Open())
+        {
+            context.BeginFigure(new Point(-1 + offset, -1 - offset), isFilled: true, isClosed: true);
+            context.LineTo(new Point(IconSize + 1 + offset, IconSize + 1 - offset), isStroked: false, isSmoothJoin: false);
+            context.LineTo(new Point(IconSize + 1 - offset, IconSize + 1 + offset), isStroked: false, isSmoothJoin: false);
+            context.LineTo(new Point(-1 - offset, -1 + offset), isStroked: false, isSmoothJoin: false);
+        }
+        var clip = Geometry.Combine(new RectangleGeometry(new Rect(0, 0, IconSize, IconSize)), band, GeometryCombineMode.Exclude, null);
+        clip.Freeze();
+        return clip;
     }
 
     /// <summary>Creates a wrapping <see cref="TextBlock"/> themed against <c>Rad*Brush</c>.</summary>

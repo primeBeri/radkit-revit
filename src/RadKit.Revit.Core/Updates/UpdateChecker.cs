@@ -93,7 +93,7 @@ internal static class UpdateChecker
             {
                 // Its folder no longer says what it holds, so an update cannot be matched to it safely (TASK-159).
                 notes.Add($"'{installed.Id}': its module.huml could not be read, so no update is offered. " +
-                          "Fix it, or reinstall the module with Install from file in Module Management.");
+                          "Fix it, or reinstall the module with Add › Add from zip file… in Module Management.");
                 continue;
             }
 

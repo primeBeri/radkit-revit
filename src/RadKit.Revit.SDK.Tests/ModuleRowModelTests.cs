@@ -197,7 +197,7 @@ public class ModuleRowModelTests
 
         Assert.Equal("module.huml could not be parsed", row.FailureReason);
         Assert.Contains("press Retry", row.RepairHint); // its last manifest names it, so a fix can be retried
-        Assert.Contains("Install from file",
+        Assert.Contains("Add › Add from zip file…",
             ModuleRowModel.From(record, offeredVersion: null, ownsGuid: false).RepairHint); // a copy cannot be
     }
 
@@ -296,7 +296,10 @@ public class ModuleRowModelTests
 
         Assert.Equal(MaterialIconKind.Refresh, active.ReloadIcon);
         Assert.Equal(MaterialIconKind.Restart, error.ReloadIcon);
-        Assert.Equal(MaterialIconKind.PowerPlugOffOutline, active.ToggleIcon);
-        Assert.Equal(MaterialIconKind.PowerPlugOutline, disabled.ToggleIcon);
+        // Enable plays the module; Disable is the same glyph struck through, as the owner asked (TASK-366).
+        Assert.Equal(MaterialIconKind.Play, active.ToggleIcon);
+        Assert.True(active.ToggleIconStruck, "Disable's play glyph is not struck through.");
+        Assert.Equal(MaterialIconKind.Play, disabled.ToggleIcon);
+        Assert.False(disabled.ToggleIconStruck, "Enable's play glyph is struck through.");
     }
 }

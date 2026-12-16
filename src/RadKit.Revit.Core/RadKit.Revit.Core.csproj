@@ -34,10 +34,10 @@
     <EmbeddedResource Include="Resources\refresh_16_L.png" />
     <EmbeddedResource Include="Resources\refresh_32_D.png" />
     <EmbeddedResource Include="Resources\refresh_32_L.png" />
-    <EmbeddedResource Include="Resources\trayarrowdown_16_D.png" />
-    <EmbeddedResource Include="Resources\trayarrowdown_16_L.png" />
-    <EmbeddedResource Include="Resources\trayarrowdown_32_D.png" />
-    <EmbeddedResource Include="Resources\trayarrowdown_32_L.png" />
+    <EmbeddedResource Include="Resources\upload_16_D.png" />
+    <EmbeddedResource Include="Resources\upload_16_L.png" />
+    <EmbeddedResource Include="Resources\upload_32_D.png" />
+    <EmbeddedResource Include="Resources\upload_32_L.png" />
     <EmbeddedResource Include="Resources\link_16_D.png" />
     <EmbeddedResource Include="Resources\link_16_L.png" />
     <EmbeddedResource Include="Resources\link_32_D.png" />

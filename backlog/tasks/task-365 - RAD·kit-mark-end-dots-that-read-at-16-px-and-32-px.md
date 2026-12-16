@@ -1,13 +1,16 @@
 ---
 id: TASK-365
 title: 'RAD·kit mark: end dots that read at 16 px and 32 px'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T11:21:23Z'
+updated_date: '2026-12-16T11:32:28Z'
 labels:
   - icons
   - branding
   - must-v1
+  - Blocker
 milestone: m-20
 dependencies: []
 priority: medium
@@ -36,3 +39,9 @@ Owner's answer to MANUAL-CHECKS (TASK-345, 2026-12-16): the fallback mark is fin
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Waiting for the owner's pick (MANUAL-CHECKS, 2026-12-16): artifacts/task-365/mark-variants.png shows today's mark (A) and three variants at 16 and 32 px in both themes. B: hub 14.5, pads r7 at 33 (heavy cut 13 / 9 at 32.75). C: hub 12, pads r7.5 at 33 (heavy 10.5 / 9.5 at 31.5). D: hub 14.5, pads r8.5 at 35 (heavy 13 / 9.5 at 32.75, stroke 9.5). The 11 brand SVGs share two geometries; a generator rewrites them from these numbers and reproduces today's files byte for byte. Resume from: apply the pick to every SVG, regenerate Core's icons (IconHelper mark) and the social preview PNG.
+<!-- SECTION:NOTES:END -->

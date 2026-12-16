@@ -56,8 +56,13 @@ internal sealed record ModuleRowModel
         ? "Enable: load this module again, now and at each start"
         : "Disable: keep this module unloaded, across restarts, until you enable it";
 
-    /// <summary>A plug: plugged in to enable, unplugged to disable (the mark's pads are where a module plugs in).</summary>
-    public MaterialIconKind ToggleIcon => ToggleLabel == "Enable" ? MaterialIconKind.PowerPlugOutline : MaterialIconKind.PowerPlugOffOutline;
+    /// <summary>Play: Enable plays the module, and Disable shows the same glyph struck through (<see cref="ToggleIconStruck"/>),
+    /// the owner's choice (TASK-366).</summary>
+    public MaterialIconKind ToggleIcon => MaterialIconKind.Play;
+
+    /// <summary>Whether <see cref="ToggleIcon"/> is drawn struck through: Disable's. Material.Icons has no struck play glyph,
+    /// so the dialog draws the slash (<c>DialogChrome.SetIcon</c>).</summary>
+    public bool ToggleIconStruck => ToggleLabel != "Enable";
 
     public bool CanOpen => true;
 
@@ -98,7 +103,7 @@ internal sealed record ModuleRowModel
             Notes = record.Notes.Count > 0 ? string.Join("\n", record.Notes) : null,
             RepairHint = !record.ManifestParseFailed ? null
                 : canReload ? "Its module.huml no longer parses. Fix it, then press Retry."
-                : "Its module.huml no longer parses. Fix it, or reinstall the module with Install from file…",
+                : "Its module.huml no longer parses. Fix it, or reinstall the module with Add › Add from zip file…",
             DirectoryPath = record.DirectoryPath,
             CanReload = canReload,
             // An Error module can be disabled for good (TASK-290), but only from the row that owns its GUID: DisableModule

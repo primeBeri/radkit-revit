@@ -107,6 +107,6 @@ Notes:
   what it uses ([compatibility.md](compatibility.md)).
   If a bind of the SDK still fails at activation (a private dependency built on a newer SDK), the Error names the
   SDK and both versions where known instead of the binder's text.
-- Both assembly checks also run before an update or an Install from file is staged, before an in-session apply
+- Both assembly checks also run before an update or an Add from zip file install is staged, before an in-session apply
   unloads anything, and when a staged copy is applied at start-up (TASK-142, TASK-168, TASK-125), so a build that
   would not load never replaces the installed version.

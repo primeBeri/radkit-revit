@@ -187,7 +187,7 @@ public static class ConfigLoader
             case "off": return false;
         }
         problems.Add($"The machine config.huml at \"{path}\" has install-from-file: \"{value}\", which is not allow or off, " +
-                     "so Install from file is turned off on this computer until it is fixed.");
+                     "so Add from zip file is turned off on this computer until it is fixed.");
         return false;
     }
 

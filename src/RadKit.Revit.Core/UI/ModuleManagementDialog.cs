@@ -87,59 +87,19 @@ internal sealed class ModuleManagementDialog : Window
         };
         border.SetResourceReference(Border.BorderBrushProperty, "RadBorderBrush");
 
-        // DockPanel — sort bar at top, scroll area fills remainder
+        // DockPanel — the top bar at the top, the scroll area fills the rest
         var dock = new DockPanel();
 
-        // Sort bar: wraps, so its buttons stay reachable at the window's minimum width
-        var sortBar = new WrapPanel
-        {
-            Orientation = Orientation.Horizontal,
-        };
-        DockPanel.SetDock(sortBar, Dock.Top);
-
-        // Icon buttons with tooltips (TASK-347): text took too much room. Each keeps its action's name for UI Automation.
-        var sortByNameBtn = TopBarButton(MaterialIconKind.SortAlphabeticalAscending, "Sort by name",
-            "Sort by name: list the modules by name", leftGap: 0);
-        sortByNameBtn.Click += (_, _) =>
-        {
-            _sortMode = SortMode.Name;
-            RebuildRows();
-        };
-
-        var sortByStateBtn = TopBarButton(MaterialIconKind.SortVariant, "Sort by state",
-            "Sort by state: group the modules by their state", leftGap: 0);
-        sortByStateBtn.Click += (_, _) =>
-        {
-            _sortMode = SortMode.State;
-            RebuildRows();
-        };
-
-        // Install from file (TASK-168): a module zip from a local, UNC or downloaded location.
-        var installBtn = TopBarButton(MaterialIconKind.FolderZipOutline, "Install from file…",
-            "Install from file…: install a module from its zip file", leftGap: 16);
-        installBtn.Click += (_, _) => InstallFromFile();
-
-        // Available modules (TASK-174): what the configured sources offer that is not installed.
-        var availableBtn = TopBarButton(MaterialIconKind.CloudDownloadOutline, "Available modules…",
-            "Available modules…: install a module that your update sources offer", leftGap: 0);
-        availableBtn.Click += (_, _) => InstallAvailable();
-
-        // Reload all and Update all (TASK-346): the ribbon's Modules menu items, where modules are managed.
-        var reloadAllBtn = TopBarButton(MaterialIconKind.Reload, "Reload all",
-            "Reload all: unload every module, rescan the modules folder and load them again. Save your model first.", leftGap: 16);
-        reloadAllBtn.Click += (_, _) => ReloadAll();
-
-        var updateAllBtn = TopBarButton(MaterialIconKind.Update, "Update all…",
-            "Update all…: open Update Modules with every available update ticked", leftGap: 0);
-        updateAllBtn.Click += (_, _) => OpenUpdates(onlyModule: null);
-
-        sortBar.Children.Add(sortByNameBtn);
-        sortBar.Children.Add(sortByStateBtn);
-        sortBar.Children.Add(installBtn);
-        sortBar.Children.Add(availableBtn);
-        sortBar.Children.Add(reloadAllBtn);
-        sortBar.Children.Add(updateAllBtn);
-        dock.Children.Add(sortBar);
+        // The top bar (TASK-366): the sorts on the left; Add, Reload all and Update all on the right.
+        var topBar = ModuleManagementTopBar.Build(new ModuleManagementTopBar.Actions(
+            SortByName: () => { _sortMode = SortMode.Name; RebuildRows(); },
+            SortByState: () => { _sortMode = SortMode.State; RebuildRows(); },
+            AddFromZipFile: InstallFromFile,
+            AddFromSources: InstallAvailable,
+            ReloadAll: ReloadAll,
+            UpdateAll: () => OpenUpdates(onlyModule: null)));
+        DockPanel.SetDock(topBar, Dock.Top);
+        dock.Children.Add(topBar);
 
         // Scroll area
         var scroll = new ScrollViewer
@@ -325,7 +285,7 @@ internal sealed class ModuleManagementDialog : Window
 
         // Disable / Enable — an Error module can be disabled from the row that owns its GUID (TASK-290)
         var disableEnableBtn = RowButton(model.ToggleIcon, model.ToggleLabel, model.ToggleTooltip,
-            Wpf.Ui.Controls.ControlAppearance.Caution);
+            Wpf.Ui.Controls.ControlAppearance.Caution, struck: model.ToggleIconStruck);
         disableEnableBtn.IsEnabled = model.CanToggle;
         disableEnableBtn.Click += (_, _) =>
         {
@@ -354,7 +314,7 @@ internal sealed class ModuleManagementDialog : Window
         // Updates flow holds App.IsOperationInProgress itself, and refuses while it is set.
         if (model.CanUpdate)
         {
-            var updateBtn = RowButton(MaterialIconKind.ArrowUpCircleOutline, "Update", model.UpdateTooltip!,
+            var updateBtn = RowButton(ModuleManagementTopBar.UpdateIcon, "Update", model.UpdateTooltip!,
                 Wpf.Ui.Controls.ControlAppearance.Success); // never Primary: unreadable in Revit (wpf.md)
             updateBtn.Click += (_, _) => OpenUpdates(model.Guid);
             panel.Children.Add(updateBtn);
@@ -376,20 +336,11 @@ internal sealed class ModuleManagementDialog : Window
 
     /// <summary>A row's icon button (TASK-347): <see cref="DialogChrome.SetIcon"/> on the window-scope WPF-UI controls.</summary>
     private static Wpf.Ui.Controls.Button RowButton(
-        MaterialIconKind icon, string name, string tooltip, Wpf.Ui.Controls.ControlAppearance appearance)
+        MaterialIconKind icon, string name, string tooltip, Wpf.Ui.Controls.ControlAppearance appearance, bool struck = false)
     {
         var button = new Wpf.Ui.Controls.Button { Margin = new Thickness(2, 0, 2, 0), Padding = new Thickness(6, 4, 6, 4) };
         DialogChrome.SetAppearance(button, appearance);
-        DialogChrome.SetIcon(button, icon, name, tooltip);
-        return button;
-    }
-
-    /// <summary>A top-bar icon button (TASK-347); <paramref name="leftGap"/> separates the groups.</summary>
-    private static Wpf.Ui.Controls.Button TopBarButton(MaterialIconKind icon, string name, string tooltip, double leftGap)
-    {
-        var button = new Wpf.Ui.Controls.Button { Margin = new Thickness(leftGap, 0, 8, 8), Padding = new Thickness(8, 6, 8, 6) };
-        DialogChrome.SetAppearance(button, Wpf.Ui.Controls.ControlAppearance.Secondary);
-        DialogChrome.SetIcon(button, icon, name, tooltip);
+        DialogChrome.SetIcon(button, icon, name, tooltip, struck);
         return button;
     }
 
@@ -489,7 +440,7 @@ internal sealed class ModuleManagementDialog : Window
         catch (Exception ex)
         {
             Log.Error(ex, "ModuleManagementDialog: Available modules failed");
-            TaskDialog.Show(Commands.InstallAvailableFlow.Title, $"Available modules stopped: {ex.Message}");
+            TaskDialog.Show(Commands.InstallAvailableFlow.Title, $"The install stopped: {ex.Message}");
         }
         finally
         {

@@ -167,7 +167,7 @@ public sealed class ButtonContrastTests
 
     private static (Color Text, Color Background) Measure(
         ControlAppearance appearance, string theme, Action<Wpf.Ui.Controls.Button>? arrange = null, bool viaDialogChrome = true,
-        bool icon = false)
+        bool icon = false, bool struck = false, Action<Wpf.Ui.Controls.Button>? inspect = null)
     {
         if (Application.Current is null)
             _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -179,7 +179,7 @@ public sealed class ButtonContrastTests
         try
         {
             window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ControlsUri, UriKind.Absolute) });
-            var button = icon ? IconButton(appearance)
+            var button = icon ? IconButton(appearance, struck)
                 : viaDialogChrome ? DialogChrome.Button("Update", appearance)
                 : new Wpf.Ui.Controls.Button { Content = "Update" };
             if (!viaDialogChrome)
@@ -188,6 +188,7 @@ public sealed class ButtonContrastTests
             window.Content = button;
             window.Show();
             window.UpdateLayout();
+            inspect?.Invoke(button);
 
             // The glyph is a MaterialIcon whose path fills with its Foreground; text is the TextBlock the template draws.
             var text = icon
@@ -208,11 +209,11 @@ public sealed class ButtonContrastTests
 
     /// <summary>A button as Module Management builds its icon buttons (TASK-347): the window-scope WPF-UI controls, an
     /// appearance, then <see cref="DialogChrome.SetIcon"/>.</summary>
-    private static Wpf.Ui.Controls.Button IconButton(ControlAppearance appearance)
+    private static Wpf.Ui.Controls.Button IconButton(ControlAppearance appearance, bool struck = false)
     {
         var button = new Wpf.Ui.Controls.Button();
         DialogChrome.SetAppearance(button, appearance);
-        DialogChrome.SetIcon(button, MaterialIconKind.Update, "Update", "Update to 1.3.0: open Updates");
+        DialogChrome.SetIcon(button, MaterialIconKind.Update, "Update", "Update to 1.3.0: open Updates", struck);
         return button;
     }
 
@@ -248,6 +249,54 @@ public sealed class ButtonContrastTests
             Assert.True(disabled >= DisabledContrastFloor,
                 $"A disabled {appearance} icon button's glyph is {disabled:F2}:1 in the {theme} theme, under the disabled floor " +
                 $"{DisabledContrastFloor}:1 its text keeps (TASK-334).");
+    }
+
+    /// <summary>TASK-366: Disable is a play glyph struck through. Material.Icons has no such glyph, so SetIcon draws the
+    /// slash; it must take the glyph's colour in every state, or a disabled or coloured button shows a slash of another colour.</summary>
+    [StaTheory]
+    [InlineData(ControlAppearance.Caution, "Dark", true)]
+    [InlineData(ControlAppearance.Caution, "Dark", false)]
+    [InlineData(ControlAppearance.Caution, "Light", true)]
+    [InlineData(ControlAppearance.Caution, "Light", false)]
+    [InlineData(ControlAppearance.Secondary, "Dark", true)]
+    [InlineData(ControlAppearance.Secondary, "Light", true)]
+    public void AStruckIcon_DrawsItsSlashInTheGlyphsColour(ControlAppearance appearance, string theme, bool enabled)
+    {
+        Color? glyphColour = null, slashColour = null;
+        Geometry? clip = null;
+        Measure(appearance, theme, button => button.IsEnabled = enabled, icon: true, struck: true, inspect: button =>
+        {
+            var glyph = Descendants(button).OfType<MaterialIcon>().Single();
+            var slash = Descendants(button).OfType<System.Windows.Shapes.Shape>().Single(s => s.Parent is Panel); // the glyph's own Path is a template part, with no logical parent
+            glyphColour = Assert.IsType<SolidColorBrush>(glyph.Foreground, exactMatch: false).Color;
+            slashColour = Assert.IsType<SolidColorBrush>(slash.Stroke, exactMatch: false).Color;
+            clip = glyph.Clip;
+        });
+
+        Assert.Equal(glyphColour, slashColour);
+        // The gap beside the slash, so the two read apart at 16 px: the slash's line and 0.75 px each side are cut, the
+        // rest of the glyph is kept (distances measured across the 45° slash). An explicit tolerance: FillContains'
+        // default, 0.25 px, counts a point that near the band's edge as inside.
+        Assert.NotNull(clip);
+        bool Kept(double x, double y) => clip!.FillContains(new Point(x, y), 0.01, ToleranceType.Absolute);
+        Assert.False(Kept(8, 8), "The clip keeps the glyph under the slash.");
+        Assert.False(Kept(10, 8), "The clip keeps the glyph in the gap beside the slash (1.41 px across).");
+        Assert.True(Kept(12, 8), "The clip cuts the glyph 2.83 px from the slash, beyond the gap.");
+    }
+
+    [StaFact]
+    public void SetIcon_Struck_KeepsTheGlyph_AndTheButtonsName()
+    {
+        var button = new Wpf.Ui.Controls.Button();
+
+        DialogChrome.SetIcon(button, MaterialIconKind.Play, "Disable", "Disable: keep this module unloaded", struck: true);
+
+        var glyph = Assert.Single(LogicalTreeHelper.GetChildren(Assert.IsAssignableFrom<Panel>(button.Content)).OfType<MaterialIcon>());
+        Assert.Equal(MaterialIconKind.Play, glyph.Kind);
+        Assert.True(glyph.ReadLocalValue(Control.ForegroundProperty) == DependencyProperty.UnsetValue,
+            "The struck icon has a Foreground of its own, so it no longer follows the button's text colour.");
+        Assert.Equal("Disable", AutomationProperties.GetName(button));
+        Assert.Equal("Disable: keep this module unloaded", button.ToolTip);
     }
 
     [StaFact]
