@@ -614,7 +614,7 @@ function Save-SmokeRibbonImage {
         $session = Start-SmokeRevit -Paths $Paths
         $result.State = $session.State
         if ($session.State -ne 'Ready') { return $result }
-        $result.Panels = @(Get-SmokeRibbonPanel -Session $session -Tab $Tab)
+        $result.Panels = @(Get-SmokeRibbonPanel -Session $session -Tab $Tab | Where-Object { $_ }) # $null: the tab is missing
         Start-Sleep -Seconds 2 # let the selected tab's icons paint
         # Revit's frame by its title: Process.MainWindowHandle is at times a short-lived untitled window on 2027 (TASK-250).
         $ae = [System.Windows.Automation.AutomationElement]
