@@ -63,7 +63,9 @@ Year-scoped per-user state (each Revit year is fully independent):
   settings/state survive a Revit upgrade. Modules needing year-specific state must subdivide
   their own data directory.
 - **Log directory** — `%APPDATA%\RadKit\Revit\Logs`; the files are per year,
-  `radkit-{year}-{yyyyMMdd}.log`, and a second Revit of the same year rolls to `_001` (TASK-231, TASK-100).
+  `radkit-{year}-{yyyyMMdd}.log`, and a second Revit of the same year rolls to `_001` (TASK-231, TASK-100). Each year
+  keeps its seven newest files; start-up deletes files with the old, yearless name (`radkit-{yyyyMMdd}.log`) once they are
+  more than a week old (TASK-317).
 - **`config.huml` itself.**
 
 ## Failure modes (TASK-040)

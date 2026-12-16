@@ -72,6 +72,18 @@ internal static class AppLog
         Log.Information(
             "RAD·kit logging initialised. Level={Level}, LogToFile={LogToFile}, LogDir={LogDir}",
             level, config.LogToFile, config.LogDirectory);
+
+        if (CurrentLogDirectory is { } directory)
+        {
+            try
+            {
+                LogSession.SweepOldStyleFiles(directory, DateTime.UtcNow); // TASK-317
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Could not tidy the old-style log files in {LogDir}", directory);
+            }
+        }
     }
 
     /// <summary>Flushes buffered log entries and closes the logger. Call from App.OnShutdown().</summary>

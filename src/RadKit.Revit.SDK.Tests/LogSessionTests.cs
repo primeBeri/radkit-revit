@@ -33,6 +33,38 @@ public sealed class LogSessionTests : IDisposable
     public void TheFileTemplate_CarriesTheYear(int? year, string expected)
         => Assert.Equal(Path.Combine(_dir, expected), LogSession.FileTemplate(_dir, year));
 
+    // TASK-317: Serilog's retained-file limit counts only the current template's files, so the old-style
+    // radkit-yyyyMMdd*.log files written before TASK-231 were never pruned. Start-up removes those older than a week.
+    [Fact]
+    public void OldStyleFilesOlderThanAWeek_AreSwept_AndNothingElse()
+    {
+        var now = new DateTime(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc);
+        string[] swept = ["radkit-20261201.log", "radkit-20261201_001.log"];
+        string[] kept =
+        [
+            "radkit-20261212.log",          // old-style, but four days old: an unknown-year session's current files
+            "radkit-2026-20261201.log",     // a year's file: Serilog's own limit prunes those
+            "radkit-2026-20261201_001.log",
+            "radkit-20261201.txt",
+            "radkit-2026120.log",           // not a date
+            "notes.log",
+        ];
+        foreach (var name in swept.Concat(kept))
+        {
+            var path = Path.Combine(_dir, name);
+            File.WriteAllText(path, "x");
+            File.SetLastWriteTimeUtc(path, name == "radkit-20261212.log" ? now.AddDays(-4) : now.AddDays(-15));
+        }
+
+        LogSession.SweepOldStyleFiles(_dir, now);
+
+        Assert.Equal(kept.Order(), Directory.EnumerateFiles(_dir).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public void TheSweep_OfAMissingFolder_DoesNothing()
+        => LogSession.SweepOldStyleFiles(Path.Combine(_dir, "absent"), DateTime.UtcNow);
+
     [Fact]
     public void EachSession_RecordsTheFileItOpened_AndTwoOfOneYearGetTwoFiles()
     {

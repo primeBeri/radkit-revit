@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 using Serilog;
 using Serilog.Sinks.File;
 
@@ -27,6 +28,38 @@ internal static class LogSession
     /// </summary>
     public static string FileTemplate(string directory, int? year)
         => Path.Combine(directory, year is null ? "radkit-.log" : $"radkit-{year}-.log");
+
+    /// <summary>Old-style files (<c>radkit-yyyyMMdd[_NNN].log</c>) are swept once they are this old (TASK-317).</summary>
+    internal static readonly TimeSpan OldStyleFileAge = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Deletes the old-style <c>radkit-yyyyMMdd[_NNN].log</c> files in <paramref name="directory"/> last written more than
+    /// <see cref="OldStyleFileAge"/> before <paramref name="nowUtc"/> (TASK-317). The per-year template's limit counts only
+    /// its own files, so those written before TASK-231 were never pruned. A session of unknown year still writes that name,
+    /// but within the week. Best-effort: a file that cannot be deleted now is left for the next start.
+    /// </summary>
+    public static void SweepOldStyleFiles(string directory, DateTime nowUtc)
+    {
+        if (!Directory.Exists(directory))
+            return;
+        foreach (var path in Directory.EnumerateFiles(directory, "radkit-*.log"))
+        {
+            if (!OldStyleFileName.IsMatch(Path.GetFileName(path)))
+                continue;
+            try
+            {
+                if (nowUtc - File.GetLastWriteTimeUtc(path) > OldStyleFileAge)
+                    File.Delete(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Held or protected: the next start tries again.
+            }
+        }
+    }
+
+    // [0-9], never \d: \d matches any Unicode digit.
+    private static readonly Regex OldStyleFileName = new(@"^radkit-[0-9]{8}(_[0-9]+)?\.log$", RegexOptions.CultureInvariant);
 
     /// <summary>Adds the daily file sink for <paramref name="year"/>, telling <paramref name="recorder"/> which file it opens.</summary>
     public static LoggerConfiguration WriteToFile(
