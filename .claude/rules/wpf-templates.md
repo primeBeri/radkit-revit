@@ -52,3 +52,9 @@ Code-only templates that make plain WPF controls theme correctly in Revit's host
 - Don't route borderless transparent read-only label `TextBox`es (e.g.
   `SelectFromListWindow.BuildLabelPanel`) through `DialogChrome.TextBox()` — the bound `Background`
   overrides their transparency. Leaving them on Aero2 is safe because they are transparent.
+
+## ScrollBar — `DialogChrome.ThemeScrollBars`
+
+- Call `DialogChrome.ThemeScrollBars(this)` in every Pattern B window that scrolls (Aero2's scrollbar paints from
+  `SystemColors`, so it stays light in the dark theme; TASK-277). Its thumb uses `ScrollThumbBrushKey`, not
+  `RadBorderBrush`, which is under 3:1 on the background (`DialogScrollBarTests`).

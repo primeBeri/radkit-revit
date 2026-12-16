@@ -75,6 +75,7 @@ internal sealed class SelectFromListWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
+        DialogChrome.ThemeScrollBars(this); // Aero2's scrollbar stays light in the dark theme (TASK-277)
         SetResourceReference(ForegroundProperty, "RadForegroundBrush");
 
         var outer = new Border { BorderThickness = new Thickness(1) };

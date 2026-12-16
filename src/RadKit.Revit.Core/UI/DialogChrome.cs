@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Markup;
 using System.Windows.Media;
 using Material.Icons;
 using Material.Icons.WPF;
@@ -199,6 +200,87 @@ internal static class DialogChrome
         ApplyComboBoxTheme(combo);
         return combo;
     }
+
+    // -----------------------------------------------------------------------
+    // Dark-mode-safe ScrollBar (TASK-277). Aero2's scrollbar paints from SystemColors, so it stays light in Revit's dark
+    // theme. A Pattern B window can't take WPF-UI's at window scope (wpf.md), so its scrollbars get this implicit style.
+    // It is parsed from XAML because a Track's Thumb and RepeatButtons are property values, which a
+    // FrameworkElementFactory cannot express; it names no type outside PresentationFramework and resolves every brush
+    // with DynamicResource, so it follows a theme switch.
+    // -----------------------------------------------------------------------
+
+    /// <summary>The theme brush a dialog scrollbar's thumb paints with: 3:1 or more on the background in both themes
+    /// (WCAG 1.4.11), which RadBorderBrush is not.</summary>
+    internal const string ScrollThumbBrushKey = "RadDimmedForegroundBrush";
+
+    /// <summary>Gives every scrollbar in <paramref name="scope"/> the theme's thin track and thumb.</summary>
+    internal static void ThemeScrollBars(FrameworkElement scope) => scope.Resources[typeof(ScrollBar)] = BuildScrollBarStyle();
+
+    internal static Style BuildScrollBarStyle() => (Style)XamlReader.Parse(ScrollBarStyleXaml);
+
+    private const string ScrollBarStyleXaml = $$"""
+        <Style TargetType="ScrollBar" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Style.Resources>
+            <ControlTemplate x:Key="Page" TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate>
+            <ControlTemplate x:Key="Thumb" TargetType="Thumb">
+              <Border x:Name="thumb" CornerRadius="3" Margin="2" Background="{DynamicResource {{ScrollThumbBrushKey}}}" />
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="thumb" Property="Background" Value="{DynamicResource RadForegroundBrush}" />
+                </Trigger>
+                <Trigger Property="IsDragging" Value="True">
+                  <Setter TargetName="thumb" Property="Background" Value="{DynamicResource RadForegroundBrush}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Style.Resources>
+          <Setter Property="Width" Value="10" />
+          <Setter Property="MinWidth" Value="10" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Border Background="{DynamicResource RadBackgroundBrush}">
+                  <Track x:Name="PART_Track" IsDirectionReversed="True">
+                    <Track.DecreaseRepeatButton>
+                      <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" Template="{StaticResource Page}" />
+                    </Track.DecreaseRepeatButton>
+                    <Track.Thumb><Thumb Template="{StaticResource Thumb}" /></Track.Thumb>
+                    <Track.IncreaseRepeatButton>
+                      <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" Template="{StaticResource Page}" />
+                    </Track.IncreaseRepeatButton>
+                  </Track>
+                </Border>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+          <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+              <Setter Property="Width" Value="Auto" />
+              <Setter Property="MinWidth" Value="0" />
+              <Setter Property="Height" Value="10" />
+              <Setter Property="MinHeight" Value="10" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ScrollBar">
+                    <Border Background="{DynamicResource RadBackgroundBrush}">
+                      <Track x:Name="PART_Track">
+                        <Track.DecreaseRepeatButton>
+                          <RepeatButton Command="ScrollBar.PageLeftCommand" Focusable="False" Template="{StaticResource Page}" />
+                        </Track.DecreaseRepeatButton>
+                        <Track.Thumb><Thumb Template="{StaticResource Thumb}" /></Track.Thumb>
+                        <Track.IncreaseRepeatButton>
+                          <RepeatButton Command="ScrollBar.PageRightCommand" Focusable="False" Template="{StaticResource Page}" />
+                        </Track.IncreaseRepeatButton>
+                      </Track>
+                    </Border>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Trigger>
+          </Style.Triggers>
+        </Style>
+        """;
 
     // -----------------------------------------------------------------------
     // Dark-mode-safe TextBox template.
