@@ -135,6 +135,108 @@ public sealed class LogFilterModelTests
         Assert.Equal(new[] { "Two", "one" }, model.CommandChoices);
     }
 
+    // ---- TASK-054: each drop-down offers only what goes with the other's selection
+
+    private static LogFilterModel ThreeModules()
+    {
+        var model = new LogFilterModel();
+        model.Observe(new[]
+        {
+            Entry(module: "rad.a", command: "Hello"), Entry(module: "rad.b", command: "Sync"),
+            Entry(module: "rad.a", command: "Export"), Entry(module: "Core", command: ""),
+            Entry(module: "rad.b", command: "hello"),
+        });
+        return model;
+    }
+
+    [Fact]
+    public void WithNoSelection_BothDropDownsOfferEverything()
+    {
+        var model = ThreeModules();
+
+        Assert.Equal(new[] { "rad.a", "rad.b", "Core" }, model.ModulesOffered);
+        Assert.Equal(new[] { "Hello", "Sync", "Export" }, model.CommandsOffered);
+    }
+
+    [Fact]
+    public void SelectingAModule_NarrowsTheCommands_ToThoseItLogged()
+    {
+        var model = ThreeModules();
+
+        model.SelectModule(LogFilterModel.ChoiceIndex(model.ModulesOffered, "rad.a"));
+
+        Assert.Equal(new[] { "Hello", "Export" }, model.CommandsOffered);
+        Assert.Equal(new[] { "rad.a", "rad.b", "Core" }, model.ModulesOffered); // the module's own list is not narrowed by itself
+    }
+
+    [Fact]
+    public void SelectingACommand_NarrowsTheModules_ToThoseThatLoggedIt_IgnoringCase()
+    {
+        var model = ThreeModules();
+
+        model.SelectCommand(LogFilterModel.ChoiceIndex(model.CommandsOffered, "Hello"));
+
+        Assert.Equal(new[] { "rad.a", "rad.b" }, model.ModulesOffered); // Core logged no command
+    }
+
+    [Fact]
+    public void ASelection_IndexesTheNarrowedList()
+    {
+        var model = ThreeModules();
+        model.SelectModule(LogFilterModel.ChoiceIndex(model.ModulesOffered, "rad.a"));
+
+        model.SelectCommand(2); // rad.a's commands: Hello, Export (the whole list's second is Sync)
+
+        Assert.Equal("Export", model.Command);
+    }
+
+    [Fact]
+    public void AStillValidSelection_IsKept_WhenTheSiblingChanges()
+    {
+        var model = ThreeModules();
+        model.SelectCommand(LogFilterModel.ChoiceIndex(model.CommandsOffered, "Hello"));
+
+        model.SelectModule(LogFilterModel.ChoiceIndex(model.ModulesOffered, "rad.b"));
+
+        Assert.Equal("rad.b", model.Module);
+        Assert.Equal("Hello", model.Command); // rad.b logged it too
+        var (moduleIndex, commandIndex) = model.RestoreSelections();
+        Assert.Equal("rad.b", model.ModulesOffered[moduleIndex - 1]);
+        Assert.Equal("Hello", model.CommandsOffered[commandIndex - 1]);
+    }
+
+    [Fact]
+    public void ACommandTheModuleDidNotLog_FallsBackToAll()
+    {
+        // The drop-downs narrow each other, so a pick never makes the other invalid; a pair that does not fit (set by
+        // hand here) keeps the module and clears the command.
+        var model = ThreeModules();
+        model.Module = "rad.b";
+        model.Command = "Export"; // only rad.a logged it
+
+        var (moduleIndex, commandIndex) = model.RestoreSelections();
+
+        Assert.Equal(("rad.b", ""), (model.Module, model.Command));
+        Assert.Equal("rad.b", model.ModulesOffered[moduleIndex - 1]);
+        Assert.Equal(0, commandIndex);
+    }
+
+    [Fact]
+    public void ANewPairing_OfKnownValues_IsAChangeTheDropDownsMustShow()
+    {
+        var model = ThreeModules();
+        model.SelectModule(LogFilterModel.ChoiceIndex(model.ModulesOffered, "rad.b"));
+        var before = model.Revision;
+
+        model.Observe(new[] { Entry(module: "rad.b", command: "Export") }); // both known; the pair is new
+
+        Assert.NotEqual(before, model.Revision);
+        Assert.Contains("Export", model.CommandsOffered);
+        var again = model.Revision;
+        model.Observe(new[] { Entry(module: "RAD.B", command: "export") });
+        Assert.Equal(again, model.Revision);
+    }
+
     [Fact]
     public void ChoiceIndex_IsAllForEmpty_OneBasedForAnOfferedValue_IgnoringCase()
     {

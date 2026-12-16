@@ -74,10 +74,12 @@ internal sealed class LogPane : DockPanel
     /// <summary>What shows, and the module and command choices offered (TASK-198: tested headless).</summary>
     private readonly LogFilterModel _filter = new();
 
-    /// <summary>Module filter ComboBox — "All" at index 0, then distinct module IDs.</summary>
+    /// <summary>Module filter ComboBox — "All" at index 0, then the modules that logged the selected command.</summary>
     private ComboBox _logModuleCombo = null!;
-    /// <summary>Command filter ComboBox — "All" at index 0, then distinct command names.</summary>
+    /// <summary>Command filter ComboBox — "All" at index 0, then the commands the selected module logged.</summary>
     private ComboBox _logCommandCombo = null!;
+    /// <summary>Keeps the two drop-downs in step with <see cref="_filter"/>, each narrowing the other (TASK-054).</summary>
+    private LogFilterCombos _filterCombos = null!;
 
     // -----------------------------------------------------------------------
     // Log pane DataGrid
@@ -216,13 +218,6 @@ internal sealed class LogPane : DockPanel
 
         _logModuleCombo = new ComboBox { Width = 120, Margin = new Thickness(0, 0, 12, 0) };
         DialogChrome.ApplyComboBoxTheme(_logModuleCombo);
-        _logModuleCombo.Items.Add("All");
-        _logModuleCombo.SelectedIndex = 0;
-        _logModuleCombo.SelectionChanged += (_, _) =>
-        {
-            _filter.SelectModule(_logModuleCombo.SelectedIndex);
-            PopulateLogPane();
-        };
 
         var commandLabel = new TextBlock
         {
@@ -234,13 +229,8 @@ internal sealed class LogPane : DockPanel
 
         _logCommandCombo = new ComboBox { Width = 120 };
         DialogChrome.ApplyComboBoxTheme(_logCommandCombo);
-        _logCommandCombo.Items.Add("All");
-        _logCommandCombo.SelectedIndex = 0;
-        _logCommandCombo.SelectionChanged += (_, _) =>
-        {
-            _filter.SelectCommand(_logCommandCombo.SelectedIndex);
-            PopulateLogPane();
-        };
+        // The two drop-downs narrow each other, and a choice re-filters once (TASK-054).
+        _filterCombos = new LogFilterCombos(_filter, _logModuleCombo, _logCommandCombo, PopulateLogPane);
 
         filterBar.Children.Add(levelLabel);
         filterBar.Children.Add(levelCombo);
@@ -260,7 +250,7 @@ internal sealed class LogPane : DockPanel
         Children.Add(_logGrid);
 
         // ---- Pre-fill from buffered entries, then subscribe for the pane lifetime ----
-        RefreshLogFilterChoices();
+        _filterCombos.Observe(OutputState.Instance.LogEntries);
         PopulateLogPane();
         OutputState.Instance.LogEntries.CollectionChanged += OnLogEntriesChanged;
     }
@@ -578,7 +568,7 @@ internal sealed class LogPane : DockPanel
     {
         // An eviction (Remove) asks nothing of the drop-downs: no full reconcile per landed entry once full (TASK-339).
         if (LogFilterModel.EntriesToObserve(e, OutputState.Instance.LogEntries) is { } entries)
-            RefreshLogFilterChoices(entries);
+            _filterCombos.Observe(entries);
 
         // The ICollectionView auto-tracks ObservableCollection changes — no full rebuild needed.
         QueueScrollLogToNewest();
@@ -678,32 +668,6 @@ internal sealed class LogPane : DockPanel
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
-    }
-
-    // -----------------------------------------------------------------------
-    // Log filter combo refresh
-    // -----------------------------------------------------------------------
-
-    /// <summary>
-    /// Offers the Module and Command choices of every buffered entry not offered yet, and keeps each drop-down on its
-    /// filter, or on "All" when the filter is no longer offered (<see cref="LogFilterModel"/>). Choices are never removed:
-    /// the buffer is bounded, so a stale one merely shows nothing. Must be called on the UI thread.
-    /// </summary>
-    private void RefreshLogFilterChoices() => RefreshLogFilterChoices(OutputState.Instance.LogEntries);
-
-    private void RefreshLogFilterChoices(IEnumerable<LogEntry> newEntries)
-    {
-        var (modules, commands) = _filter.Observe(newEntries);
-        foreach (var module in modules)
-            _logModuleCombo.Items.Add(module);
-        foreach (var command in commands)
-            _logCommandCombo.Items.Add(command);
-
-        var (moduleIndex, commandIndex) = _filter.RestoreSelections();
-        if (_logModuleCombo.SelectedIndex != moduleIndex)
-            _logModuleCombo.SelectedIndex = moduleIndex;
-        if (_logCommandCombo.SelectedIndex != commandIndex)
-            _logCommandCombo.SelectedIndex = commandIndex;
     }
 
     // -----------------------------------------------------------------------

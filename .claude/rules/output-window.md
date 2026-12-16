@@ -78,8 +78,10 @@ DataGrid/ComboBox templates in `wpf-templates.md`. Story behind these rules: `.c
 - History events are raised inside `InvokeOnUiThread`'s drain, so subscribers are already on the UI
   thread; don't add marshalling in the UI. A subscriber that throws is logged to `Trace` and does
   not reach the writer.
-- `LogPane` ctor order: set the combos' `SelectedIndex = 0` before attaching `SelectionChanged`,
+- `LogPane` ctor order: set the level combo's `SelectedIndex = 0` before attaching `SelectionChanged`,
   and build the `DataGrid` (assigning `_logView`) before the trailing `PopulateLogPane()`.
+- The Module and Command combos belong to `LogFilterCombos` (TASK-054): change their items or selection only through it,
+  whose own changes never re-filter, or the two drop-downs rebuild each other.
 
 ## Rendering
 
