@@ -25,7 +25,7 @@ namespace RadKit.Revit.Core.UI;
 /// </remarks>
 internal sealed class OutputTabView : Grid
 {
-    private readonly OutputCommandList _list = new();
+    private readonly OutputCommandList _list = new(OutputState.Instance.History.Capacity);
     private readonly OutputPane _pane = new();
     private readonly OutputViewSelection _selection = new();
 

@@ -27,7 +27,7 @@ internal readonly record struct OutputViewMode(OutputViewKind Kind, long PinnedS
     /// <summary>The "Last command" pinned view-mode (the default).</summary>
     public static OutputViewMode LastCommand => new(OutputViewKind.LastCommand);
 
-    /// <summary>The "All commands" pinned view-mode.</summary>
+    /// <summary>The ring's pinned view-mode, every retained block; its row reads "Last N commands" (TASK-055).</summary>
     public static OutputViewMode AllCommands => new(OutputViewKind.AllCommands);
 
     /// <summary>A pinned individual command, identified by its <see cref="OutputCommandBlock.Sequence"/>.</summary>
