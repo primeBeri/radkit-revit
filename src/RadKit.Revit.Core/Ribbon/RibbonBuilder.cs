@@ -561,8 +561,7 @@ internal static class RibbonBuilder
                 break;
 
             case ButtonSyncKind.AfterRestart:
-                Log.Information("SyncModuleButtons: {ButtonType} added to '{PanelName}' takes effect after a restart",
-                    action.Button.Type, panelName);
+                Log.Information("SyncModuleButtons: in '{PanelName}', {Change}", panelName, action.Reason);
                 report.Add(action.Tier, panelName, buttonName, action.Reason!);
                 break;
         }

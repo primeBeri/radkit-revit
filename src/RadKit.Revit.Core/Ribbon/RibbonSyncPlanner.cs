@@ -104,7 +104,8 @@ internal static class RibbonSyncPlanner
         return panels;
     }
 
-    /// <summary>One kept panel's button diff: its top-level button names are the keys, the first of a name wins.</summary>
+    /// <summary>One kept panel's button diff: its top-level button names are the keys, the first of a name wins. Markers
+    /// share the blank name, so each is keyed by its type and occurrence instead (TASK-361).</summary>
     private sealed class PanelDiff(
         PanelKey key,
         Func<string, ButtonConfig, IReadOnlyList<string>> liveNamesOf,
@@ -113,8 +114,23 @@ internal static class RibbonSyncPlanner
         public void Removed(PanelConfig before, PanelConfig after, List<ButtonSyncAction> actions)
         {
             var kept = Keys(after);
-            foreach (var button in Buttons(before).Where(b => !kept.Contains(b.Name)))
+            foreach (var (_, button) in Keyed(before).Where(k => !kept.Contains(k.Key)))
             {
+                // Neither marker can be taken out of a live panel: a separator has no item to hide (AddSeparator returns
+                // nothing), and the slideout is made only while a panel is built (TASK-361).
+                if (button.Type == ButtonType.Separator)
+                {
+                    actions.Add(Action(ButtonSyncKind.AfterRestart, button, [], RibbonSyncTier.RestartRequired,
+                        "a separator was removed — it goes after a restart"));
+                    continue;
+                }
+                if (button.Type == ButtonType.Slideout)
+                {
+                    actions.Add(Action(ButtonSyncKind.AfterRestart, button, [], RibbonSyncTier.RestartRequired,
+                        "the slideout was removed — its buttons leave it after a restart"));
+                    continue;
+                }
+
                 var names = liveNamesOf(key.Panel, button);
                 if (names.Count == 0) continue;   // a marker, a gate failure or an unbuildable stack: nothing materialised
                 actions.Add(Action(ButtonSyncKind.Hide, button, names, RibbonSyncTier.Applied, "removed"));
@@ -124,7 +140,7 @@ internal static class RibbonSyncPlanner
         public void Added(PanelConfig before, PanelConfig after, List<ButtonSyncAction> actions)
         {
             var existed = Keys(before);
-            foreach (var button in Buttons(after).Where(b => !existed.Contains(b.Name)))
+            foreach (var (_, button) in Keyed(after).Where(k => !existed.Contains(k.Key)))
             {
                 // The slideout is made only while a panel is built, so it appears at the next start (TASK-305). A separator
                 // is built like any new item (TASK-362), with no live name of its own.
@@ -170,10 +186,12 @@ internal static class RibbonSyncPlanner
         /// </summary>
         public void Surviving(PanelConfig before, PanelConfig after, List<ButtonSyncAction> actions)
         {
-            var old = Buttons(before).ToDictionary(b => b.Name, StringComparer.Ordinal);
-            foreach (var button in Buttons(after))
+            var old = Keyed(before).ToDictionary(k => k.Key, k => k.Button, StringComparer.Ordinal);
+            foreach (var (buttonKey, button) in Keyed(after))
             {
-                if (!old.TryGetValue(button.Name, out var oldButton)) continue;
+                // A marker has nothing inside to reconcile.
+                if (button.Type is ButtonType.Separator or ButtonType.Slideout) continue;
+                if (!old.TryGetValue(buttonKey, out var oldButton)) continue;
 
                 var oldNames = liveNamesOf(key.Panel, oldButton);
                 var newNames = liveNamesOf(key.Panel, button);
@@ -208,14 +226,30 @@ internal static class RibbonSyncPlanner
             ButtonSyncKind kind, ButtonConfig button, IReadOnlyList<string> names, RibbonSyncTier tier, string? reason)
             => new(kind, key, button, names, tier, reason);
 
-        /// <summary>A panel's top-level buttons, the first of each name (separators share the blank name).</summary>
-        private static IEnumerable<ButtonConfig> Buttons(PanelConfig panel)
+        /// <summary>
+        /// A panel's top-level buttons by key: a button's name, the first of each name winning; a marker's type and
+        /// occurrence (the second separator is <c>\u0001separator#2</c>), which no name can be, since markers share the
+        /// blank name (TASK-361).
+        /// </summary>
+        private static IEnumerable<(string Key, ButtonConfig Button)> Keyed(PanelConfig panel)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            return RibbonLeafWalker.EnumerateTopLevel(panel).Where(b => seen.Add(b.Name));
+            var markers = new Dictionary<ButtonType, int>();
+            foreach (var button in RibbonLeafWalker.EnumerateTopLevel(panel))
+            {
+                if (button.Type is ButtonType.Separator or ButtonType.Slideout)
+                {
+                    markers[button.Type] = markers.GetValueOrDefault(button.Type) + 1;
+                    yield return ($"\u0001{button.Type.ToString().ToLowerInvariant()}#{markers[button.Type]}", button);
+                }
+                else if (seen.Add(button.Name))
+                {
+                    yield return (button.Name, button);
+                }
+            }
         }
 
         private static HashSet<string> Keys(PanelConfig panel)
-            => Buttons(panel).Select(b => b.Name).ToHashSet(StringComparer.Ordinal);
+            => Keyed(panel).Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
     }
 }
