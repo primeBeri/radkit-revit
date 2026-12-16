@@ -298,7 +298,7 @@ internal sealed class ModuleLoader
     public List<Ribbon.RibbonSyncReport> ReloadAll(string modulesDirectory, object revitApplication)
     {
         // Ribbon-presentation state (owned panels, tracked buttons, and what they were built from) lives in
-        // ModuleRibbonRegistry keyed by DirectoryPath, so it survives the _modules.Clear() below with no snapshot
+        // ModuleRibbonRegistry keyed by GUID (TASK-309), so it survives the _modules.Clear() below with no snapshot
         // here: the sync diffs each module against what was built (TASK-192), whatever its records parsed since.
 
         // Hide panels and clear registry before unloading each active module

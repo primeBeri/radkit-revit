@@ -116,7 +116,7 @@ internal static class RibbonBuilder
                 if (!declaredByModule.TryGetValue(record.DirectoryPath, out var declared))
                     declaredByModule[record.DirectoryPath] = declared = RibbonSyncPlanner.DeclaredPanels(record.Manifest!.Ribbon)
                         .ToDictionary(p => p.Key, p => p.Config);
-                var state = ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath);
+                var state = ModuleRibbonRegistry.GetOrCreate(record);
                 state.Own(key, ribbonPanel, declared[key]);
 
                 // A button that failed stays out of the baseline, so a reload tries it again (TASK-307).
@@ -157,7 +157,7 @@ internal static class RibbonBuilder
     /// </summary>
     public static void HideModulePanels(ModuleRecordState record)
     {
-        foreach (var panel in ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath).OwnedPanels)
+        foreach (var panel in ModuleRibbonRegistry.GetOrCreate(record).OwnedPanels)
             panel.Visible = false;
     }
 
@@ -177,7 +177,7 @@ internal static class RibbonBuilder
         var outcomes = new List<PanelBuildOutcome>();
         if (record.Manifest?.Ribbon is null) return outcomes;
 
-        var ribbonState = ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath);
+        var ribbonState = ModuleRibbonRegistry.GetOrCreate(record);
         var assemblyPath = Assembly.GetExecutingAssembly().Location;
         var (ownerKey, ownerName) = OwnerOf(record.Manifest);
         var declared = RibbonSyncPlanner.DeclaredPanels(record.Manifest.Ribbon)
@@ -298,7 +298,7 @@ internal static class RibbonBuilder
 
         var ribbon = manifest.Ribbon ?? [];
         var moduleGuid = manifest.Guid;
-        var ribbonState = ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath);
+        var ribbonState = ModuleRibbonRegistry.GetOrCreate(record);
         var assemblyPath = Assembly.GetExecutingAssembly().Location;
         var moduleIconDir = Path.Combine(record.DirectoryPath, "icons");
 

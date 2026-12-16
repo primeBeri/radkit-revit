@@ -32,5 +32,5 @@ internal readonly record struct ButtonBuildContext(
             assemblyPath,
             UIThemeManager.CurrentTheme == UITheme.Dark,
             Path.Combine(record.DirectoryPath, "icons"),
-            ModuleRibbonRegistry.GetOrCreate(record.DirectoryPath));
+            ModuleRibbonRegistry.GetOrCreate(record));
 }
