@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
 using RadKit.Revit.SDK;
 
 namespace RadKit.Revit.Core.Output;
@@ -79,6 +81,20 @@ internal sealed class LogFilterModel
         }
         return (modules, commands);
     }
+
+    /// <summary>
+    /// The entries a change of the Log asks <see cref="Observe"/> to read (TASK-339): an add's own entries; nothing (null)
+    /// for a removal, which adds no choice and, as choices never shrink, invalidates no selection: once the Log is full
+    /// every landed entry evicts the oldest, so re-reading all <paramref name="all"/> per eviction was wasted; and every
+    /// entry for any other change.
+    /// </summary>
+    public static IEnumerable<LogEntry>? EntriesToObserve(NotifyCollectionChangedEventArgs change, IReadOnlyList<LogEntry> all) =>
+        change.Action switch
+        {
+            NotifyCollectionChangedAction.Add when change.NewItems is not null => change.NewItems.OfType<LogEntry>(),
+            NotifyCollectionChangedAction.Remove => null,
+            _ => all,
+        };
 
     /// <summary>The drop-down index of <paramref name="value"/> among <paramref name="choices"/> after "All": 0 for an
     /// empty value, -1 for one not offered.</summary>

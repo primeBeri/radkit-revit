@@ -2,7 +2,7 @@
 # Raise a year's floor to the new count when a PR adds tests; lower it only when tests are removed on purpose,
 # and say why in the PR. Every year in the CI matrix needs an entry (decision-004).
 @{
-    2025 = 2113
-    2026 = 2113
-    2027 = 2113
+    2025 = 2118
+    2026 = 2118
+    2027 = 2118
 }
