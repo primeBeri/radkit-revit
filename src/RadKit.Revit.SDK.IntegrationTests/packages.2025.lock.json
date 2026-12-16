@@ -35,9 +35,9 @@
       },
       "ricaun.RevitTest.TestAdapter": {
         "type": "Direct",
-        "requested": "[1.11.1, )",
-        "resolved": "1.11.1",
-        "contentHash": "mWIlzgKgyDuFwJ3d542O3DiE9U08FhGYIcg0st92Ldwb2gdrKfkLjTQEgHtxBe3/jo95RS4BKDLb8weKjBH5+A=="
+        "requested": "[1.12.1, )",
+        "resolved": "1.12.1",
+        "contentHash": "3epyKF81wCTuLAdWfR4smO9YVHrP3SS3GUXMc3JYWxG8xn64YdM8Fm9tEK3FbBTz9l/Tqf8dCzKLNHE7EYGyMQ=="
       },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",

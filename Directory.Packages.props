@@ -59,11 +59,11 @@
     <!-- ricaun.RevitTest pins NUnit to EXACTLY 3.13.3 — its in-Revit runner rejects other versions
          at load time ("'nunit.framework' version X is not allowed. Use the version 3.13.3"). -->
     <PackageVersion Include="NUnit" Version="3.13.3" />
-    <!-- Not 1.12.0: under a non-en-US Windows language (en-GB here) its console dies of a stack overflow
-         and no test is discovered (ricaun-io/ricaun.RevitTest#90, TASK-354). 1.12.1-alpha.1 fixes that, and
-         2025's copied results too: move to 1.12.1 once it is stable. Check a bump with
-         tools/run-integration-tests.ps1, which fails a run that reports fewer tests than the assembly holds. -->
-    <PackageVersion Include="ricaun.RevitTest.TestAdapter" Version="1.11.1" />
+    <!-- At least 1.12.1: 1.12.0's console dies of a stack overflow under a non-en-US Windows language and
+         discovers no test (ricaun-io/ricaun.RevitTest#90), and 1.11.1 garbled 2025's reports (TASK-354/355).
+         Check a bump with tools/run-integration-tests.ps1, which fails a run that reports fewer tests than the
+         assembly holds. The module template pins the same version (ModuleTemplateTests). -->
+    <PackageVersion Include="ricaun.RevitTest.TestAdapter" Version="1.12.1" />
     <PackageVersion Include="Material.Icons" Version="3.0.2" />
     <PackageVersion Include="Material.Icons.WPF" Version="3.0.2" />
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />

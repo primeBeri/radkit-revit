@@ -16,7 +16,7 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
     <!-- In-Revit tests: NUnit exactly 3.13.3, the version ricaun.RevitTest accepts (RADKIT006). -->
     <PackageVersion Include="NUnit" Version="3.13.3" />
-    <PackageVersion Include="ricaun.RevitTest.TestAdapter" Version="1.11.1" />
+    <PackageVersion Include="ricaun.RevitTest.TestAdapter" Version="1.12.1" />
     <!-- For modules made with the wpf option: compile-only, as RAD·kit Core loads WPF-UI and the module must use that copy. -->
     <PackageVersion Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>

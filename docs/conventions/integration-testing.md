@@ -234,7 +234,7 @@ uses that year's `Nice3point.Revit.Api.*` and RAD·kit SDK versions:
     <PackageReference Include="RadKit.Revit.SDK.Testing" Version="2026.0.9.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="NUnit" Version="3.13.3" />   <!-- exactly: RADKIT006 -->
-    <PackageReference Include="ricaun.RevitTest.TestAdapter" Version="1.11.1" />
+    <PackageReference Include="ricaun.RevitTest.TestAdapter" Version="1.12.1" />   <!-- not 1.12.0: it finds no test under a non-en-US Windows -->
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MyModule\MyModule.csproj" />
