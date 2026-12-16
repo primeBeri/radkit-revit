@@ -60,7 +60,7 @@ public sealed class UpdateCatalogueTests : IDisposable
     [Fact]
     public async Task CheckAsync_AFolderStillBeingListedFromAnEarlierCheck_IsNotListedAgain()
     {
-        var (listings, sources) = DeadShare();
+        var (listings, sources, _) = DeadShare();
 
         var first = await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromMilliseconds(200));
@@ -76,13 +76,17 @@ public sealed class UpdateCatalogueTests : IDisposable
     [Fact]
     public async Task CheckAsync_ALaterCheckThatJoinsTheListing_GetsItsAnswer_WhenTheShareComesBack()
     {
-        var (listings, sources) = DeadShare();
+        LogCapture.Install();
+        var (listings, sources, joined) = DeadShare();
         await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromMilliseconds(200));
         AwaitTheListing(listings);
 
         var second = UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct,
             bound: TimeSpan.FromSeconds(30));
+        // Released only once it has joined: released earlier, the listing may end before its pool thread looks, and it
+        // then lists afresh, as it should.
+        Assert.True(SpinWait.SpinUntil(joined, TimeSpan.FromSeconds(30)), "the later check never joined the listing");
         _release.Set();
         var check = await second;
 
@@ -94,7 +98,7 @@ public sealed class UpdateCatalogueTests : IDisposable
     [Fact]
     public async Task CheckAsync_AfterTheListingEnds_TheNextCheckListsTheFolderAfresh()
     {
-        var (listings, sources) = DeadShare();
+        var (listings, sources, _) = DeadShare();
         _release.Set();
         await UpdateCatalogue.CheckAsync(sources(false), Year, RunningCore, cancellationToken: Ct, bound: TimeSpan.FromSeconds(30));
 
@@ -112,7 +116,7 @@ public sealed class UpdateCatalogueTests : IDisposable
 
     /// <summary>A path source over a folder of its own whose listing blocks, ignoring its token, until
     /// <see cref="_release"/> is set; <c>sources</c> builds a new source over it per check, as the commands do.</summary>
-    private (Func<int> Listings, Func<bool, IModuleSource[]> Sources) DeadShare()
+    private (Func<int> Listings, Func<bool, IModuleSource[]> Sources, Func<bool> Joined) DeadShare()
     {
         var folder = @"\\dead-server\share-" + Guid.NewGuid().ToString("N");
         var count = 0;
@@ -123,7 +127,8 @@ public sealed class UpdateCatalogueTests : IDisposable
             return Array.Empty<string>();
         }
         return (() => Volatile.Read(ref count),
-            upper => new IModuleSource[] { new FileSystemSource("dead-share", upper ? folder.ToUpperInvariant() : folder, List) });
+            upper => new IModuleSource[] { new FileSystemSource("dead-share", upper ? folder.ToUpperInvariant() : folder, List) },
+            () => LogCapture.Matching("Folder", folder).Count > 0); // the join's log line (LogCapture installed)
     }
 
     [Fact]
