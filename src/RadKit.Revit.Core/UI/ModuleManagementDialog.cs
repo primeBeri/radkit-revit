@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Autodesk.Revit.UI;
+using Material.Icons;
 using RadKit.Revit.Core.Icons;
 using RadKit.Revit.Core.Loader;
 using Serilog;
@@ -95,22 +96,17 @@ internal sealed class ModuleManagementDialog : Window
         };
         DockPanel.SetDock(sortBar, Dock.Top);
 
-        var sortByNameBtn = new Button
-        {
-            Content = "Sort: Name",
-            Margin = new Thickness(0, 0, 8, 8),
-        };
+        // Icon buttons with tooltips (TASK-347): text took too much room. Each keeps its action's name for UI Automation.
+        var sortByNameBtn = TopBarButton(MaterialIconKind.SortAlphabeticalAscending, "Sort by name",
+            "Sort by name: list the modules by name", leftGap: 0);
         sortByNameBtn.Click += (_, _) =>
         {
             _sortMode = SortMode.Name;
             RebuildRows();
         };
 
-        var sortByStateBtn = new Button
-        {
-            Content = "Sort: State",
-            Margin = new Thickness(0, 0, 8, 8),
-        };
+        var sortByStateBtn = TopBarButton(MaterialIconKind.SortVariant, "Sort by state",
+            "Sort by state: group the modules by their state", leftGap: 0);
         sortByStateBtn.Click += (_, _) =>
         {
             _sortMode = SortMode.State;
@@ -118,38 +114,22 @@ internal sealed class ModuleManagementDialog : Window
         };
 
         // Install from file (TASK-168): a module zip from a local, UNC or downloaded location.
-        var installBtn = new Button
-        {
-            Content = "Install from file…",
-            ToolTip = "Install a module from its zip file",
-            Margin = new Thickness(16, 0, 8, 8),
-        };
+        var installBtn = TopBarButton(MaterialIconKind.FolderZipOutline, "Install from file…",
+            "Install from file…: install a module from its zip file", leftGap: 16);
         installBtn.Click += (_, _) => InstallFromFile();
 
         // Available modules (TASK-174): what the configured sources offer that is not installed.
-        var availableBtn = new Button
-        {
-            Content = "Available modules…",
-            ToolTip = "Install a module that your update sources offer",
-            Margin = new Thickness(0, 0, 8, 8),
-        };
+        var availableBtn = TopBarButton(MaterialIconKind.CloudDownloadOutline, "Available modules…",
+            "Available modules…: install a module that your update sources offer", leftGap: 0);
         availableBtn.Click += (_, _) => InstallAvailable();
 
         // Reload all and Update all (TASK-346): the ribbon's Reload Modules and Update Modules, where modules are managed.
-        var reloadAllBtn = new Button
-        {
-            Content = "Reload all",
-            ToolTip = "Unload every module, rescan the modules folder and load them again. Save your model first.",
-            Margin = new Thickness(16, 0, 8, 8),
-        };
+        var reloadAllBtn = TopBarButton(MaterialIconKind.Reload, "Reload all",
+            "Reload all: unload every module, rescan the modules folder and load them again. Save your model first.", leftGap: 16);
         reloadAllBtn.Click += (_, _) => ReloadAll();
 
-        var updateAllBtn = new Button
-        {
-            Content = "Update all…",
-            ToolTip = "Open Update Modules with every available update ticked",
-            Margin = new Thickness(0, 0, 8, 8),
-        };
+        var updateAllBtn = TopBarButton(MaterialIconKind.Update, "Update all…",
+            "Update all…: open Update Modules with every available update ticked", leftGap: 0);
         updateAllBtn.Click += (_, _) => OpenUpdates(onlyModule: null);
 
         sortBar.Children.Add(sortByNameBtn);
@@ -341,26 +321,15 @@ internal sealed class ModuleManagementDialog : Window
         };
 
         // Reload when Active; Retry when in Error and a reload would retry it (TASK-105)
-        var reloadBtn = new Wpf.Ui.Controls.Button
-        {
-            Content = model.ReloadLabel,
-            ToolTip = model.ReloadTooltip,
-            Margin = new Thickness(2, 0, 2, 0),
-            IsEnabled = model.CanReload,
-        };
-        DialogChrome.SetAppearance(reloadBtn, Wpf.Ui.Controls.ControlAppearance.Info);
+        var reloadBtn = RowButton(model.ReloadIcon, model.ReloadLabel, model.ReloadTooltip, Wpf.Ui.Controls.ControlAppearance.Info);
+        reloadBtn.IsEnabled = model.CanReload;
         reloadBtn.Click += (_, _) =>
             RunOperation(() => App.Current!.ReloadModule(record.Manifest!.Guid, _uiApp), record.Manifest!.Guid);
 
         // Disable / Enable — an Error module can be disabled from the row that owns its GUID (TASK-290)
-        var disableEnableBtn = new Wpf.Ui.Controls.Button
-        {
-            Content = model.ToggleLabel,
-            ToolTip = model.ToggleTooltip,
-            Margin = new Thickness(2, 0, 2, 0),
-            IsEnabled = model.CanToggle,
-        };
-        DialogChrome.SetAppearance(disableEnableBtn, Wpf.Ui.Controls.ControlAppearance.Caution);
+        var disableEnableBtn = RowButton(model.ToggleIcon, model.ToggleLabel, model.ToggleTooltip,
+            Wpf.Ui.Controls.ControlAppearance.Caution);
+        disableEnableBtn.IsEnabled = model.CanToggle;
         disableEnableBtn.Click += (_, _) =>
         {
             if (record.State == ModuleState.Disabled)
@@ -370,14 +339,9 @@ internal sealed class ModuleManagementDialog : Window
         };
 
         // Open — always enabled; opens module folder in Explorer
-        var openBtn = new Wpf.Ui.Controls.Button
-        {
-            Content = "Open",
-            ToolTip = "Open module folder in Explorer",
-            Margin = new Thickness(2, 0, 2, 0),
-            IsEnabled = model.CanOpen,
-        };
-        DialogChrome.SetAppearance(openBtn, Wpf.Ui.Controls.ControlAppearance.Secondary);
+        var openBtn = RowButton(MaterialIconKind.FolderOpenOutline, "Open", "Open: show this module's folder in Explorer",
+            Wpf.Ui.Controls.ControlAppearance.Secondary);
+        openBtn.IsEnabled = model.CanOpen;
         openBtn.Click += (_, _) => UiActionGuard.Run("Open module folder", () =>
         {
             // UseShellExecute = true is required on .NET 8 (G-01)
@@ -393,13 +357,8 @@ internal sealed class ModuleManagementDialog : Window
         // Updates flow holds App.IsOperationInProgress itself, and refuses while it is set.
         if (model.CanUpdate)
         {
-            var updateBtn = new Wpf.Ui.Controls.Button
-            {
-                Content = "Update",
-                ToolTip = $"{model.UpdateText}: open Updates with only this module checked",
-                Margin = new Thickness(2, 0, 2, 0),
-            };
-            DialogChrome.SetAppearance(updateBtn, Wpf.Ui.Controls.ControlAppearance.Success); // never Primary: unreadable in Revit (wpf.md)
+            var updateBtn = RowButton(MaterialIconKind.ArrowUpCircleOutline, "Update", model.UpdateTooltip!,
+                Wpf.Ui.Controls.ControlAppearance.Success); // never Primary: unreadable in Revit (wpf.md)
             updateBtn.Click += (_, _) => OpenUpdates(model.Guid);
             panel.Children.Add(updateBtn);
         }
@@ -409,18 +368,32 @@ internal sealed class ModuleManagementDialog : Window
         panel.Children.Add(openBtn);
 
         // Remove (TASK-171): every row, whatever its state, by its own folder. Danger, never Primary (wpf.md).
-        var removeBtn = new Wpf.Ui.Controls.Button
-        {
-            Content = "Remove",
-            ToolTip = "Remove this module from this Revit year",
-            Margin = new Thickness(2, 0, 2, 0),
-            IsEnabled = model.CanRemove,
-        };
-        DialogChrome.SetAppearance(removeBtn, Wpf.Ui.Controls.ControlAppearance.Danger);
+        var removeBtn = RowButton(MaterialIconKind.DeleteOutline, "Remove", "Remove: take this module out of this Revit year",
+            Wpf.Ui.Controls.ControlAppearance.Danger);
+        removeBtn.IsEnabled = model.CanRemove;
         removeBtn.Click += (_, _) => RemoveModule(record, model);
         panel.Children.Add(removeBtn);
 
         return panel;
+    }
+
+    /// <summary>A row's icon button (TASK-347): <see cref="DialogChrome.SetIcon"/> on the window-scope WPF-UI controls.</summary>
+    private static Wpf.Ui.Controls.Button RowButton(
+        MaterialIconKind icon, string name, string tooltip, Wpf.Ui.Controls.ControlAppearance appearance)
+    {
+        var button = new Wpf.Ui.Controls.Button { Margin = new Thickness(2, 0, 2, 0), Padding = new Thickness(6, 4, 6, 4) };
+        DialogChrome.SetAppearance(button, appearance);
+        DialogChrome.SetIcon(button, icon, name, tooltip);
+        return button;
+    }
+
+    /// <summary>A top-bar icon button (TASK-347); <paramref name="leftGap"/> separates the groups.</summary>
+    private static Wpf.Ui.Controls.Button TopBarButton(MaterialIconKind icon, string name, string tooltip, double leftGap)
+    {
+        var button = new Wpf.Ui.Controls.Button { Margin = new Thickness(leftGap, 0, 8, 8), Padding = new Thickness(8, 6, 8, 6) };
+        DialogChrome.SetAppearance(button, Wpf.Ui.Controls.ControlAppearance.Secondary);
+        DialogChrome.SetIcon(button, icon, name, tooltip);
+        return button;
     }
 
     // -----------------------------------------------------------------------

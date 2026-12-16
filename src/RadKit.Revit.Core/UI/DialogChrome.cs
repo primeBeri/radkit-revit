@@ -140,6 +140,21 @@ internal static class DialogChrome
         return icon;
     }
 
+    /// <summary>
+    /// Makes <paramref name="button"/> an icon button (TASK-347): a 16 px glyph instead of text, <paramref name="tooltip"/>
+    /// naming the action first, and <paramref name="name"/> as its UI Automation name, which screen readers say and the
+    /// smoke legs find it by. The glyph has no Foreground of its own, so it takes the button's text colour: white on an
+    /// enabled coloured button, the theme's disabled text on a disabled one (<see cref="SetAppearance"/>), WPF-UI's own on
+    /// Secondary. Unlike <see cref="Icon"/>, whose glyphs sit beside text in a window's own colour.
+    /// </summary>
+    public static void SetIcon(Wpf.Ui.Controls.Button button, MaterialIconKind kind, string name, string tooltip)
+    {
+        button.Content = new MaterialIcon { Kind = kind, Width = 16, Height = 16 };
+        button.ToolTip = tooltip;
+        System.Windows.Automation.AutomationProperties.SetName(button, name);
+        System.Windows.Automation.AutomationProperties.SetHelpText(button, tooltip);
+    }
+
     /// <summary>Creates a wrapping <see cref="TextBlock"/> themed against <c>Rad*Brush</c>.</summary>
     public static TextBlock Text(string content, bool dimmed = false)
     {

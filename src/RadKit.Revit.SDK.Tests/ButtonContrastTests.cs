@@ -1,8 +1,11 @@
 using System;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Material.Icons;
+using Material.Icons.WPF;
 using RadKit.Revit.Core.UI;
 using Xunit;
 using ControlAppearance = Wpf.Ui.Controls.ControlAppearance;
@@ -163,7 +166,8 @@ public sealed class ButtonContrastTests
     }
 
     private static (Color Text, Color Background) Measure(
-        ControlAppearance appearance, string theme, Action<Wpf.Ui.Controls.Button>? arrange = null, bool viaDialogChrome = true)
+        ControlAppearance appearance, string theme, Action<Wpf.Ui.Controls.Button>? arrange = null, bool viaDialogChrome = true,
+        bool icon = false)
     {
         if (Application.Current is null)
             _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -175,8 +179,8 @@ public sealed class ButtonContrastTests
         try
         {
             window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ControlsUri, UriKind.Absolute) });
-            var button = viaDialogChrome
-                ? DialogChrome.Button("Update", appearance)
+            var button = icon ? IconButton(appearance)
+                : viaDialogChrome ? DialogChrome.Button("Update", appearance)
                 : new Wpf.Ui.Controls.Button { Content = "Update" };
             if (!viaDialogChrome)
                 button.SetValue(Wpf.Ui.Controls.Button.AppearanceProperty, appearance); // WPF-UI's own look, for comparison
@@ -185,8 +189,11 @@ public sealed class ButtonContrastTests
             window.Show();
             window.UpdateLayout();
 
-            var textBlock = Descendants(button).OfType<TextBlock>().First(t => t.Text == "Update");
-            var text = Assert.IsType<SolidColorBrush>(textBlock.Foreground, exactMatch: false).Color;
+            // The glyph is a MaterialIcon whose path fills with its Foreground; text is the TextBlock the template draws.
+            var text = icon
+                ? Assert.IsType<SolidColorBrush>(Descendants(button).OfType<MaterialIcon>().First().Foreground, exactMatch: false).Color
+                : Assert.IsType<SolidColorBrush>(
+                    Descendants(button).OfType<TextBlock>().First(t => t.Text == "Update").Foreground, exactMatch: false).Color;
             var border = Descendants(button).OfType<Border>().First(b => b.Background is SolidColorBrush);
             var background = ((SolidColorBrush)border.Background).Color;
             return (text, background);
@@ -197,6 +204,67 @@ public sealed class ButtonContrastTests
             Application.Current.Resources.MergedDictionaries.Remove(themeDict);
             Application.Current.Resources.MergedDictionaries.Remove(radKitTheme);
         }
+    }
+
+    /// <summary>A button as Module Management builds its icon buttons (TASK-347): the window-scope WPF-UI controls, an
+    /// appearance, then <see cref="DialogChrome.SetIcon"/>.</summary>
+    private static Wpf.Ui.Controls.Button IconButton(ControlAppearance appearance)
+    {
+        var button = new Wpf.Ui.Controls.Button();
+        DialogChrome.SetAppearance(button, appearance);
+        DialogChrome.SetIcon(button, MaterialIconKind.Update, "Update", "Update to 1.3.0: open Updates");
+        return button;
+    }
+
+    /// <summary>WCAG 2's minimum for graphical objects, such as an icon that is a button's only label (TASK-347 AC#3).</summary>
+    private const double IconMinimumContrast = 3.0;
+
+    [StaTheory]
+    [InlineData(ControlAppearance.Secondary, "Dark")]
+    [InlineData(ControlAppearance.Secondary, "Light")]
+    [InlineData(ControlAppearance.Success, "Dark")]
+    [InlineData(ControlAppearance.Success, "Light")]
+    [InlineData(ControlAppearance.Danger, "Dark")]
+    [InlineData(ControlAppearance.Danger, "Light")]
+    [InlineData(ControlAppearance.Caution, "Dark")]
+    [InlineData(ControlAppearance.Caution, "Light")]
+    [InlineData(ControlAppearance.Info, "Dark")]
+    [InlineData(ControlAppearance.Info, "Light")]
+    public void AnIconButton_ReadsClearly_AndLooksDisabled_WhenDisabled_InEachTheme(ControlAppearance appearance, string theme)
+    {
+        var (enabledIcon, enabledFill) = Flatten(Measure(appearance, theme, icon: true), theme);
+        var (disabledIcon, disabledFill) = Flatten(Measure(appearance, theme, button => button.IsEnabled = false, icon: true), theme);
+        var enabled = Contrast(enabledIcon, enabledFill);
+        var disabled = Contrast(disabledIcon, disabledFill);
+        _output.WriteLine($"{theme} {appearance} icon: enabled {enabledIcon} on {enabledFill} {enabled:F2}:1, " +
+                          $"disabled {disabledIcon} on {disabledFill} {disabled:F2}:1");
+
+        Assert.True(enabled >= IconMinimumContrast,
+            $"A {appearance} icon button's glyph {enabledIcon} on {enabledFill} in the {theme} theme is {enabled:F2}:1, below " +
+            $"{IconMinimumContrast}:1. The icon must take the button's text colour: give it no Foreground of its own (DialogChrome.SetIcon).");
+        Assert.True(disabled < enabled,
+            $"A disabled {appearance} icon button ({disabled:F2}:1) does not look fainter than an enabled one ({enabled:F2}:1) in the {theme} theme.");
+        if (appearance != ControlAppearance.Secondary)
+            Assert.True(disabled >= DisabledContrastFloor,
+                $"A disabled {appearance} icon button's glyph is {disabled:F2}:1 in the {theme} theme, under the disabled floor " +
+                $"{DisabledContrastFloor}:1 its text keeps (TASK-334).");
+    }
+
+    [StaFact]
+    public void SetIcon_ShowsOnlyTheIcon_AndNamesTheButton_ForUiAutomationAndTheTooltip()
+    {
+        var button = new Wpf.Ui.Controls.Button();
+        DialogChrome.SetAppearance(button, ControlAppearance.Danger);
+
+        DialogChrome.SetIcon(button, MaterialIconKind.DeleteOutline, "Remove", "Remove: take this module out of this Revit year");
+
+        var glyph = Assert.IsType<MaterialIcon>(button.Content);
+        Assert.Equal(MaterialIconKind.DeleteOutline, glyph.Kind);
+        Assert.True(glyph.ReadLocalValue(Control.ForegroundProperty) == DependencyProperty.UnsetValue,
+            "The icon has a Foreground of its own, so it no longer follows the button's text colour (white, or disabled).");
+        Assert.Equal("Remove", AutomationProperties.GetName(button));
+        Assert.Equal("Remove: take this module out of this Revit year", button.ToolTip);
+        Assert.Equal("Remove: take this module out of this Revit year", AutomationProperties.GetHelpText(button));
     }
 
     private static System.Collections.Generic.IEnumerable<DependencyObject> Descendants(DependencyObject root)
