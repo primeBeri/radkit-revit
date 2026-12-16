@@ -26,7 +26,8 @@ The first stable release.
   resource links, with icons for the light and dark themes and per-button availability.
 - **RAD·kit's own panel.** **Output Log**; **Modules**, which opens Module Management, with **Reload all** and
   **Update all…** in its menu; **About**; and **Links** to the repository, the documentation, bug reports, the
-  Modules and Logs folders, and HUML.
+  Modules and Logs folders, and HUML. A Modules or Logs folder that is not set or does not exist is named in a message,
+  instead of Explorer opening some other folder.
 - **Module Management.** Every module's state with Reload, Retry, Disable, Enable, Update and Remove, and **Install
   from file…** for a module's zip. **Available modules…** lists the modules your update sources offer that are not
   installed, with version, source and release notes, and installs the one you choose.
