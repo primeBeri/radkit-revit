@@ -38,6 +38,9 @@ Year-scoped per-user state (each Revit year is fully independent):
   change:** disabling a module applies to that Revit year only (module sets differ per year).
   A year with no file of its own starts with every module enabled. The pre-MV-03 un-scoped
   `%APPDATA%\RadKit\Revit\disabled-modules.txt` is never read (TASK-111), and can be deleted.
+  Two Revits of one year can disable and enable modules at the same time: each change takes the list's lock
+  (`disabled-modules.txt.lock`, there only while a change runs), so neither loses the other's. A list that cannot be
+  read is left as it is and the change is logged as not made (TASK-301).
 - **Staging** — `%APPDATA%\RadKit\Revit\{year}\Staging`: updates and installs waiting for the next start
   (`{guid}` folders), the staged Core (`core`), the quarantine, and the Bootstrap's log. Each year stages and
   applies only its own.

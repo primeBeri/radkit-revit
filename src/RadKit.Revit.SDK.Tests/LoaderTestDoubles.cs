@@ -77,10 +77,10 @@ internal sealed class FakeDisabledModulesStore : IDisabledModulesStore
 
     public HashSet<Guid> Load() => new(_guids);
 
-    public void Save(HashSet<Guid> guids)
+    public bool Change(Action<HashSet<Guid>> change)
     {
-        _guids.Clear();
-        _guids.UnionWith(guids);
+        change(_guids);
+        return true;
     }
 }
 

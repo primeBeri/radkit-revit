@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 using RadKit.Revit.Core.Loader;
 using Xunit;
 
@@ -55,7 +57,7 @@ public class DisabledModulesStoreTests : IDisposable
         var store = new FileDisabledModulesStore(scopedPath);
 
         var disabled = Guid.NewGuid();
-        store.Save(new HashSet<Guid> { disabled });
+        Assert.True(store.Change(set => set.Add(disabled)));
 
         Assert.Equal(new HashSet<Guid> { disabled }, store.Load());
         Assert.Equal(new HashSet<Guid> { legacyGuid }, DisabledModulesStore.Load(_path)); // untouched
@@ -69,9 +71,7 @@ public class DisabledModulesStoreTests : IDisposable
         Assert.Empty(store.Load());
 
         var guid = Guid.NewGuid();
-        var saved = new HashSet<Guid> { guid };
-        store.Save(saved);
-        saved.Clear();
+        Assert.True(store.Change(set => set.Add(guid)));
         store.Load().Add(Guid.NewGuid());
 
         Assert.Equal(new HashSet<Guid> { guid }, store.Load());
@@ -147,5 +147,78 @@ public class DisabledModulesStoreTests : IDisposable
         DisabledModulesStore.Save(new HashSet<Guid>(), _path);
 
         Assert.Empty(DisabledModulesStore.Load(_path));
+    }
+    // ---- TASK-301: one locked read-change-write, so two same-year Revits never lose each other's change ----
+
+    [Fact]
+    public void Change_KeepsTheListAndAddsTheChange()
+    {
+        var kept = Guid.NewGuid();
+        var added = Guid.NewGuid();
+        DisabledModulesStore.Save(new HashSet<Guid> { kept }, _path);
+
+        Assert.True(DisabledModulesStore.Change(_path, set => set.Add(added)));
+
+        Assert.Equal(new HashSet<Guid> { kept, added }, DisabledModulesStore.Load(_path));
+    }
+
+    [Fact]
+    public void Change_OnAMissingList_StartsFromEmpty()
+    {
+        var added = Guid.NewGuid();
+
+        Assert.True(DisabledModulesStore.Change(Path.Combine(_dir, "2026", "disabled-modules.txt"), set => set.Add(added)));
+
+        Assert.Equal(new HashSet<Guid> { added }, DisabledModulesStore.Load(Path.Combine(_dir, "2026", "disabled-modules.txt")));
+    }
+
+    [Fact]
+    public async Task ChangesMadeAtOnce_AllLand()
+    {
+        // Two Revit sessions of one year changing the list together: each change is a separate read-change-write, and
+        // without the lock one session's write drops the other's change.
+        DisabledModulesStore.Save([], _path);
+        var guids = Enumerable.Range(0, 40).Select(_ => Guid.NewGuid()).ToArray();
+
+        await Task.WhenAll(guids.Select(g => Task.Run(() => Assert.True(DisabledModulesStore.Change(_path, set => set.Add(g))))));
+
+        Assert.Equal(new HashSet<Guid>(guids), DisabledModulesStore.Load(_path));
+    }
+
+    [Fact]
+    public void AListThatCannotBeRead_IsLeftAsItIs_AndTheChangeIsNotMade()
+    {
+        // Before TASK-301 a failed read was treated as an empty list and saved back, so one unreadable moment wiped every
+        // disable the user had made.
+        var kept = Guid.NewGuid();
+        DisabledModulesStore.Save(new HashSet<Guid> { kept }, _path);
+
+        var changed = DisabledModulesStore.Change(_path, set => set.Add(Guid.NewGuid()),
+            readLines: _ => throw new IOException("The process cannot access the file"));
+
+        Assert.False(changed);
+        Assert.Equal(new HashSet<Guid> { kept }, DisabledModulesStore.Load(_path));
+    }
+
+    [Fact]
+    public void AChangeThatCannotGetTheLock_IsNotMade()
+    {
+        var kept = Guid.NewGuid();
+        DisabledModulesStore.Save(new HashSet<Guid> { kept }, _path);
+
+        using (new FileStream(DisabledModulesStore.LockPathFor(_path), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert.False(DisabledModulesStore.Change(_path, set => set.Add(Guid.NewGuid()), wait: TimeSpan.FromMilliseconds(200)));
+        }
+
+        Assert.Equal(new HashSet<Guid> { kept }, DisabledModulesStore.Load(_path));
+    }
+
+    [Fact]
+    public void AChange_LeavesOnlyTheList()
+    {
+        DisabledModulesStore.Change(_path, set => set.Add(Guid.NewGuid()));
+
+        Assert.Equal(["disabled-modules.txt"], Directory.GetFiles(_dir).Select(Path.GetFileName));
     }
 }
