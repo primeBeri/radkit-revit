@@ -114,7 +114,8 @@ internal sealed partial class UpdateStaging
             return new ApplyTransaction(journal, root);
         }
 
-        /// <summary>The new version is confirmed: drop the previous version's backup and the journal.</summary>
+        /// <summary>The new version is confirmed: drop the previous version's backup and the journal, and the update's
+        /// remembered folder once nothing of it is staged (TASK-370; the start-up sweep is the backstop).</summary>
         public StagedUpdateResult Commit()
         {
             try
@@ -133,6 +134,8 @@ internal sealed partial class UpdateStaging
             }
 
             FinishCommit(_journal);
+            if (!Directory.Exists(Path.Combine(_root, Guid.ToString("D"))))
+                TryDeleteFile(RememberedFolderPathIn(_root, Guid));
             return new StagedUpdateResult(Guid, StagedUpdateOutcome.Applied, $"{Describe(_journal)} was applied.");
         }
 

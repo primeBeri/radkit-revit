@@ -1134,10 +1134,28 @@ public sealed class UpdateStagingTests : IDisposable
         _staging.DiscardStaged(ModuleGuid);
         Assert.Empty(Directory.EnumerateFiles(_stagingRoot, "*.target"));
 
-        // One left by an update applied in session (no staged copy left): the next start removes it.
+        // One that outlived its update (no staged copy left): the next start removes it.
         _staging.RememberInstalledFolder(OtherGuid, Path.Combine(_modulesDir, "Elsewhere"));
         _staging.Reconcile(_modulesDir);
         Assert.Empty(Directory.EnumerateFiles(_stagingRoot, "*.target"));
+    }
+
+    // TASK-370: an update applied in session leaves nothing staged, so its record goes when it commits, not at the next
+    // start (an in-session smoke leg counted the file the run left behind).
+    [Fact]
+    public void ARememberedFolder_GoesWhenItsInSessionApplyCommits()
+    {
+        var target = Path.Combine(_modulesDir, "rad.test.staged");
+        WriteModuleContent(target, ModuleGuid, "rad.test.staged", "1.0.0", marker: "old");
+        using (var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.1.0", marker: "new"))
+            _staging.StageFromZip(ModuleGuid, zip);
+        _staging.RememberInstalledFolder(ModuleGuid, target);
+        _staging.RememberInstalledFolder(OtherGuid, Path.Combine(_modulesDir, "Elsewhere")); // another update's: kept
+
+        _staging.BeginApplyStagedNow(ModuleGuid, target, out _)!.Commit();
+
+        Assert.Equal([OtherGuid.ToString("D") + ".target"],
+            Directory.EnumerateFiles(_stagingRoot, "*.target").Select(Path.GetFileName));
     }
 
     [Fact]
