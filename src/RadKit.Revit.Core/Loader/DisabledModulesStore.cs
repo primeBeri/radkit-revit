@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using RadKit.Revit.Core.Updates;
 using Serilog;
 
@@ -18,8 +19,12 @@ internal interface IDisabledModulesStore
     /// <summary>Returns the persisted set of disabled module GUIDs.</summary>
     HashSet<Guid> Load();
 
-    /// <summary>Persists the full set of disabled module GUIDs.</summary>
-    void Save(HashSet<Guid> guids);
+    /// <summary>
+    /// Changes the persisted set in one read-change-write that no other change can interleave with (TASK-301): two Revit
+    /// sessions of one year may change it at once. Returns false, with a warning logged and nothing written, when the set
+    /// cannot be read, locked or written. Never throws.
+    /// </summary>
+    bool Change(Action<HashSet<Guid>> change);
 }
 
 /// <summary>
@@ -44,7 +49,7 @@ internal sealed class FileDisabledModulesStore : IDisabledModulesStore
     public HashSet<Guid> Load() => DisabledModulesStore.Load(_path);
 
     /// <inheritdoc />
-    public void Save(HashSet<Guid> guids) => DisabledModulesStore.Save(guids, _path);
+    public bool Change(Action<HashSet<Guid>> change) => DisabledModulesStore.Change(_path, change);
 }
 
 /// <summary>
@@ -60,7 +65,11 @@ internal sealed class SessionDisabledModulesStore : IDisabledModulesStore
     public HashSet<Guid> Load() => [.. _disabled];
 
     /// <inheritdoc />
-    public void Save(HashSet<Guid> guids) => _disabled = [.. guids];
+    public bool Change(Action<HashSet<Guid>> change)
+    {
+        change(_disabled);
+        return true;
+    }
 }
 
 /// <summary>
@@ -70,7 +79,7 @@ internal sealed class SessionDisabledModulesStore : IDisabledModulesStore
 /// Always reads fresh from disk; no in-memory cache (load is cheap, avoids stale state).
 /// The explicit-path overloads exist for the QC-19 characterisation tests
 /// (<c>DisabledModulesStoreTests</c>) — production code goes through
-/// <see cref="FileDisabledModulesStore"/>.
+/// <see cref="FileDisabledModulesStore"/>, which changes the file only through <see cref="Change"/> (TASK-301).
 /// </summary>
 internal static class DisabledModulesStore
 {
@@ -100,16 +109,102 @@ internal static class DisabledModulesStore
         return set;
     }
 
+    /// <summary>Writes the whole set, replacing the file (test seeding: production code changes it through
+    /// <see cref="Change"/>, which also takes the lock).</summary>
     public static void Save(HashSet<Guid> guids, string path)
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllLines(path, guids.Select(g => g.ToString("D")));
+            WriteAtomically(path, guids);
         }
         catch (Exception ex)
         {
             Log.Warning(ex, "Could not save disabled modules list to {Path}", path);
+        }
+    }
+
+    /// <summary>How long <see cref="Change"/> waits for another session's change to finish.</summary>
+    internal static readonly TimeSpan DefaultLockWait = TimeSpan.FromSeconds(5);
+
+    /// <summary>The lock file beside the list. It exists only while a change holds it.</summary>
+    internal static string LockPathFor(string path) => path + ".lock";
+
+    /// <summary>
+    /// One read-change-write of the list at <paramref name="path"/>, under its lock file (TASK-301). A missing list is
+    /// read as empty; a list that cannot be read is left as it is and the change is not made, since saving what was read
+    /// would wipe every disable. Returns whether the change was written. Never throws.
+    /// </summary>
+    /// <param name="readLines">A test seam for the read; <see cref="File.ReadAllLines(string)"/> by default.</param>
+    internal static bool Change(string path, Action<HashSet<Guid>> change, TimeSpan? wait = null,
+        Func<string, string[]>? readLines = null)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var held = TakeLock(LockPathFor(path), wait ?? DefaultLockWait);
+            if (held is null)
+            {
+                Log.Warning("The disabled-modules list {Path} was not changed: another Revit session held it for over {Seconds} s",
+                    path, (wait ?? DefaultLockWait).TotalSeconds);
+                return false;
+            }
+
+            var set = new HashSet<Guid>();
+            if (File.Exists(path))
+            {
+                foreach (var line in (readLines ?? File.ReadAllLines)(path))
+                {
+                    if (Guid.TryParse(line.Trim(), out var guid))
+                        set.Add(guid);
+                }
+            }
+
+            change(set);
+            WriteAtomically(path, set);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warning(ex, "The disabled-modules list {Path} was not changed: it could not be read or written", path);
+            return false;
+        }
+    }
+
+    // Opened with FileShare.None by one change at a time, in this process or another; deleted when that change closes it.
+    // Null when it stays taken for longer than the wait.
+    private static FileStream? TakeLock(string lockPath, TimeSpan wait)
+    {
+        var deadline = DateTimeOffset.UtcNow + wait;
+        while (true)
+        {
+            try
+            {
+                return new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+            }
+            // A held lock is a sharing violation; one being deleted as its holder closes it can briefly deny access.
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (DateTimeOffset.UtcNow >= deadline)
+                    return null;
+                Thread.Sleep(25);
+            }
+        }
+    }
+
+    // A temporary file moved over the list, so an interrupted write never leaves it truncated. Unique, as another session
+    // may be writing its own.
+    private static void WriteAtomically(string path, HashSet<Guid> guids)
+    {
+        var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllLines(temporary, guids.Select(g => g.ToString("D")));
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temporary); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }
 }

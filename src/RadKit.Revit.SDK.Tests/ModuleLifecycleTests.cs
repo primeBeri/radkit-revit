@@ -526,8 +526,7 @@ public sealed partial class ModuleLifecycleTests : IDisposable
     public void Scan_ADisabledModuleWhoseRollbackIsStillOpen_StaysDisabled_AndEnableLeavesItInError()
     {
         WriteJournal("begin", "backup-done", "swap-done", "rolling-back");
-        var store = new FakeDisabledModulesStore();
-        store.Save(new HashSet<Guid> { ModuleGuid });
+        var store = new FakeDisabledModulesStore(ModuleGuid);
 
         var (record, created) = ScanWithStaging(store);
         Assert.Equal(ModuleState.Disabled, record.State);
@@ -584,8 +583,7 @@ public sealed partial class ModuleLifecycleTests : IDisposable
     [Fact]
     public void Enable_AModuleWhoseApplyIsNotFinished_LeavesItInError()
     {
-        var store = new FakeDisabledModulesStore();
-        store.Save(new HashSet<Guid> { ModuleGuid });
+        var store = new FakeDisabledModulesStore(ModuleGuid);
         var (record, created) = ScanWithStaging(store);
         WriteJournal("begin", "backup-done", "swap-done");
 

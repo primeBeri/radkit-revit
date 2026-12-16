@@ -1190,9 +1190,7 @@ internal sealed class ModuleLoader
         record.IsDisabled = true;
         record.TransitionTo(ModuleState.Disabled, "DisableModule");
 
-        var disabledGuids = _disabledStore.Load();
-        disabledGuids.Add(moduleGuid);
-        _disabledStore.Save(disabledGuids);
+        _disabledStore.Change(set => set.Add(moduleGuid));
 
         Log.Information("Module disabled: {ModuleId}", record.Manifest?.Id);
     }
@@ -1270,15 +1268,8 @@ internal sealed class ModuleLoader
         return " It is disabled meanwhile.";
     }
 
-    private void SetDisabled(Guid guid, bool disabled)
-    {
-        var set = _disabledStore.Load();
-        if (disabled)
-            set.Add(guid);
-        else
-            set.Remove(guid);
-        _disabledStore.Save(set);
-    }
+    private void SetDisabled(Guid guid, bool disabled) =>
+        _disabledStore.Change(set => { if (disabled) set.Add(guid); else set.Remove(guid); });
 
     /// <summary>Whether <paramref name="record"/> is the only tracked module with its GUID: what is keyed by that GUID
     /// (its staged update, its disabled-list entry, its commands) is then its own to change.</summary>
@@ -1313,17 +1304,7 @@ internal sealed class ModuleLoader
         var finished = Updates.ModuleRemoval.FinishPending(stagingRoot, modulesDirectory);
         if (finished.Count == 0)
             return;
-        try
-        {
-            var disabled = _disabledStore.Load();
-            foreach (var guid in finished)
-                disabled.Remove(guid);
-            _disabledStore.Save(disabled);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Log.Warning(ex, "The disabled-modules list could not be updated after finishing {Count} removal(s)", finished.Count);
-        }
+        _disabledStore.Change(set => set.ExceptWith(finished));
         Log.Information("Finished {Count} module removal(s) left from an earlier session", finished.Count);
     }
 
@@ -1358,9 +1339,7 @@ internal sealed class ModuleLoader
 
         // Remove from persistent store before loading so a mid-load failure leaves the
         // module in Error state rather than stuck as Disabled with no way out.
-        var disabledGuids = _disabledStore.Load();
-        disabledGuids.Remove(moduleGuid);
-        _disabledStore.Save(disabledGuids);
+        _disabledStore.Change(set => set.Remove(moduleGuid));
 
         record.IsDisabled = false;
 
