@@ -369,6 +369,8 @@ public class App : ExternalApplication, ICoreStartupHost
             case StartupStep.LoadModules:
                 // OnRevitStartup is deferred to DispatchModuleStartup: the ribbon must be built first.
                 Log.Information("Loading modules from {ModulesDirectory}", Config.ModulesDirectory);
+                // The scan confirms only the applies this start's reconcile began (TASK-313); none when it was skipped.
+                ModuleLoader.StartupApplies = _pendingStartupUpdates.Select(p => p.Guid).ToHashSet();
                 ModuleLoader.LoadAllWithoutStartup(Config.ModulesDirectory, Application, Config);
                 _moduleScanFinished = true;
                 Log.Information("Module load complete: {Loaded} active, {Failed} failed",

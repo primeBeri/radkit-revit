@@ -100,6 +100,14 @@ internal sealed class ModuleLoader
     /// check. Defaults from the running year; a test sets its own.</summary>
     internal string? StagingRoot { get; init; }
 
+    /// <summary>
+    /// The GUIDs of this start's pending updates (TASK-313): the start-up reconcile began their applies, so the start-up
+    /// scan owns their journals and loads a swap-done folder to confirm it. Any other journal still pending is refused at
+    /// start-up too (<see cref="PendingApplyMessage"/>): another same-year Revit's in-session apply, or one a skipped
+    /// reconcile left. Set by App before the scan; empty when the reconcile was skipped.
+    /// </summary>
+    internal IReadOnlySet<Guid> StartupApplies { get; set; } = new HashSet<Guid>();
+
     /// <summary>Number of modules currently in Active state.</summary>
     public int LoadedCount => _modules.Count(m => m.State == ModuleState.Active);
 
@@ -136,7 +144,9 @@ internal sealed class ModuleLoader
         // OnLoad or OnRevitStartup ran; they hold for this start's loads and rollbacks, until EndStartup. A later scan (Reload
         // Modules) is the user's retry, so it never reads them, even when the first found no modules folder.
         _keptOutAfterCrash = [];
-        var startupScan = !_crashMarkersRead; // it confirms this start's applies, so their journals are its own (TASK-303)
+        var startupScan = !_crashMarkersRead;
+        // The first scan confirms this start's applies, so their journals, and only theirs, are its own (TASK-303, TASK-313).
+        IReadOnlySet<Guid> ownedApplies = startupScan ? StartupApplies : new HashSet<Guid>();
         _startCrashed = _crashMarkersRead ? null : _loadMarkers.ReadCrashed().ToLookup(m => m.Guid);
         _crashMarkersRead = true;
 
@@ -163,7 +173,7 @@ internal sealed class ModuleLoader
             var record = new ModuleRecordState { DirectoryPath = dir };
             lock (_modulesLock)
                 _modules.Add(record);
-            LoadModuleIsolated(record, revitApplication, ownsPendingApply: startupScan, disabledGuids, _startCrashed);
+            LoadModuleIsolated(record, revitApplication, ownsPendingApply: false, disabledGuids, _startCrashed, ownedApplies);
         }
     }
 
@@ -185,11 +195,12 @@ internal sealed class ModuleLoader
     /// rollback that called it (TASK-145, V1-06).
     /// </summary>
     private void LoadModuleIsolated(ModuleRecordState record, object revitApplication, bool ownsPendingApply,
-        HashSet<Guid>? disabledGuids = null, ILookup<Guid, ModuleLoadMarker>? crashed = null)
+        HashSet<Guid>? disabledGuids = null, ILookup<Guid, ModuleLoadMarker>? crashed = null,
+        IReadOnlySet<Guid>? ownedApplies = null)
     {
         try
         {
-            LoadModule(record, revitApplication, ownsPendingApply, disabledGuids, crashed);
+            LoadModule(record, revitApplication, ownsPendingApply, disabledGuids, crashed, ownedApplies);
         }
         catch (Exception ex)
         {
@@ -1355,11 +1366,13 @@ internal sealed class ModuleLoader
             return _modules.TakeWhile(m => !ReferenceEquals(m, record)).ToList();
     }
 
-    /// <param name="ownsPendingApply">The caller is the apply that wrote the module's journal (an update, its restore),
-    /// or the start-up scan that confirms this start's applies; anyone else refuses a module whose apply is not finished
-    /// (TASK-303). Required, so every call site decides.</param>
+    /// <param name="ownsPendingApply">The caller is the apply that wrote the module's journal (an update, its restore);
+    /// anyone else refuses a module whose apply is not finished (TASK-303). Required, so every call site decides.</param>
+    /// <param name="ownedApplies">The start-up scan's own applies (<see cref="StartupApplies"/>, TASK-313): owned like
+    /// <paramref name="ownsPendingApply"/>, for those GUIDs only.</param>
     private void LoadModule(ModuleRecordState record, object revitApplication, bool ownsPendingApply,
-        HashSet<Guid>? disabledGuids = null, ILookup<Guid, ModuleLoadMarker>? crashed = null)
+        HashSet<Guid>? disabledGuids = null, ILookup<Guid, ModuleLoadMarker>? crashed = null,
+        IReadOnlySet<Guid>? ownedApplies = null)
     {
         record.TransitionTo(ModuleState.Loading, "LoadModule");
         record.Error = null;        // a reused record (a restore) must not keep its failed version's error
@@ -1428,9 +1441,11 @@ internal sealed class ModuleLoader
             return;
         }
 
-        // TASK-303: past start-up, a journal still pending is an apply that stopped part-way or that another same-year
-        // Revit is running: the folder may be missing, half swapped, or the version the next start rolls back.
-        if (!ownsPendingApply && StagingRoot is { } root && Updates.UpdateStaging.PendingApply(root, record.Manifest!.Guid))
+        // TASK-303: a journal still pending that is not this caller's (nor, at start-up, one this start's reconcile began:
+        // TASK-313) is an apply that stopped part-way or that another same-year Revit is running: the folder may be
+        // missing, half swapped, or the version the next start rolls back.
+        if (!ownsPendingApply && ownedApplies?.Contains(record.Manifest!.Guid) != true
+            && StagingRoot is { } root && Updates.UpdateStaging.PendingApply(root, record.Manifest!.Guid))
         {
             SetError(record, PendingApplyMessage, new InvalidOperationException("Update not finished."));
             return;
