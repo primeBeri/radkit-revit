@@ -15,14 +15,15 @@ public class MarkRendererTests
     [Theory]
     [InlineData(16)]
     [InlineData(32)]
-    public void TheLightThemesMark_IsDrawnInInkOnly(int size)
+    public void TheLightThemesMark_HasInkLines_AndYellowPads(int size)
     {
+        // TASK-365: the owner's pick puts the Signal Yellow pads on both themes.
         var solid = SolidPixels(Render(size, isDark: false));
 
-        Assert.NotEmpty(solid);
-        var off = solid.Where(p => !Near(p, Ink)).ToList();
-        Assert.True(off.Count == 0,
-            $"The light theme's {size} px mark should be ink #16191D only, but {off.Count} solid pixels are not, e.g. {off.FirstOrDefault()}.");
+        // Where a pad meets its line, both opaque, the edge blends the two: only the two colours' presence is checked.
+        Assert.True(solid.Any(p => Near(p, Ink)) && solid.Any(p => Near(p, Yellow)),
+            $"The light theme's {size} px mark should have #16191D lines and #F9A800 pads: " +
+            $"{solid.Count(p => Near(p, Ink))} line and {solid.Count(p => Near(p, Yellow))} pad pixels.");
     }
 
     [Theory]
@@ -33,7 +34,7 @@ public class MarkRendererTests
         var solid = SolidPixels(Render(size, isDark: true));
 
         Assert.True(solid.Any(p => Near(p, DarkLine)) && solid.Any(p => Near(p, Yellow)),
-            $"The dark theme's {size} px mark should have #ECEEF1 lines and #FFC933 pads: " +
+            $"The dark theme's {size} px mark should have #ECEEF1 lines and #F9A800 pads: " +
             $"{solid.Count(p => Near(p, DarkLine))} line and {solid.Count(p => Near(p, Yellow))} pad pixels.");
     }
 
@@ -53,6 +54,34 @@ public class MarkRendererTests
             $"The {size} px mark's ink box {ink} is centred at ({ink.MidX}, {ink.MidY}), expected ({size / 2f}, {size / 2f}) within 1 px.");
     }
 
+    /// <summary>TASK-365, the owner's pick D (2026-12-16): bigger end pads, further from the hub, so they read as dots
+    /// at 16 and 32 px. Each cut's hub radius, pad radius and pad distance from the centre, in viewBox units.</summary>
+    [Theory]
+    [InlineData("radkit-mark.svg", 14.5, 8.5, 35)]
+    [InlineData("radkit-mark-dark.svg", 14.5, 8.5, 35)]
+    [InlineData("radkit-mark-16.svg", 13, 9.5, 32.75)]
+    [InlineData("radkit-mark-16-dark.svg", 13, 9.5, 32.75)]
+    [InlineData("radkit-icon.svg", 14.5, 8.5, 35)]
+    [InlineData("radkit-icon-16.svg", 13, 9.5, 32.75)]
+    public void TheMarksGeometry_IsTheOwnersPickD(string file, double hub, double pad, double distance)
+    {
+        var circles = System.Xml.Linq.XDocument.Load(Path.Combine(TestAssets.RepoRoot, "docs", "assets", file))
+            .Descendants().Where(e => e.Name.LocalName == "circle").ToList();
+        double Number(System.Xml.Linq.XElement e, string name) =>
+            double.Parse(e.Attribute(name)?.Value ?? "0", System.Globalization.CultureInfo.InvariantCulture);
+        var hubs = circles.Where(c => c.Attribute("cx") is null).ToList();
+        var pads = circles.Where(c => c.Attribute("cx") is not null).ToList();
+
+        Assert.True(hubs.Count == 1 && pads.Count == 3, $"{file} should have one hub and three pads: {hubs.Count} and {pads.Count}.");
+        Assert.True(Math.Abs(Number(hubs[0], "r") - hub) < 0.01, $"{file}'s hub radius is {Number(hubs[0], "r")}, not D's {hub}.");
+        foreach (var p in pads)
+        {
+            var d = Math.Sqrt(Math.Pow(Number(p, "cx"), 2) + Math.Pow(Number(p, "cy"), 2));
+            Assert.True(Math.Abs(Number(p, "r") - pad) < 0.01, $"{file}'s pad radius is {Number(p, "r")}, not D's {pad}.");
+            Assert.True(Math.Abs(d - distance) < 0.05, $"{file}'s pad sits {d:F2} from the centre, not D's {distance}.");
+        }
+    }
+
     [Fact]
     public void AnSvgElementTheRendererDoesNotDraw_IsRefused_ByName()
     {
@@ -67,12 +96,12 @@ public class MarkRendererTests
     [Fact]
     public void ARoundedRect_IsDrawn_WithItsFill()
     {
-        const string svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="8" fill="#FFC933"/></svg>""";
+        const string svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="8" fill="#F9A800"/></svg>""";
 
         using var bitmap = SKBitmap.Decode(MarkRenderer.RenderToPng(svg, 32));
 
         Assert.True(Near(bitmap.GetPixel(16, 16), Yellow) && bitmap.GetPixel(16, 16).Alpha == 255,
-            $"The rect's centre should be #FFC933, but is {bitmap.GetPixel(16, 16)}.");
+            $"The rect's centre should be #F9A800, but is {bitmap.GetPixel(16, 16)}.");
         Assert.Equal(0, bitmap.GetPixel(0, 0).Alpha); // drawn at a glyph's optical size, so the canvas's corner is clear
     }
 
@@ -226,7 +255,7 @@ public class MarkRendererTests
 
     private static readonly SKColor Ink = new(0x16, 0x19, 0x1D);
     private static readonly SKColor DarkLine = new(0xEC, 0xEE, 0xF1);
-    private static readonly SKColor Yellow = new(0xFF, 0xC9, 0x33);
+    private static readonly SKColor Yellow = new(0xF9, 0xA8, 0x00); // RAL 1003 Signal Yellow (TASK-365)
 
     private static SKBitmap Render(int size, bool isDark)
     {
