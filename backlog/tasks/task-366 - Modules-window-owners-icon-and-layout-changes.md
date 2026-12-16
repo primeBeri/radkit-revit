@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T11:21:26Z'
-updated_date: '2026-12-16T13:25:40Z'
+updated_date: '2026-12-16T23:46:48Z'
 labels:
   - ui
   - icons
@@ -79,6 +79,8 @@ Drafts: DRAFT-2 (the top bar stays enabled during a row operation) and DRAFT-3 (
 Smoke on 2026: 312-1 passes 11/11 after the leg's menu search moved to the owning window (a WPF ContextMenu is under its window in UI Automation); 346-1 passes. 312's year check flags a {guid}.target from TASK-265: TASK-370. Verification: R25/R26 0 warnings, 2134/2134; R27 flaked on DialogScrollBarTests and SelectFromListWindowTests (shared static WPF objects, which predate this task): fixed first as TASK-371, then this branch was rebased. In-Revit R26 75/75. Format 0; docs no issues. Drafts: TASK-368, TASK-369 (Mop-up, post-v1), TASK-370 (Bug Fixes, must-v1).
 
 After the rebase onto TASK-371: Add_OpensAMenu failed in 2 of 5 full R26 runs ('Add's menu did not open'). Its Show creates the process's WPF Application, and the menu needs mouse capture, which a window activated by a parallel test can take. The class now joins WpfApplicationTestGroup (non-parallel), as the repo's other Application-creating tests do. Afterwards: 4 full R26 runs clean; R27 2135/2135.
+
+Owner's look (MANUAL-CHECKS, 2026-12-16): approved the four captures: the struck Disable icon, Add's menu, Update all's icon and the layout ('Love it thanks!'). No redraw needed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T11:21:23Z'
-updated_date: '2026-12-16T14:03:27Z'
+updated_date: '2026-12-16T23:46:48Z'
 labels:
   - icons
   - branding
@@ -92,6 +92,8 @@ Owner's pick (2026-12-16): D, with RAL 1003 #F9A800 pads on both themes (option 
 The owner approved the Revit captures (the About tile and the fallback mark, both themes), 2026-12-16. Their social preview re-upload is owed after merge (MANUAL-CHECKS).
 
 Verification: R25 and R27 0 warnings, 2141/2141. R26: one full run failed 6 window tests at once (5 SelectFromListWindowTests, 1 OutputWindowChromeTests), all unrelated to this change, which touches only brand files, icons and MarkRendererTests. Two reruns were clean; more runs are capturing the messages, and it goes to a draft if it recurs. Format 0; docs strict build no issues. Inline review against icons.md and docs/assets/README.md's rules: the mark keeps its shape and colours across files; the round-trip of Core's icons holds. Learning capture: nothing (the geometry test pins D).
+
+Owner (MANUAL-CHECKS, 2026-12-16): the social preview with the new mark is re-uploaded on GitHub. Nothing owed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
