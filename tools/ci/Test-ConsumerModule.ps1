@@ -3,6 +3,8 @@
     TASK-131 AC#6: builds a fixture module the way an external repository does, against the RadKit.Revit.SDK package
     packed for one Revit year, and checks the module build plumbing's errors (RADKIT000-003) and warning (RADKIT004) on negative cases.
     TASK-182: it also packs the module's zip for that year and checks its name and entries, and RADKIT008-009.
+    TASK-240: an in-Revit test project on the packed RadKit.Revit.SDK.Testing builds on its year's Revit API, and on
+    another year's fails with RADKIT012.
 
 .DESCRIPTION
     The fixture (tools/ci/fixtures/consumer-module) is copied outside the repository, so no Directory.Build.props,
@@ -42,6 +44,8 @@ $project = Join-Path $work 'module\ConsumerModule.csproj'
 New-Item -ItemType Directory -Path $work | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'fixtures/consumer-module') (Join-Path $work 'module') -Recurse
 Copy-Item (Join-Path $PSScriptRoot 'fixtures/consumer-helper') (Join-Path $work 'consumer-helper') -Recurse
+Copy-Item (Join-Path $PSScriptRoot 'fixtures/consumer-inrevit-tests') (Join-Path $work 'inrevit-tests') -Recurse
+$testsProject = Join-Path $work 'inrevit-tests\ConsumerInRevitTests.csproj'
 Set-Content -LiteralPath (Join-Path $work 'nuget.config') -Encoding utf8 -Value @"
 <?xml version="1.0" encoding="utf-8"?>
 <configuration>
@@ -61,9 +65,9 @@ $savedPackages = $env:NUGET_PACKAGES
 $env:NUGET_PACKAGES = Join-Path $work 'packages'
 $failures = 0
 
-function Invoke-Case([string]$Case, [string]$Expect, [string[]]$Properties, [switch]$Warning) {
+function Invoke-Case([string]$Case, [string]$Expect, [string[]]$Properties, [switch]$Warning, [string]$ProjectFile = $project) {
     $obj = Join-Path $work "obj-$($Case -replace '\W', '')"
-    $arguments = @('build', $project, '-nologo', '-clp:ForceNoAlign', '-c', 'Release',
+    $arguments = @('build', $ProjectFile, '-nologo', '-clp:ForceNoAlign', '-c', 'Release',
         "-p:ConsumerSdkVersion=$sdkVersion", "-p:BaseIntermediateOutputPath=$obj\", "-p:OutputPath=$obj\bin\") + $Properties
     $output = & dotnet @arguments 2>&1 | Out-String
     $exit = $LASTEXITCODE
@@ -135,6 +139,14 @@ try {
             Write-Host "::error::Consumer module ($Year) zip entries [$($entries -join ', ')] differ from the deploy payload [$($expected -join ', ')]."
         } else { Write-Host "PASS  $(Split-Path $zip -Leaf) holds exactly the deploy payload ($($entries -join ', '))" }
     }
+
+    # TASK-240: an in-Revit test project's RevitAPI year must be its SDK.Testing package's year (RADKIT012): ricaun launches
+    # the year of the RevitAPI reference, and the package carries its own year's references.
+    $null = Invoke-Case 'in-Revit tests on their own year' '' @("-p:ConsumerRevitApiVersion=$apiVersion") -ProjectFile $testsProject
+    $null = Invoke-Case "RADKIT012: in-Revit tests on the $otherYear Revit API" 'RADKIT012' `
+        @("-p:ConsumerRevitApiVersion=$otherApiVersion") -ProjectFile $testsProject
+    $null = Invoke-Case 'in-Revit tests: RadKitSkipRevitApiCheck skips RADKIT012' '' `
+        @("-p:ConsumerRevitApiVersion=$otherApiVersion", '-p:RadKitSkipRevitApiCheck=true') -ProjectFile $testsProject
 
     # A private dependency built for this year goes into the zip with the .deps.json (AC#2); one built against another
     # year's Revit API fails the pack with RADKIT008 (the pack-bundle.ps1 check).

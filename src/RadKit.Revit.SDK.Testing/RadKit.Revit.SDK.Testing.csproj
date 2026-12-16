@@ -43,6 +43,19 @@
     <None Include="build\RadKit.Revit.SDK.Testing.targets;build\RadKit.InRevit.runsettings" Pack="true" PackagePath="build\" />
     <None Include="build\samples\*.rvt" Pack="true" PackagePath="build\samples\" />
   </ItemGroup>
+
+  <!-- TASK-240: bakes this package's Revit year into build/RadKit.Revit.SDK.Testing.props (NuGet imports it by name), so
+       RADKIT012 can check the test project's RevitAPI year against it. In-repo there is no such file, and no check. -->
+  <Target Name="GenerateRadKitSdkTestingYearProps" BeforeTargets="_GetPackageFiles">
+    <PropertyGroup>
+      <_RadKitSdkTestingYearProps>$(IntermediateOutputPath)RadKit.Revit.SDK.Testing.props</_RadKitSdkTestingYearProps>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_RadKitSdkTestingYearProps)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;_RadKitSdkTestingRevitYear&gt;$(RevitYear)&lt;/_RadKitSdkTestingRevitYear&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" />
+    <ItemGroup>
+      <None Include="$(_RadKitSdkTestingYearProps)" Pack="true" PackagePath="build\" />
+    </ItemGroup>
+  </Target>
   <!-- TASK-131: public-API baseline and the version policy (docs/conventions/compatibility.md). -->
   <Import Project="..\RadKit.PublicApi.targets" />
 </Project>

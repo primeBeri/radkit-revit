@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- TASK-240: an in-Revit test project built the way a module repository builds one, from the packed SDK.Testing only.
+       tools/ci/Test-ConsumerModule.ps1 copies this folder outside the repository and passes the properties below. The
+       test packages (NUnit, the adapter) are left out, so RADKIT006/007 are skipped: these cases are about the year. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RadKitInRevitTests>true</RadKitInRevitTests>
+    <RadKitSkipInRevitPackageCheck>true</RadKitSkipInRevitPackageCheck>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RadKit.Revit.SDK.Testing" Version="$(ConsumerSdkVersion)" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(ConsumerRevitApiVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

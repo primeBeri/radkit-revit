@@ -325,6 +325,8 @@ differences from a real run:
   `RICAUN_REVITTEST_CONSOLE_PROCESS_ARGUMENTS=/viewer`.
 - RADKIT007 needs the three test packages as direct `PackageReference`s. If they come another way, or
   your runner accepts another NUnit, set `RadKitSkipInRevitPackageCheck=true`.
+- RADKIT012 stops a build whose `Nice3point.Revit.Api.RevitAPI` is another Revit year than its
+  `RadKit.Revit.SDK.Testing` package: the runner starts the RevitAPI reference's year, so use one year for both.
 - With `GenerateAssemblyInfo=false`, the `NUnit.Open` and `NUnit.Close` defaults aren't emitted: add the
   attributes yourself.
 - If the module project deploys on build (`RadKitDeployModule`), the installed RAD·kit in the test's Revit
