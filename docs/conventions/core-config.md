@@ -27,6 +27,11 @@ The path fields support a **`{year}`** token that resolves to the **running Revi
 2025, 2026 and 2027 side by side, each host resolving its own modules directory. The auto-generated
 default uses the token; never bake a year literal into the default.
 
+**Give each Revit year a modules directory of its own** (keep `{year}` in the path); one shared between years is
+unsupported. A module is built for one year, so another year refuses it as incompatible, and each year's start-up
+removes the modules directory's leftover `.radkit-incoming-*` and `.radkit-consumed-*` folders under its own year's
+lock only: it could remove an update another year is copying in at that moment, and that update then fails and is undone (TASK-285).
+
 Year-scoped per-user state (each Revit year is fully independent):
 
 - **Modules directory** — `%APPDATA%\RadKit\Revit\{year}\Modules` (via the token).
