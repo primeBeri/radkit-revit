@@ -136,8 +136,12 @@ internal static partial class MarkRenderer
         {
             using var paint = new SKPaint
             {
-                Color = stroke, Style = SKPaintStyle.Stroke, IsAntialias = true, StrokeWidth = style.StrokeWidth,
-                StrokeCap = style.LineCap, StrokeJoin = style.LineJoin,
+                Color = stroke,
+                Style = SKPaintStyle.Stroke,
+                IsAntialias = true,
+                StrokeWidth = style.StrokeWidth,
+                StrokeCap = style.LineCap,
+                StrokeJoin = style.LineJoin,
             };
             draw(canvas, paint);
         }
