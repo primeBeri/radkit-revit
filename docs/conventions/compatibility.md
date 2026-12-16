@@ -134,7 +134,7 @@ knobs and codes.
 | Code | `RADKIT003` | The SDK package's year differs from the module's |
 | Code | `RADKIT004` | A warning: `module.huml`'s `min-core-version` is below the SDK package's major.minor |
 | Code | `RADKIT005` | A payload file is named like a contract assembly (`RevitAPI*`, `Wpf.Ui*` and the like) |
-| Code | `RADKIT006`, `RADKIT007` | SDK.Testing's in-Revit checks, [below](#in-revit-test-plumbing-sdktesting) |
+| Code | `RADKIT006`, `RADKIT007`, `RADKIT012` | SDK.Testing's in-Revit checks, [below](#in-revit-test-plumbing-sdktesting) |
 | Code | `RADKIT008` | A DLL being packed references another year's `RevitAPI` or `RevitAPIUI` |
 | Code | `RADKIT009` | `module.huml` is missing, or its top-level `id` and `version` don't make a zip name that sources parse back to them |
 | Code | `RADKIT010` | `RadKitPack` has nothing to pack: the project is not a module, or no year is left |
@@ -212,8 +212,8 @@ Seeded by TASK-184. Its public API is in SDK.Testing's baseline ([Public API](#p
 
 | Surface | What is frozen |
 |---|---|
-| MSBuild properties | `RadKitInRevitTests=true` opts a test project in to **ricaun.RevitTest-based** in-Revit tests (a different runner would get its own knob); `RadKitSkipInRevitPackageCheck=true` skips RADKIT006 and RADKIT007 |
-| Diagnostic codes | `RADKIT006` (NUnit is not the version the in-Revit runner accepts; 3.13.3 for ricaun.RevitTest 1.x), `RADKIT007` (a required test package is missing). Which NUnit version and packages they require follows the runner and is not frozen |
+| MSBuild properties | `RadKitInRevitTests=true` opts a test project in to **ricaun.RevitTest-based** in-Revit tests (a different runner would get its own knob); `RadKitSkipInRevitPackageCheck=true` skips RADKIT006 and RADKIT007; `RadKitSkipRevitApiCheck=true` skips RADKIT012 |
+| Diagnostic codes | `RADKIT006` (NUnit is not the version the in-Revit runner accepts; 3.13.3 for ricaun.RevitTest 1.x), `RADKIT007` (a required test package is missing), `RADKIT012` (the project's RevitAPI reference is another Revit year than its SDK.Testing package). Which NUnit version and packages they require follows the runner and is not frozen |
 | Output layout | the sample models under `RadKitSamples\` beside the test assembly |
 | Defaults it applies | `RunSettingsFilePath` (Viewer mode) unless set; `NUnit.Open` and `NUnit.Close` metadata unless set; `RevitCommandRunner.Run` refuses saves unless `CommandRunOptions.AllowSaves` (TASK-322) |
 | Public API | `RevitCommandRunner`, `CommandRun`, `CommandRunOptions`, `SampleModels`, `RevitSaveGuard`. `CommandRunOptions` grows only by new `init` properties, so 1.x additions don't break binaries |

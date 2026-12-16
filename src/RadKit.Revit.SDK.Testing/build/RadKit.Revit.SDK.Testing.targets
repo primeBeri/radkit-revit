@@ -19,6 +19,9 @@
       - RADKIT007 when one of the three test packages is missing, RADKIT006 when NUnit is not the version
         ricaun.RevitTest accepts (3.13.3). RadKitSkipInRevitPackageCheck=true skips both, for a project that
         gets the packages another way or a runner that accepts another NUnit.
+      - RADKIT012 when the RevitAPI reference is another year than this package's (TASK-240): ricaun launches the
+        RevitAPI reference's year, while this package carries its own year's references.
+        RadKitSkipRevitApiCheck=true skips it.
 
     Set RadKitInRevitTests in the project or Directory.Build.props: package targets are imported before
     Directory.Build.targets, so setting it there applies only part of this file.
@@ -83,5 +86,17 @@
            Text="RAD·kit: RadKitInRevitTests is set, but this project has no PackageReference to @(_RadKitInRevitPackage, ', '). An in-Revit test project references Microsoft.NET.Test.Sdk, NUnit $(_RadKitRequiredNUnitVersion) and ricaun.RevitTest.TestAdapter itself. If it gets them another way, set RadKitSkipInRevitPackageCheck=true." />
     <Error Code="RADKIT006" Condition="'$(_RadKitNUnitVersion)'!='' and '$(_RadKitNUnitVersion)'!='$(_RadKitRequiredNUnitVersion)'"
            Text="RAD·kit: this in-Revit test project resolves NUnit $(_RadKitNUnitVersion). The in-Revit runner (ricaun.RevitTest) accepts only NUnit $(_RadKitRequiredNUnitVersion), and with any other version every test fails inside Revit with &quot;'nunit.framework' version $(_RadKitNUnitVersion) is not allowed&quot;. Pin NUnit to exactly $(_RadKitRequiredNUnitVersion), or set RadKitSkipInRevitPackageCheck=true if your runner accepts another version." />
+  </Target>
+
+  <!-- TASK-240: the year this package was packed for (build/RadKit.Revit.SDK.Testing.props, generated at pack) against
+       the RevitAPI package the restore resolved, however it was pinned. In-repo the year is unset: no check. -->
+  <Target Name="RadKitCheckInRevitTestYear" AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(RadKitInRevitTests)'=='true' and '$(_RadKitSdkTestingRevitYear)'!='' and '$(RadKitSkipRevitApiCheck)'!='true' and '$(DesignTimeBuild)'!='true'">
+    <PropertyGroup>
+      <_RadKitTestsRevitApiVersion>@(ReferencePath->WithMetadataValue('NuGetPackageId','Nice3point.Revit.Api.RevitAPI')->'%(NuGetPackageVersion)'->Distinct())</_RadKitTestsRevitApiVersion>
+    </PropertyGroup>
+    <Error Code="RADKIT012"
+           Condition="'$(_RadKitTestsRevitApiVersion)'!='' and !$(_RadKitTestsRevitApiVersion.StartsWith('$(_RadKitSdkTestingRevitYear).'))"
+           Text="RAD·kit: this in-Revit test project references RadKit.Revit.SDK.Testing for Revit $(_RadKitSdkTestingRevitYear) but Nice3point.Revit.Api.RevitAPI $(_RadKitTestsRevitApiVersion). The tests would run in the RevitAPI reference's year against the package's $(_RadKitSdkTestingRevitYear) references. Use the same year for both, or set RadKitSkipRevitApiCheck=true." />
   </Target>
 </Project>

@@ -52,10 +52,10 @@ these files. Rationale: `.claude/history/rules/build.md`.
 - **Never inject `PackageReference`s from these files**: package `build/` props exist only after the
   first restore, so a fresh clone's first build would compile without them. Modules declare their own
   Nice3point refs; the targets only validate (RADKIT000–005, 008–011; 004 is a warning, and 011 is one for a NuGet package's file).
-- The package year and version are baked at pack time (`GenerateRadKitSdkYearProps` →
-  `build/RadKit.Revit.SDK.Year.props` → `$(RadKitSdkRevitYear)`, `$(_RadKitSdkPackageVersion)` for RADKIT004); in-repo
-  the root `$(RevitYear)` wins and `src/modules/Directory.Build.props` sets the version from the root `Version`. Never
-  name it `RadKitSdkVersion`: generated repositories set that themselves for their package pin.
+- Pack bakes the year and version into `build/RadKit.Revit.SDK.Year.props` (`$(RadKitSdkRevitYear)`,
+  `$(_RadKitSdkPackageVersion)` for RADKIT004), and SDK.Testing's year into `build/RadKit.Revit.SDK.Testing.props`
+  (RADKIT012). In-repo the root `$(RevitYear)` wins; `src/modules/Directory.Build.props` sets the version from the root
+  `Version`. Never name it `RadKitSdkVersion`: generated repositories set that for their package pin.
 - `src/modules/Directory.Build.props` must chain the root one (`GetPathOfFileAbove`) — a nested
   Directory.Build.props stops the upward search and silently drops RevitYear, per-year obj/lockfile
   and Version.
