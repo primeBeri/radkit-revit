@@ -6,7 +6,8 @@ using RadKit.Revit.Core.Loader;
 namespace RadKit.Revit.Core.Commands;
 
 /// <summary>
-/// The modules whose DLLs were rebuilt and await the developer-reload prompt (TASK-191, CQ-34). Revit-free, so
+/// The modules whose DLLs were rebuilt and await the developer-reload prompt (TASK-191, CQ-34), by folder: a module whose
+/// module.huml never parsed has no GUID, and a duplicate copy shares its owner's (TASK-304). Revit-free, so
 /// headless-tested (<c>PendingReloadQueueTests</c>); <see cref="DevReloadHandler"/> drains it on the API thread.
 /// </summary>
 /// <remarks>
@@ -16,27 +17,27 @@ namespace RadKit.Revit.Core.Commands;
 /// </remarks>
 internal sealed class PendingReloadQueue
 {
-    private readonly List<Guid> _order = new();
-    private readonly HashSet<Guid> _queued = new();
+    private readonly List<string> _order = new();
+    private readonly HashSet<string> _queued = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _lock = new();
 
-    /// <summary>Queues a rebuilt module; a module already queued keeps its place.</summary>
-    public void Add(Guid moduleGuid)
+    /// <summary>Queues a rebuilt module by its folder; a module already queued keeps its place.</summary>
+    public void Add(string moduleDirectory)
     {
         lock (_lock)
         {
-            if (_queued.Add(moduleGuid))
-                _order.Add(moduleGuid);
+            if (_queued.Add(moduleDirectory))
+                _order.Add(moduleDirectory);
         }
     }
 
     /// <summary>Drops a queued module, if present (it was disabled before the prompt ran).</summary>
-    public void Remove(Guid moduleGuid)
+    public void Remove(string moduleDirectory)
     {
         lock (_lock)
         {
-            if (_queued.Remove(moduleGuid))
-                _order.Remove(moduleGuid);
+            if (_queued.Remove(moduleDirectory))
+                _order.RemoveAll(queued => string.Equals(queued, moduleDirectory, StringComparison.OrdinalIgnoreCase));
         }
     }
 
@@ -52,10 +53,10 @@ internal sealed class PendingReloadQueue
         if (operationInProgress)
             return Array.Empty<ModuleRecordState>();
 
-        List<Guid> pending;
+        List<string> pending;
         lock (_lock)
         {
-            pending = new List<Guid>(_order);
+            pending = new List<string>(_order);
             _order.Clear();
             _queued.Clear();
         }
@@ -65,7 +66,8 @@ internal sealed class PendingReloadQueue
 
         var snapshot = modules.ToList();
         return pending
-            .Select(guid => snapshot.FirstOrDefault(m => m.Manifest?.Guid == guid && ModuleChangeRouter.IsReloadable(m, snapshot)))
+            .Select(directory => snapshot.FirstOrDefault(m =>
+                string.Equals(m.DirectoryPath, directory, StringComparison.OrdinalIgnoreCase) && ModuleChangeRouter.IsReloadable(m, snapshot)))
             .OfType<ModuleRecordState>()
             .ToList();
     }
@@ -87,7 +89,7 @@ internal static class DevReloadPrompt
     }
 
     private static string NameOf(ModuleRecordState record) =>
-        string.IsNullOrEmpty(record.Manifest?.Id)
-            ? record.Manifest?.Guid.ToString() ?? "?"
-            : record.Manifest.Id;
+        record.Manifest is not { } manifest ? record.IdOrFolder // its module.huml never parsed (TASK-304)
+        : string.IsNullOrEmpty(manifest.Id) ? manifest.Guid.ToString()
+        : manifest.Id;
 }

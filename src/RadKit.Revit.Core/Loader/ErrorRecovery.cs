@@ -54,26 +54,31 @@ internal static class ErrorRecovery
         record.UnloadTimedOut || record.RestartRequiredReason is not null;
 
     /// <summary>
-    /// Whether a reload of <paramref name="record"/> would retry it from Error: it is in Error, not disabled (INT-02), its
-    /// GUID is known, and it did not leak. Whether it owns that GUID is the caller's to add (a duplicate copy never does,
-    /// TASK-179): see the overload.
+    /// Whether a reload of <paramref name="record"/> would retry it from Error: it is in Error, not disabled (INT-02), and
+    /// it did not leak. Whether it may be retried by its GUID or its folder is the caller's to add: see the overload.
     /// </summary>
     public static bool CanRetry(ModuleRecordState record) =>
-        record.State == ModuleState.Error && !record.IsDisabled && record.Manifest is { } manifest &&
-        manifest.Guid != Guid.Empty && Classify(record) != ErrorRecoveryKind.RestartRequired;
+        record.State == ModuleState.Error && !record.IsDisabled && Classify(record) != ErrorRecoveryKind.RestartRequired;
 
-    /// <summary><see cref="CanRetry(ModuleRecordState)"/>, and no other record of <paramref name="modules"/> has its GUID:
-    /// the rule <see cref="ModuleLoader.ReloadModule(Guid, object, out string?)"/> applies, for callers holding a
-    /// snapshot (the developer watcher's thread, the reload queue).</summary>
+    /// <summary>
+    /// Whether <paramref name="record"/> has a GUID: false when its module.huml never parsed, or declared none. Such a
+    /// record is found by its folder only (TASK-304), as a destructive action finds any record (loader.md).
+    /// </summary>
+    public static bool HasGuid(ModuleRecordState record) => record.Manifest is { } manifest && manifest.Guid != Guid.Empty;
+
+    /// <summary><see cref="CanRetry(ModuleRecordState)"/>, and it owns its GUID among <paramref name="modules"/> (a duplicate
+    /// copy never does, TASK-179) or has none, so its folder finds it (TASK-304): the rule
+    /// <see cref="ModuleLoader.ReloadModuleAt"/> applies, for callers holding a snapshot (the developer watcher's thread,
+    /// the reload queue).</summary>
     public static bool CanRetry(ModuleRecordState record, IEnumerable<ModuleRecordState> modules) =>
-        CanRetry(record) && ModuleLoader.OwnsGuid(record, modules);
+        CanRetry(record) && (!HasGuid(record) || ModuleLoader.OwnsGuid(record, modules));
 
     /// <summary>Why a retry of <paramref name="record"/>, classified <see cref="ErrorRecoveryKind.RestartRequired"/>, is
     /// refused; with <paramref name="enabling"/>, why Enable is (TASK-303). Reload Modules re-reads the disabled list, so
     /// a Disabled module needs Enable after it.</summary>
     public static string RefusalMessage(ModuleRecordState record, bool enabling = false)
     {
-        var moduleId = record.Manifest?.Id ?? "?";
+        var moduleId = record.IdOrFolder;
         if (!record.UnloadTimedOut)
             return $"'{moduleId}' was not {(enabling ? "enabled" : "reloaded")}. {record.RestartRequiredReason}";
         var held = KnownHoldCause(record) is { } cause ? $" ({cause})" : "";

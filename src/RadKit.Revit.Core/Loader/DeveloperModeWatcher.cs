@@ -133,7 +133,7 @@ internal sealed class DeveloperModeWatcher : IDisposable
 
         // Also purge entries already queued in the handlers (timer fired, event raised, Execute
         // not yet run) — TASK-065. Belt and braces: both Execute paths re-verify Active anyway.
-        _handler.RemovePending(moduleGuid);
+        _handler.RemovePending(dirPath);
         _iconRefreshHandler.RemovePending(ModuleChangeRouter.IconDirectoryOf(dirPath));
     }
 
@@ -178,7 +178,6 @@ internal sealed class DeveloperModeWatcher : IDisposable
         }
 
         var dirPath = matched.DirectoryPath;
-        var guid = matched.Manifest!.Guid;
 
         Log.Debug("DeveloperModeWatcher: DLL FSW event for {DirPath}, debouncing 800ms", dirPath);
 
@@ -191,7 +190,7 @@ internal sealed class DeveloperModeWatcher : IDisposable
             }
             else
             {
-                var timer = new Timer(OnDebounceExpired, (dirPath, guid), 800, Timeout.Infinite);
+                var timer = new Timer(OnDebounceExpired, dirPath, 800, Timeout.Infinite);
                 _dllDebounceTimers[dirPath] = timer;
             }
         }
@@ -204,7 +203,7 @@ internal sealed class DeveloperModeWatcher : IDisposable
     /// </summary>
     private void OnDebounceExpired(object? state)
     {
-        var (dirPath, guid) = ((string, Guid))state!;
+        var dirPath = (string)state!;
 
         try
         {
@@ -227,7 +226,7 @@ internal sealed class DeveloperModeWatcher : IDisposable
 
             Log.Debug("DeveloperModeWatcher: DLL debounce expired for {DirPath}, raising ExternalEvent", dirPath);
 
-            _handler.SetPending(guid);
+            _handler.SetPending(dirPath); // by folder: a module whose module.huml never parsed has no GUID (TASK-304)
             _externalEvent.Raise(); // no-op if already queued — Revit drops duplicate raises
         }
         catch (Exception ex)

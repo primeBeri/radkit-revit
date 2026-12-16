@@ -37,9 +37,9 @@ public class PendingReloadQueueTests
         var c = DevLoopRecords.Record("C");
         var queue = new PendingReloadQueue();
 
-        queue.Add(a.Manifest!.Guid);
-        queue.Add(b.Manifest!.Guid);
-        queue.Add(c.Manifest!.Guid);
+        queue.Add(a.DirectoryPath);
+        queue.Add(b.DirectoryPath);
+        queue.Add(c.DirectoryPath);
         var drained = queue.Drain(operationInProgress: false, new[] { a, b, c });
 
         Assert.Equal(new[] { a, b, c }, drained);
@@ -51,8 +51,8 @@ public class PendingReloadQueueTests
         var a = DevLoopRecords.Record("A");
         var queue = new PendingReloadQueue();
 
-        queue.Add(a.Manifest!.Guid);
-        queue.Add(a.Manifest!.Guid);
+        queue.Add(a.DirectoryPath);
+        queue.Add(a.DirectoryPath);
 
         Assert.Equal(new[] { a }, queue.Drain(false, new[] { a }));
     }
@@ -62,7 +62,7 @@ public class PendingReloadQueueTests
     {
         var a = DevLoopRecords.Record("A");
         var queue = new PendingReloadQueue();
-        queue.Add(a.Manifest!.Guid);
+        queue.Add(a.DirectoryPath);
 
         queue.Drain(false, new[] { a });
 
@@ -76,7 +76,7 @@ public class PendingReloadQueueTests
         // next raise must still prompt for them.
         var a = DevLoopRecords.Record("A");
         var queue = new PendingReloadQueue();
-        queue.Add(a.Manifest!.Guid);
+        queue.Add(a.DirectoryPath);
 
         Assert.Empty(queue.Drain(operationInProgress: true, new[] { a }));
         Assert.Equal(new[] { a }, queue.Drain(operationInProgress: false, new[] { a }));
@@ -92,8 +92,8 @@ public class PendingReloadQueueTests
         var active = DevLoopRecords.Record("Active");
         var other = DevLoopRecords.Record("Other", state);
         var queue = new PendingReloadQueue();
-        queue.Add(active.Manifest!.Guid);
-        queue.Add(other.Manifest!.Guid);
+        queue.Add(active.DirectoryPath);
+        queue.Add(other.DirectoryPath);
 
         Assert.Equal(new[] { active }, queue.Drain(false, new[] { active, other }));
     }
@@ -112,18 +112,42 @@ public class PendingReloadQueueTests
         var copy = DevLoopRecords.Record("Copy", ModuleState.Error);
         copy.Manifest = new ModuleManifest { Guid = owner.Manifest!.Guid, Id = "Copy" };
         var queue = new PendingReloadQueue();
-        foreach (var record in new[] { retry, disabled, leaked, copy })
-            queue.Add(record.Manifest!.Guid);
+        foreach (var record in new[] { retry, disabled, leaked, owner, copy })
+            queue.Add(record.DirectoryPath);
 
-        // The copy's GUID is the owner's, so its queued entry names the owner, which is Active.
+        // Each entry names its own folder (TASK-304): the copy's is skipped, never routed to the owner by their GUID.
         Assert.Equal(new[] { retry, owner }, queue.Drain(false, new[] { retry, disabled, leaked, owner, copy }));
+    }
+
+    [Fact]
+    public void Drain_KeepsAModuleWhoseManifestNeverParsed_FoundByItsFolder()
+    {
+        // TASK-304: no GUID to queue it by; once its module.huml is fixed, rebuilding it prompts like any rebuild.
+        var neverParsed = DevLoopRecords.Record("NeverParsed", ModuleState.Error);
+        neverParsed.Manifest = null;
+        var queue = new PendingReloadQueue();
+        queue.Add(neverParsed.DirectoryPath);
+
+        Assert.Equal(new[] { neverParsed }, queue.Drain(false, new[] { neverParsed }));
+    }
+
+    [Fact]
+    public void Add_CoalescesOneFolderWhateverItsCase()
+    {
+        // Windows paths: the watcher's spelling of a folder and the loader's may differ in case only.
+        var a = DevLoopRecords.Record("A");
+        var queue = new PendingReloadQueue();
+        queue.Add(a.DirectoryPath.ToUpperInvariant());
+        queue.Add(a.DirectoryPath.ToLowerInvariant());
+
+        Assert.Equal(new[] { a }, queue.Drain(false, new[] { a }));
     }
 
     [Fact]
     public void Drain_SkipsAModuleTheLoaderNoLongerKnows()
     {
         var queue = new PendingReloadQueue();
-        queue.Add(Guid.NewGuid());
+        queue.Add(Path.Combine(DevLoopRecords.Root, "Gone"));
 
         Assert.Empty(queue.Drain(false, Array.Empty<ModuleRecordState>()));
     }
@@ -135,10 +159,10 @@ public class PendingReloadQueueTests
         var a = DevLoopRecords.Record("A");
         var b = DevLoopRecords.Record("B");
         var queue = new PendingReloadQueue();
-        queue.Add(a.Manifest!.Guid);
-        queue.Add(b.Manifest!.Guid);
+        queue.Add(a.DirectoryPath);
+        queue.Add(b.DirectoryPath);
 
-        queue.Remove(a.Manifest!.Guid);
+        queue.Remove(a.DirectoryPath);
 
         Assert.Equal(new[] { b }, queue.Drain(false, new[] { a, b }));
     }
@@ -158,7 +182,7 @@ public class PendingReloadQueueTests
             while (Volatile.Read(ref adding))
                 foreach (var r in queue.Drain(false, records)) drained.Add(r);
         }, TestContext.Current.CancellationToken);
-        Parallel.ForEach(records, r => queue.Add(r.Manifest!.Guid));
+        Parallel.ForEach(records, r => queue.Add(r.DirectoryPath));
         Volatile.Write(ref adding, false);
         await drainer;
         foreach (var r in queue.Drain(false, records)) drained.Add(r);
@@ -187,6 +211,15 @@ public class DevReloadPromptTests
 
         Assert.Equal("2 modules were rebuilt:\n  • Alpha\n  • Beta\n\nReload them now?", prompt.Content);
         Assert.Equal("Reload all", prompt.ReloadLabel);
+    }
+
+    [Fact]
+    public void Build_NamesAModuleWhoseManifestNeverParsed_ByItsFolder()
+    {
+        var record = DevLoopRecords.Record("Broken", ModuleState.Error);
+        record.Manifest = null;
+
+        Assert.Equal("Module 'Broken' was rebuilt. Reload it now?", DevReloadPrompt.Build(new[] { record }).Content);
     }
 
     [Fact]

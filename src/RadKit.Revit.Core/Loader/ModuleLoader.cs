@@ -400,6 +400,30 @@ internal sealed class ModuleLoader
             Log.Warning("ReloadModule: no Active module, nor one in Error that can be retried, with GUID {Guid}", moduleGuid);
             return null;
         }
+        return Reload(record, revitApplication, out warning);
+    }
+
+    /// <summary>
+    /// <see cref="ReloadModule(Guid, object, out string?)"/> for the module in <paramref name="directory"/> (TASK-304): the
+    /// developer loop and a row's Retry find their module by its folder, so one whose module.huml never parsed (no GUID)
+    /// is reloaded too, once fixed. A record with a GUID must own it, as by GUID.
+    /// </summary>
+    public Ribbon.RibbonSyncReport? ReloadModuleAt(string directory, object revitApplication, out string? warning)
+    {
+        warning = null;
+        var record = FindRecordByDirectory(directory);
+        if (record is null || !IsReloadable(record))
+        {
+            Log.Warning("ReloadModule: no Active module, nor one in Error that can be retried, in {Directory}", directory);
+            return null;
+        }
+        return Reload(record, revitApplication, out warning);
+    }
+
+    /// <summary>The body of both reloads: an Active module is unloaded and loaded again; one in Error is retried.</summary>
+    private Ribbon.RibbonSyncReport? Reload(ModuleRecordState record, object revitApplication, out string? warning)
+    {
+        warning = null;
         if (record.State == ModuleState.Error)
             return RetryFromError(record, revitApplication, out warning);
 
@@ -455,6 +479,13 @@ internal sealed class ModuleLoader
             m.Manifest?.Guid == moduleGuid && m.State == ModuleState.Error && !m.IsDisabled && OwnsGuid(m));
     }
 
+    /// <summary><see cref="FindReloadable"/>'s rule for a record found by its folder: Active, or in Error, not disabled,
+    /// and owning its GUID or having none (TASK-304). A record waiting for a restart passes, so the retry refuses it with
+    /// its reason.</summary>
+    private bool IsReloadable(ModuleRecordState record) =>
+        record.State == ModuleState.Active ||
+        record.State == ModuleState.Error && !record.IsDisabled && (!ErrorRecovery.HasGuid(record) || OwnsGuid(record));
+
     /// <summary>
     /// Reloads a module in Error by the cause of its Error (TASK-105 AC#1): refused when it did not unload; an instance
     /// still held released first (TASK-271, a backstop since TASK-329); otherwise loaded fresh. Its ribbon then comes back
@@ -463,7 +494,7 @@ internal sealed class ModuleLoader
     private Ribbon.RibbonSyncReport? RetryFromError(ModuleRecordState record, object revitApplication, out string? warning)
     {
         warning = null;
-        var moduleId = record.Manifest!.Id;
+        var moduleId = record.IdOrFolder; // no manifest yet when its module.huml never parsed (TASK-304)
         var kind = ErrorRecovery.Classify(record);
         if (kind == ErrorRecoveryKind.RestartRequired)
         {
@@ -502,8 +533,9 @@ internal sealed class ModuleLoader
             DeleteStaleCopy(previousCopy, record);
         if (record.State != ModuleState.Active)
         {
-            Log.Warning("{Caller}: {ModuleId} failed to load (state: {State}): {Reason}",
-                caller, record.Manifest?.Id, record.State, record.ErrorMessage);
+            if (record.State != ModuleState.Disabled) // a retry of a module on the disabled list ends there (TASK-304)
+                Log.Warning("{Caller}: {ModuleId} failed to load (state: {State}): {Reason}",
+                    caller, record.Manifest?.Id, record.State, record.ErrorMessage);
             return null;
         }
 
@@ -1392,6 +1424,13 @@ internal sealed class ModuleLoader
         return report;
     }
 
+    /// <summary>Every tracked record but <paramref name="record"/>, in scan order.</summary>
+    private List<ModuleRecordState> OtherRecords(ModuleRecordState record)
+    {
+        lock (_modulesLock)
+            return _modules.Where(m => !ReferenceEquals(m, record)).ToList();
+    }
+
     /// <summary>The records scanned before <paramref name="record"/>, in scan order (all of them if it is not tracked).</summary>
     private List<ModuleRecordState> RecordsBefore(ModuleRecordState record)
     {
@@ -1407,6 +1446,13 @@ internal sealed class ModuleLoader
         HashSet<Guid>? disabledGuids = null, ILookup<Guid, ModuleLoadMarker>? crashed = null,
         IReadOnlySet<Guid>? ownedApplies = null)
     {
+        // TASK-304: a record with no GUID before this load (a scan, an install, or the retry of one whose module.huml never
+        // parsed) claims its identity now, so every other record counts: at a scan or an install those are the earlier
+        // ones anyway, and a retry must not take a GUID or id a later folder took while this one could not be read.
+        var claimsIdentity = !ErrorRecovery.HasGuid(record);
+        // A retry of such a record (the scan passes its disabled list; a retry passes none) checks its identity before the
+        // disabled list, so a refused copy never turns Disabled under its owner's GUID ahead of it (TASK-304 review).
+        var retryClaimingIdentity = claimsIdentity && disabledGuids is null;
         record.TransitionTo(ModuleState.Loading, "LoadModule");
         record.Error = null;        // a reused record (a restore) must not keep its failed version's error
         record.ErrorMessage = null;
@@ -1439,7 +1485,7 @@ internal sealed class ModuleLoader
         }
 
         // Check disabled store (only on initial directory scan — not during explicit ReloadModule/EnableModule)
-        if (disabledGuids is not null && disabledGuids.Contains(record.Manifest!.Guid))
+        if (!retryClaimingIdentity && disabledGuids is not null && disabledGuids.Contains(record.Manifest!.Guid))
         {
             record.IsDisabled = true;
             record.TransitionTo(ModuleState.Disabled, "LoadModule: disabled");
@@ -1460,10 +1506,26 @@ internal sealed class ModuleLoader
         // Identity (TASK-179): a second folder with a GUID or id an earlier folder owns is refused here, before the
         // gate, shadow copy and ALC, so it never registers commands under a GUID the owner dispatches by. Only the
         // records before this one count, so the owner keeps its identity through a reload.
-        var identityConflict = ModuleIdentity.FindConflict(record.Manifest!, RecordsBefore(record));
+        var identityConflict = ModuleIdentity.FindConflict(record.Manifest!,
+            claimsIdentity ? OtherRecords(record) : RecordsBefore(record));
         if (identityConflict is not null)
         {
+            // A refused retry keeps no identity: a folder that sorts after it may own its GUID (taken while this one could
+            // not be read), and lookups by scan order would then reach this record first (the owner's reload, Disable,
+            // update). It stays retryable by its folder once its GUID and id are its own (TASK-304).
+            if (retryClaimingIdentity)
+                record.Manifest = null;
             SetError(record, identityConflict, new InvalidOperationException("Duplicate module identity."));
+            return;
+        }
+
+        // The retry's disabled check, after its identity is settled: a module disabled before its module.huml broke ends
+        // Disabled, as the scan would leave it (TASK-304).
+        if (retryClaimingIdentity && _disabledStore.Load().Contains(record.Manifest!.Guid))
+        {
+            record.IsDisabled = true;
+            record.TransitionTo(ModuleState.Disabled, "LoadModule: disabled");
+            Log.Debug("Module {ModuleId} is disabled — skipping load", record.Manifest.Id);
             return;
         }
 

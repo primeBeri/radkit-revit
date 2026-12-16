@@ -109,17 +109,40 @@ public class ModuleRowModelTests
     }
 
     [Fact]
-    public void Error_ThatDidNotUnload_OrIsADuplicate_OrNeverParsed_OffersNoRetry()
+    public void Error_ThatDidNotUnload_OrIsADuplicate_OffersNoRetry()
     {
         var leaked = Record(ModuleState.Error, error: "ALC did not unload");
         leaked.UnloadTimedOut = true;
         Assert.False(ModuleRowModel.From(leaked, offeredVersion: null, ownsGuid: true).CanReload);
 
         Assert.False(ModuleRowModel.From(Record(ModuleState.Error), offeredVersion: null, ownsGuid: false).CanReload);
+    }
 
+    [Fact]
+    public void NeverParsed_OffersRetry_ByItsFolder_AndSaysToFixItFirst()
+    {
+        // TASK-304: no GUID, so no other record can share one; the retry finds it by its folder. The dialog passes
+        // OwnsGuid, which is false for a record with no manifest.
+        var neverParsed = Record(ModuleState.Error, error: "Failed to parse module.huml: …");
+        neverParsed.Manifest = null;
+        neverParsed.ManifestParseFailed = true;
+
+        var row = ModuleRowModel.From(neverParsed, offeredVersion: null, ownsGuid: false);
+
+        Assert.True(row.CanReload);
+        Assert.Equal("Retry", row.ReloadLabel);
+        Assert.Equal("Its module.huml no longer parses. Fix it, then press Retry.", row.RepairHint);
+        Assert.False(row.CanToggle); // Disable and Enable act by GUID
+    }
+
+    [Fact]
+    public void NeverParsed_WaitingForARestart_OffersNoRetry()
+    {
         var neverParsed = Record(ModuleState.Error);
         neverParsed.Manifest = null;
-        Assert.False(ModuleRowModel.From(neverParsed, offeredVersion: null, ownsGuid: true).CanReload);
+        neverParsed.UnloadTimedOut = true;
+
+        Assert.False(ModuleRowModel.From(neverParsed, offeredVersion: null, ownsGuid: false).CanReload);
     }
 
     [Fact]
@@ -202,20 +225,21 @@ public class ModuleRowModelTests
     }
 
     [Fact]
-    public void NoManifest_IsAParseError_WithNoGuid_OfferingOnlyOpenAndRemove()
+    public void NoManifest_IsAParseError_WithNoGuid_OfferingRetryOpenAndRemove()
     {
         var record = new ModuleRecordState
         {
             DirectoryPath = Path.Combine(Path.GetTempPath(), "radkit-row-tests", "Broken"),
             State = ModuleState.Error,
-            ErrorMessage = "module.huml is missing",
+            ErrorMessage = "Failed to parse module.huml: …",
+            ManifestParseFailed = true,
         };
 
-        var row = ModuleRowModel.From(record, offeredVersion: null, ownsGuid: true);
+        var row = ModuleRowModel.From(record, offeredVersion: null, ownsGuid: false);
 
         Assert.Equal(Guid.Empty, row.Guid);
         Assert.Equal("(parse error)", row.Title);
-        Assert.False(row.CanReload);
+        Assert.True(row.CanReload); // by its folder (TASK-304)
         Assert.False(row.CanToggle);
         Assert.False(row.CanUpdate);
         Assert.True(row.CanRemove); // removed by its folder (TASK-171 AC#1)
