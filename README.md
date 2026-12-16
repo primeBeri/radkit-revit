@@ -81,6 +81,11 @@ Full instructions, the unit-vs-integration decision guide, and the Viewer-mode b
 
 ## Documentation
 
+**The documentation site: <https://primeberi.github.io/radkit-revit/>**, with
+[Help](https://primeberi.github.io/radkit-revit/help/) for Revit users and BIM managers and
+[Developer](https://primeberi.github.io/radkit-revit/developer/) for module authors. It is built from `docs/` on each
+push to master; the documents below are the same pages.
+
 - [Installing RAD·kit](docs/installation.md): requirements, the per-user bundle and Revit's unsigned add-in prompt,
   upgrades, removal and recovery, modules, troubleshooting, and enterprise deployment.
 - [Distributing RAD·kit in an office](docs/distribution.md): for BIM managers — an office share for RAD·kit and
