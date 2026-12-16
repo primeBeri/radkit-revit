@@ -1,0 +1,93 @@
+# The documentation site (TASK-348), built by .github/workflows/docs.yml and published to GitHub Pages from master.
+# Built with Zensical, which reads this file (Material for MkDocs builds it too). Preview: pwsh tools/docs/Build-Docs.ps1 -Serve
+site_name: RAD·kit
+site_dir: artifacts/docs-site
+site_url: https://primeberi.github.io/radkit-revit/
+site_description: A modular, open-source Revit plugin framework.
+repo_url: https://github.com/primeBeri/radkit-revit
+repo_name: primeBeri/radkit-revit
+edit_uri: edit/master/docs/
+copyright: RAD·kit is MIT licensed.
+
+# Strict: a link to a page or an anchor that does not exist fails the build, on every PR.
+strict: true
+validation:
+  invalid_links: true
+  invalid_link_anchors: true
+
+# Only documents written for readers are published. .claude/ and backlog/ lie outside docs/ and are never read.
+exclude_docs: |
+  /audit/
+  /decisions/
+  /planning/
+  /release/
+  /superpowers/
+  /roadmap.md
+  /assets/README.md
+  /assets/radkit-social-preview.*
+  /assets/radkit-lockup-byline*
+
+theme:
+  name: material
+  logo: assets/radkit-mark.svg
+  favicon: assets/radkit-icon.svg
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+extra_css:
+  - stylesheets/radkit.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.superfences
+  - pymdownx.details
+  # GitHub's heading anchors, so a link like installation.md#requirements works on GitHub and on the site alike.
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+
+nav:
+  - Home: index.md
+  - Help:
+      - help/index.md
+      - Installing RAD·kit: installation.md
+      - Distributing in an office: distribution.md
+      - Configuration: conventions/core-config.md
+      - Trust model: trust-model.md
+  - Developer:
+      - developer/index.md
+      - Module authoring: conventions/module-authoring.md
+      - Module manifest: conventions/module-manifest.md
+      - Command authoring: conventions/command-authoring.md
+      - Module project files: conventions/module-csproj.md
+      - Module settings: conventions/module-settings.md
+      - Module naming: conventions/module-naming.md
+      - Packaging and publishing: conventions/module-publishing.md
+      - Testing: conventions/testing.md
+      - Integration testing: conventions/integration-testing.md
+      - Versioning: conventions/versioning.md
+      - Compatibility: conventions/compatibility.md

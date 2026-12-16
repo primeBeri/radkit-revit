@@ -41,7 +41,7 @@ Revit 2025 module, `2026.x` a Revit 2026 one (package versioning: [versioning.md
 is `net10.0-windows` (decision-023): a `net8.0-windows` module or test project fails restore with NU1202
 until it retargets. Modules already built for net8 still load.
 
-## What `<RadKitModule>true</RadKitModule>` gives you
+## What `RadKitModule` set to `true` gives you
 
 The `RadKit.Revit.SDK` package ships `build/RadKit.Revit.SDK.props` and `.targets`, which NuGet
 imports automatically into any project that references the package **directly**. They do nothing

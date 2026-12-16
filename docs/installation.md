@@ -54,7 +54,7 @@ the [trust model](trust-model.md).
 
 > **Before you install modules or add update sources,** read the [trust model](trust-model.md). RAD·kit
 > and its modules run with your full rights inside Revit, and any configured source is trusted. To report a security
-> problem, see [SECURITY.md](../SECURITY.md).
+> problem, see [SECURITY.md](https://github.com/primeBeri/radkit-revit/blob/master/SECURITY.md).
 
 ## Uninstall
 

@@ -1,0 +1,3 @@
+# The documentation site generator (TASK-348). Lock: uv pip compile tools/docs/requirements.in --universal --generate-hashes --python-version 3.13 -o tools/docs/requirements.txt
+zensical==0.1.6
+pymdown-extensions

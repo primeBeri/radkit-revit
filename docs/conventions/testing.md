@@ -2,7 +2,7 @@
 
 How to test RAD·kit and the modules built on it. This is the **entry point**; the in-Revit tier has a
 deep-dive in [`integration-testing.md`](integration-testing.md), and the *why* behind the platform
-limits lives in [`../../.claude/rules/testing.md`](../../.claude/rules/testing.md).
+limits lives in [`../../.claude/rules/testing.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/testing.md).
 
 ## Two tiers
 
@@ -21,7 +21,7 @@ Revit startup:
 is a unit test.** This isn't a style preference: the headless runner physically **cannot load the Revit
 assemblies** (`RevitAPI`/`RevitAPIUI` drag a native closure that won't initialise outside a running
 Revit), so a unit test that touches a Revit type fails to even load. See
-[`../../.claude/rules/testing.md`](../../.claude/rules/testing.md).
+[`../../.claude/rules/testing.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/testing.md).
 
 | | Unit tier (headless, xUnit) | Integration tier (in-Revit, NUnit) |
 |---|---|---|
@@ -118,5 +118,5 @@ enforced".
   fixtures, writing `[Test]`s).
 - [`command-authoring.md`](command-authoring.md) — the functional-core/imperative-shell pattern and the
   fakes library.
-- [`../../.claude/rules/testing.md`](../../.claude/rules/testing.md) — the hard platform limits behind
+- [`../../.claude/rules/testing.md`](https://github.com/primeBeri/radkit-revit/blob/master/.claude/rules/testing.md) — the hard platform limits behind
   all of the above (why the headless runner can't load Revit, the two-tier split, the gotchas).
