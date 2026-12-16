@@ -14,6 +14,12 @@ internal enum UpdateItemOutcome
     RolledBack,
     NotApplied,
     Failed,
+
+    /// <summary>Install from file applied the installed version again (TASK-278).</summary>
+    Reinstalled,
+
+    /// <summary>Install from file applied an older version (TASK-278).</summary>
+    Downgraded,
 }
 
 /// <summary>One item's result: the window's result row and the Output line say the same (<see cref="Line"/>).</summary>
@@ -78,6 +84,8 @@ internal static class UpdateResults
         UpdateItemOutcome.StagedForRestart => "Staged for restart",
         UpdateItemOutcome.RolledBack => "Rolled back",
         UpdateItemOutcome.NotApplied => "Not applied",
+        UpdateItemOutcome.Reinstalled => "Reinstalled",
+        UpdateItemOutcome.Downgraded => "Downgraded",
         _ => "Failed",
     };
 }

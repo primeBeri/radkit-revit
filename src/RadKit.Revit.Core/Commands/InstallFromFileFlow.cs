@@ -88,20 +88,35 @@ internal static class InstallFromFileFlow
         return dialog.Show() == TaskDialogResult.Yes;
     }
 
+    /// <summary>Asked before a zip reinstalls or downgrades an installed module (TASK-278). No by default.</summary>
+    private static bool ConfirmReplace(string instruction, string question)
+    {
+        var dialog = new TaskDialog(Title)
+        {
+            MainInstruction = instruction,
+            MainContent = question,
+            CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+            DefaultButton = TaskDialogResult.No,
+        };
+        return dialog.Show() == TaskDialogResult.Yes;
+    }
+
     private static UpdateItemResult StageAndApply(App app, UIApplication uiapp, string zipPath,
         List<Ribbon.RibbonSyncReport> syncReports, Func<SDK.ModuleManifest, string?>? refuse)
     {
         var year = app.RunningRevitYear;
         var staging = new UpdateStaging(UpdateStaging.DefaultRootFor(year), year, Versioning.CoreVersionInfo.Current);
         var staged = InstallFromFileStage.Stage(
-            staging, zipPath, app.ModuleLoader.SnapshotModules(), app.Config.ModulesDirectory, year, ConfirmRepair, refuse);
+            staging, zipPath, app.ModuleLoader.SnapshotModules(), app.Config.ModulesDirectory, year, ConfirmRepair, refuse,
+            ConfirmReplace);
         if (staged.Finished is { } finished)
             return finished;
 
         var name = staged.Name;
         try
         {
-            return UpdateModulesFlow.ApplyStagedModule(app, uiapp, staging, staged.Update!, name, syncReports);
+            return InstallFromFileStage.Relabel(
+                UpdateModulesFlow.ApplyStagedModule(app, uiapp, staging, staged.Update!, name, syncReports), staged.Kind);
         }
         catch (StagingBusyException ex)
         {

@@ -854,6 +854,100 @@ public sealed class UpdateStagingTests : IDisposable
     }
 
     [Fact]
+    public void InstallStage_ANewerVersion_IsAnUpdate_AndAsksNothing()
+    {
+        var installed = InstalledRecord("AnyFolder", ModuleGuid, "rad.test.staged"); // 1.0.0
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.1.0");
+        var asked = false;
+
+        var staged = RadKit.Revit.Core.Commands.InstallFromFileStage.Stage(_staging, ZipOnDisk(zip), new[] { installed },
+            _modulesDir, RunningYear, confirmReplace: (_, _) => asked = true);
+
+        Assert.False(asked);
+        Assert.Same(installed, staged.Update);
+        Assert.Equal(RadKit.Revit.Core.Commands.ReplaceKind.Update, staged.Kind);
+    }
+
+    /// <summary>TASK-278: a zip of the installed version, or an older one, replaces it only after the user says yes,
+    /// with a question naming what it does; no means nothing staged and nothing changed.</summary>
+    [Theory]
+    [InlineData("1.0.0", "Reinstall rad.test.staged 1.0.0?", "1.0.0 is already installed")]
+    [InlineData("0.9.0", "Install an older version of rad.test.staged?", "0.9.0, older than the installed 1.0.0")]
+    public void InstallStage_TheSameOrAnOlderVersion_TheUserDeclines_ChangesNothing(string zipVersion, string instruction, string inQuestion)
+    {
+        var installed = InstalledRecord("AnyFolder", ModuleGuid, "rad.test.staged"); // 1.0.0
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", zipVersion);
+        (string Instruction, string Question)? asked = null;
+
+        var staged = RadKit.Revit.Core.Commands.InstallFromFileStage.Stage(_staging, ZipOnDisk(zip), new[] { installed },
+            _modulesDir, RunningYear, confirmReplace: (i, q) => { asked = (i, q); return false; });
+
+        Assert.NotNull(asked);
+        Assert.Equal(instruction, asked.Value.Instruction);
+        Assert.Contains(inQuestion, asked.Value.Question);
+        var done = Assert.IsType<UpdateItemResult>(staged.Finished);
+        Assert.Equal(UpdateItemOutcome.NotApplied, done.Outcome);
+        Assert.Null(staged.Update);
+        Assert.False(_staging.HasStaged(ModuleGuid));
+        Assert.Equal("installed", File.ReadAllText(Path.Combine(installed.DirectoryPath, "marker.txt")));
+    }
+
+    [Theory]
+    [InlineData("1.0.0", "Reinstall")]
+    [InlineData("0.9.0", "Downgrade")]
+    public void InstallStage_TheSameOrAnOlderVersion_TheUserConfirms_IsAppliedAsThatKind(string zipVersion, string kindName)
+    {
+        var kind = Enum.Parse<RadKit.Revit.Core.Commands.ReplaceKind>(kindName);
+        var installed = InstalledRecord("AnyFolder", ModuleGuid, "rad.test.staged");
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", zipVersion);
+
+        var staged = RadKit.Revit.Core.Commands.InstallFromFileStage.Stage(_staging, ZipOnDisk(zip), new[] { installed },
+            _modulesDir, RunningYear, confirmReplace: (_, _) => true);
+
+        Assert.Null(staged.Finished);
+        Assert.Same(installed, staged.Update);
+        Assert.Equal(kind, staged.Kind);
+        Assert.True(_staging.HasStaged(ModuleGuid));
+    }
+
+    [Fact]
+    public void InstallStage_AReinstallWithNoOneToAsk_IsNotInstalled()
+    {
+        var installed = InstalledRecord("AnyFolder", ModuleGuid, "rad.test.staged");
+        using var zip = BuildValidModuleZip(ModuleGuid, "rad.test.staged", "1.0.0");
+
+        var staged = RadKit.Revit.Core.Commands.InstallFromFileStage.Stage(
+            _staging, ZipOnDisk(zip), new[] { installed }, _modulesDir, RunningYear);
+
+        Assert.Equal(UpdateItemOutcome.NotApplied, Assert.IsType<UpdateItemResult>(staged.Finished).Outcome);
+        Assert.False(_staging.HasStaged(ModuleGuid));
+    }
+
+    [Theory]
+    [InlineData("Reinstall", "Reinstalled", "'m' reinstalled, version 1.0.0.")]
+    [InlineData("Downgrade", "Downgraded", "'m' downgraded to 1.0.0.")]
+    [InlineData("Update", "Updated", "'m' updated to 1.0.0.")]
+    public void TheAppliedResult_SaysWhatTheInstallDid(string kindName, string label, string detail)
+    {
+        var kind = Enum.Parse<RadKit.Revit.Core.Commands.ReplaceKind>(kindName);
+        var applied = new UpdateItemResult("m", UpdateItemOutcome.Updated, "'m' updated to 1.0.0.");
+
+        var result = RadKit.Revit.Core.Commands.InstallFromFileStage.Relabel(applied, kind);
+
+        Assert.Equal(label, result.Label);
+        Assert.Equal(detail, result.Detail);
+        Assert.Equal($"1 {label.ToLowerInvariant()}", UpdateResults.Summary(new[] { result }));
+    }
+
+    [Fact]
+    public void AReinstallThatDidNotApply_KeepsItsOutcome()
+    {
+        var applied = new UpdateItemResult("m", UpdateItemOutcome.RolledBack, "rolled back to 1.0.0.");
+
+        Assert.Same(applied, RadKit.Revit.Core.Commands.InstallFromFileStage.Relabel(applied, RadKit.Revit.Core.Commands.ReplaceKind.Reinstall));
+    }
+
+    [Fact]
     public void InstallStage_ARefusedZip_FailsUnderItsFileName_AndNothingWasInstalled()
     {
         var owner = InstalledRecord("Owner", OtherGuid, "rad.test.staged"); // the id belongs to another GUID

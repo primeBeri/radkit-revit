@@ -238,8 +238,10 @@ says so. Before anything is staged, the zip is checked:
 - a new module's folder, `Modules\{id}`, must not exist already.
 
 A zip of a module you already have (the same GUID and id) installs as an update, there and then, as
-**Update all** does. That is also how you repair a module whose `module.huml` no longer reads: reinstall it from
-its zip. Once a source offers a newer version, the module's row says **Update available** with an **Update** button.
+**Update all** does. A zip of the version you already have, or of an older one, asks first: **Reinstall** or **Install
+an older version**, naming the versions. **No** leaves the module as it is; after **Yes** the result says
+**Reinstalled** or **Downgraded**, not Updated. Reinstalling is also how you repair a damaged module, and a module whose `module.huml` no
+longer reads: reinstall it from its zip. Once a source offers a newer version, the module's row says **Update available** with an **Update** button.
 
 **Reload or update every module at once:** Module Management's **Reload all** does what the ribbon's
 **Modules › Reload all** does: after asking you to save your model, it unloads every module, rescans the `Modules` folder and loads them again.
