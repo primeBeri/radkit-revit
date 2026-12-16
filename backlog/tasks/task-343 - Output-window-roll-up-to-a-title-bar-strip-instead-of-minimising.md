@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-13T12:19:47Z'
-updated_date: '2026-12-16T18:27:22Z'
+updated_date: '2026-12-16T23:46:49Z'
 labels:
   - post-v1
 milestone: m-21
@@ -46,6 +46,8 @@ Task 1 (Standard): OutputWindow gets a Roll up caption toggle (where Minimise wa
 
 <!-- SECTION:NOTES:BEGIN -->
 Verification: headless R25/R26/R27 2179/2179 before the rebase onto #88 (+4 here; floor 2185 after it), zero warnings; format and docs clean. Leg 343-1 PASS on Revit 2025, 2026 and 2027. Theme captures (scratch leg, Revit.ini held and restored byte for byte, checked by hash): open and rolled up, light and dark, on all three years: the title bar alone when rolled up, chevron glyph flips; kept for the owner in the main checkout's artifacts/task-343 (git-ignored). Inline review against wpf.md and output-window.md: the toggle is a caption control hit-testable in chrome, themed through DialogChrome.Icon; a comment's direction fixed. Learning capture: nothing to record.
+
+Owner's look (MANUAL-CHECKS, 2026-12-16): approved the twelve captures and the behaviour ('Looks and works great thanks!'). The strip and the chevron stay as they are.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
