@@ -8,9 +8,14 @@ namespace RadKit.Revit.Core.Output;
 
 /// <summary>
 /// The Log pane's filter: which entries show, and which module and command choices its drop-downs offer (TASK-198,
-/// V1-36). WPF-free, so its semantics are tested headless; <see cref="UI.LogPane"/> owns the controls and reads it. An
-/// empty <see cref="Text"/>, <see cref="Module"/> or <see cref="Command"/> is no filter ("All").
+/// V1-36). WPF-free, so its semantics are tested headless; <see cref="UI.LogFilterCombos"/> keeps the drop-downs in step
+/// with it. An empty <see cref="Text"/>, <see cref="Module"/> or <see cref="Command"/> is no filter ("All").
 /// </summary>
+/// <remarks>
+/// The drop-downs cascade (TASK-054): a selected module offers only the commands it logged, and a selected command only
+/// the modules that logged it. That is read from the (module, command) pairs seen, which grow with the choices and never
+/// shrink, so an eviction still changes no drop-down (TASK-339) and no choice is worked out from the whole buffer.
+/// </remarks>
 internal sealed class LogFilterModel
 {
     /// <summary>The level drop-down's items, in order: index <c>i</c> shows entries at <see cref="LevelAt"/>(i) or above.</summary>
@@ -21,6 +26,7 @@ internal sealed class LogFilterModel
     private readonly List<string> _commands = new();
     private readonly HashSet<string> _seenModules = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _seenCommands = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _seenPairs = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The lowest level shown.</summary>
     public RadKitLogLevel MinLevel { get; set; } = RadKitLogLevel.Verbose;
@@ -40,6 +46,20 @@ internal sealed class LogFilterModel
 
     /// <summary>The commands seen so far, as <see cref="ModuleChoices"/>.</summary>
     public IReadOnlyList<string> CommandChoices => _commands;
+
+    /// <summary>The module drop-down's items after "All": the modules that logged the selected <see cref="Command"/>, or
+    /// every module seen when none is selected. In first-seen order.</summary>
+    public IReadOnlyList<string> ModulesOffered =>
+        Command.Length == 0 ? _modules : _modules.Where(m => _seenPairs.Contains(PairKey(m, Command))).ToList();
+
+    /// <summary>The command drop-down's items after "All": the commands the selected <see cref="Module"/> logged, or every
+    /// command seen when none is selected. In first-seen order.</summary>
+    public IReadOnlyList<string> CommandsOffered =>
+        Module.Length == 0 ? _commands : _commands.Where(c => _seenPairs.Contains(PairKey(Module, c))).ToList();
+
+    /// <summary>Changes whenever <see cref="Observe"/> sees a module, a command or a pairing of the two not seen before:
+    /// the drop-downs then show it.</summary>
+    public int Revision { get; private set; }
 
     /// <summary>The threshold of the level drop-down's item <paramref name="index"/>; Verbose for any other index.</summary>
     public static RadKitLogLevel LevelAt(int index) =>
@@ -68,6 +88,8 @@ internal sealed class LogFilterModel
         var commands = new List<string>();
         foreach (var entry in entries)
         {
+            if (entry.ModuleId.Length > 0 && entry.CommandName.Length > 0 && _seenPairs.Add(PairKey(entry.ModuleId, entry.CommandName)))
+                Revision++;
             if (entry.ModuleId.Length > 0 && _seenModules.Add(entry.ModuleId))
             {
                 _modules.Add(entry.ModuleId);
@@ -79,6 +101,8 @@ internal sealed class LogFilterModel
                 commands.Add(entry.CommandName);
             }
         }
+        if (modules.Count + commands.Count > 0)
+            Revision++;
         return (modules, commands);
     }
 
@@ -108,31 +132,38 @@ internal sealed class LogFilterModel
         return -1;
     }
 
-    /// <summary>The drop-down indexes that show the current module and command filters. A filter no longer offered is
-    /// cleared, so it shows "All" and filters nothing.</summary>
+    /// <summary>The drop-down indexes, into <see cref="ModulesOffered"/> and <see cref="CommandsOffered"/>, that show the
+    /// current module and command filters. A filter no longer offered is cleared, so it shows "All" and filters nothing:
+    /// the module against every module seen, then the command against what that module offers.</summary>
     public (int Module, int Command) RestoreSelections()
     {
-        var module = ChoiceIndex(_modules, Module);
-        if (module < 0)
-        {
+        if (ChoiceIndex(_modules, Module) < 0)
             Module = string.Empty;
-            module = 0;
-        }
-        var command = ChoiceIndex(_commands, Command);
-        if (command < 0)
-        {
+        if (ChoiceIndex(CommandsOffered, Command) < 0)
             Command = string.Empty;
-            command = 0;
-        }
-        return (module, command);
+        return (ChoiceIndex(ModulesOffered, Module), ChoiceIndex(CommandsOffered, Command));
     }
 
-    /// <summary>Applies the module drop-down's item <paramref name="index"/>: 0 ("All") or any index not offered is no filter.</summary>
-    public void SelectModule(int index) => Module = Choice(_modules, index);
+    /// <summary>Applies the module drop-down's item <paramref name="index"/> in <see cref="ModulesOffered"/>: 0 ("All") or
+    /// any index not offered is no filter. A selected command the new module did not log is cleared (TASK-054).</summary>
+    public void SelectModule(int index)
+    {
+        Module = Choice(ModulesOffered, index);
+        if (ChoiceIndex(CommandsOffered, Command) < 0)
+            Command = string.Empty;
+    }
 
-    /// <summary>Applies the command drop-down's item <paramref name="index"/>, as <see cref="SelectModule"/>.</summary>
-    public void SelectCommand(int index) => Command = Choice(_commands, index);
+    /// <summary>Applies the command drop-down's item <paramref name="index"/>, as <see cref="SelectModule"/>: a selected
+    /// module that did not log the new command is cleared.</summary>
+    public void SelectCommand(int index)
+    {
+        Command = Choice(CommandsOffered, index);
+        if (ChoiceIndex(ModulesOffered, Module) < 0)
+            Module = string.Empty;
+    }
 
-    private static string Choice(List<string> choices, int index) =>
+    private static string Choice(IReadOnlyList<string> choices, int index) =>
         index >= 1 && index <= choices.Count ? choices[index - 1] : string.Empty;
+
+    private static string PairKey(string module, string command) => module + "\u0000" + command;
 }
