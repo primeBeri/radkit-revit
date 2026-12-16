@@ -429,6 +429,29 @@ public sealed partial class ModuleLifecycleTests : IDisposable
         Assert.True(Directory.Exists(_activator!.ShadowCopies[^1]), "a copy its live ALC may still use must be kept");
     }
 
+    // TASK-265: a hand-copied module (its folder is not named after its id) whose module.huml broke after start-up. Its
+    // update waits for the restart, whose reconcile cannot read the folder's GUID: it must still land in that folder,
+    // not beside it in Modules\{id}, which would leave the broken copy to load as an Error row.
+    [Fact]
+    public void AnUpdateStagedForRestart_OfAModuleWhoseManifestBrokeInSession_LandsInItsOwnFolder()
+    {
+        var folder = Path.Combine(ModulesDir, "HappyFixtureModule");
+        CopyFixture(folder, version: "1.0.0");
+        var loader = Load(FakeModuleActivator.ForRecords(_ => new ThrowingModule(), pinContexts: true), store: null,
+            ModuleState.Error);
+        Assert.True(Assert.Single(loader.Modules).HoldsLoadedCode);
+        var staging = StageFixtureUpdate("2.0.0");
+        File.WriteAllText(Path.Combine(folder, "module.huml"), "not huml at all {{{");
+
+        loader.UpdateInactiveModule(FixtureGuid, staging, out var outcome, out _);
+        Assert.Equal(ModuleLoader.ModuleUpdateOutcome.StagedForRestart, outcome);
+        var result = Assert.Single(staging.Reconcile(ModulesDir));
+
+        Assert.Equal(StagedUpdateOutcome.Applied, result.Outcome);
+        Assert.Contains("version: \"2.0.0\"", File.ReadAllText(Path.Combine(folder, "module.huml")));
+        Assert.Equal(new[] { folder }, Directory.EnumerateDirectories(ModulesDir));
+    }
+
     // ---------------------------------------------------------------- TASK-207: a failed load leaves no live ALC
 
     [Fact]

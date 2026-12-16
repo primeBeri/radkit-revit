@@ -45,6 +45,8 @@ internal sealed record StagedUpdateResult(Guid Guid, StagedUpdateOutcome Outcome
 /// <list type="bullet">
 /// <item><c>{guid}\</c> — one pending module update (extracted, validated content).</item>
 /// <item><c>{guid}.journal</c> — apply journal; presence means an apply was in flight.</item>
+/// <item><c>{guid}.target</c> — the folder an in-session update was for, kept while it is staged, so a restart applies
+/// it there even when that folder's module.huml no longer reads (TASK-265).</item>
 /// <item><c>.tmp-*</c> — in-progress extractions, and <c>.tmp-consumed-*</c> cross-volume sources on their way out
 /// (TASK-211); leftovers are swept at reconcile.</item>
 /// <item><c>{guid:N}.backup-{ms}\</c> — the previous version during an apply; one no journal names is swept at
@@ -300,7 +302,67 @@ internal sealed partial class UpdateStaging
         => TryLock(LockWait) ?? throw new StagingBusyException(LockBusyMessage(what));
 
     /// <summary>Removes a pending staged update (e.g. after an in-session apply succeeded).</summary>
-    public void DiscardStaged(Guid guid) => TryDeleteDirectory(StagedPathFor(guid));
+    public void DiscardStaged(Guid guid)
+    {
+        TryDeleteDirectory(StagedPathFor(guid));
+        TryDeleteFile(RememberedFolderPathFor(guid));
+    }
+
+    private const string RememberedFolderExtension = ".target";
+    private const int MaxRememberedFolderBytes = 4096; // a path, never more
+
+    private string RememberedFolderPathFor(Guid guid) => Path.Combine(_root, guid.ToString("D") + RememberedFolderExtension);
+
+    /// <summary>
+    /// Records the folder an in-session update of <paramref name="guid"/> is for, before anything can leave it staged for
+    /// the next start (TASK-265). The start-up reconcile finds the folder by the GUID in its module.huml; one that no longer
+    /// reads (broken since start-up, in a folder not named after the id) has none, and the update would land beside it.
+    /// Best-effort: without the record, the reconcile installs as it did before.
+    /// </summary>
+    public void RememberInstalledFolder(Guid guid, string folder)
+    {
+        try
+        {
+            // Written in place: a torn write reads as a folder that is not the broken module, so it is not used.
+            Directory.CreateDirectory(_root);
+            File.WriteAllText(RememberedFolderPathFor(guid), Path.GetFullPath(folder));
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not record the folder of {Guid}'s update; a restart applies it by its GUID alone", guid);
+        }
+    }
+
+    /// <summary>
+    /// The remembered folder of <paramref name="guid"/>'s update (<see cref="RememberInstalledFolder"/>), when it is still
+    /// the module it was: a folder directly in <paramref name="modulesDirectory"/> whose module.huml exists and does not
+    /// read. Anything else (another module, no module, outside the modules directory, gone) is not used.
+    /// </summary>
+    private string? RememberedBrokenFolder(Guid guid, string modulesDirectory)
+    {
+        try
+        {
+            var path = RememberedFolderPathFor(guid);
+            if (!File.Exists(path) || new FileInfo(path).Length > MaxRememberedFolderBytes)
+                return null;
+            var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(File.ReadAllText(path).Trim()));
+            var parent = Path.GetDirectoryName(folder);
+            var modules = Path.TrimEndingDirectorySeparator(Path.GetFullPath(modulesDirectory));
+            if (!string.Equals(parent, modules, StringComparison.OrdinalIgnoreCase) || IsTransientModulesFolder(folder))
+                return null;
+            var humlPath = Path.Combine(folder, "module.huml");
+            if (!File.Exists(humlPath))
+                return null;
+            // Read first, so a module.huml that is only locked (and throws here, caught below) never counts as broken.
+            _ = File.ReadAllText(humlPath);
+            return TryReadManifest(folder) is null ? folder : null;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not read the folder recorded for {Guid}'s update; applying it by its GUID alone", guid);
+            return null;
+        }
+    }
 
     /// <summary>
     /// Applies the staged update for <paramref name="guid"/> into
@@ -413,10 +475,34 @@ internal sealed partial class UpdateStaging
             ApplyStaged(guid, dir, modulesDirectory, results);
         }
 
+        SweepRememberedFolders();
+
         // Last, so a pending start-up apply's journal still names its backup, and a new quarantine entry counts.
         SweepOrphanedBackups();
         PruneQuarantine(quarantinedBefore);
         return results;
+    }
+
+    /// <summary>
+    /// Deletes each remembered folder (TASK-265) whose update is no longer staged: applied (here or in session),
+    /// quarantined or discarded. One whose staged copy is still here (skipped for a folder in use, or waiting on an
+    /// unrecovered apply) is kept for the next start's retry. Best-effort tidying: never fails Reconcile.
+    /// </summary>
+    private void SweepRememberedFolders()
+    {
+        try
+        {
+            foreach (var remembered in Directory.EnumerateFiles(_root, "*" + RememberedFolderExtension))
+            {
+                if (!Guid.TryParse(Path.GetFileNameWithoutExtension(remembered), out var guid)
+                    || !Directory.Exists(StagedPathFor(guid)))
+                    TryDeleteFile(remembered);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not tidy the recorded update folders in {StagingRoot}", _root);
+        }
     }
 
     /// <summary>Quarantine entries kept per key (a module's GUID, or <c>core</c>): the evidence of the latest
@@ -766,7 +852,9 @@ internal sealed partial class UpdateStaging
         string? installedDir;
         try
         {
-            installedDir = FindInstalledDirectoryByGuid(modulesDirectory, guid);
+            // A module whose module.huml broke since its update was staged shows no GUID: the folder the update was for
+            // (TASK-265), when it is still that broken module.
+            installedDir = FindInstalledDirectoryByGuid(modulesDirectory, guid) ?? RememberedBrokenFolder(guid, modulesDirectory);
             target = installedDir
                 // Fresh install: the id is path-safe (Validate() enforces it), and containment is
                 // enforced anyway — manifest-supplied segments always resolve through the shared
