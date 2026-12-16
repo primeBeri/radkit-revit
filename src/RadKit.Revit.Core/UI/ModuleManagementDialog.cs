@@ -283,7 +283,7 @@ internal sealed class ModuleManagementDialog : Window
         var reloadBtn = RowButton(model.ReloadIcon, model.ReloadLabel, model.ReloadTooltip, Wpf.Ui.Controls.ControlAppearance.Info);
         reloadBtn.IsEnabled = model.CanReload;
         reloadBtn.Click += (_, _) =>
-            RunOperation(() => App.Current!.ReloadModule(record.Manifest!.Guid, _uiApp), record.Manifest!.Guid);
+            RunOperation(() => App.Current!.ReloadModuleAt(record.DirectoryPath, _uiApp), record); // by folder (TASK-304)
 
         // Disable / Enable — an Error module can be disabled from the row that owns its GUID (TASK-290)
         var disableEnableBtn = RowButton(model.ToggleIcon, model.ToggleLabel, model.ToggleTooltip,
@@ -292,9 +292,9 @@ internal sealed class ModuleManagementDialog : Window
         disableEnableBtn.Click += (_, _) =>
         {
             if (record.State == ModuleState.Disabled)
-                RunOperation(() => App.Current!.EnableModule(record.Manifest!.Guid, _uiApp), record.Manifest!.Guid);
+                RunOperation(() => App.Current!.EnableModule(record.Manifest!.Guid, _uiApp), record);
             else
-                RunOperation(() => App.Current!.DisableModule(record.Manifest!.Guid), record.Manifest!.Guid);
+                RunOperation(() => App.Current!.DisableModule(record.Manifest!.Guid), record);
         };
 
         // Open — always enabled; opens module folder in Explorer
@@ -351,7 +351,7 @@ internal sealed class ModuleManagementDialog : Window
     //   and greys the window's buttons out during the operation (D-06, T-10-04/05, TASK-368)
     // -----------------------------------------------------------------------
 
-    private void RunOperation(Action operation, Guid affectedGuid)
+    private void RunOperation(Action operation, ModuleRecordState affected)
     {
         // Belt-and-suspenders double-click guard (T-10-04); greys the top bar and every row out (D-06, T-10-05, TASK-368)
         if (!_busy.TryEnter())
@@ -365,12 +365,12 @@ internal sealed class ModuleManagementDialog : Window
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "ModuleManagementDialog: operation failed for module {Guid}", affectedGuid);
+            Log.Error(ex, "ModuleManagementDialog: operation failed for module {ModuleId}", affected.IdOrFolder);
         }
         finally
         {
-            // Refresh only the affected row (D-07), then enable the rows as they are now
-            RefreshRow(affectedGuid);
+            // Refresh only the affected rows (D-07), then enable the rows as they are now
+            RefreshRows(affected);
             _busy.Exit();
             App.Current!.IsOperationInProgress = false;
         }
@@ -482,7 +482,7 @@ internal sealed class ModuleManagementDialog : Window
             result = app.RemoveModule(record.DirectoryPath);
             if (result.Outcome != Updates.RemovalOutcome.Refused && deleteData)
                 dataProblem = app.DeleteModuleData(id);
-        }, model.Guid);
+        }, record);
         if (result is null)
             return; // RunOperation logged the exception
 
@@ -569,6 +569,17 @@ internal sealed class ModuleManagementDialog : Window
     private void RefreshRow(Guid moduleGuid)
     {
         foreach (var index in ModuleRowModel.RowsShowing([.. _rowControls.Select(e => e.Record)], moduleGuid))
+            RefreshRow(_rowControls[index]);
+    }
+
+    /// <summary>Redraws <paramref name="record"/>'s own row and every row showing its GUID: a record with no GUID (its
+    /// module.huml never parsed, TASK-304) is shown by its own row only.</summary>
+    private void RefreshRows(ModuleRecordState record)
+    {
+        var records = _rowControls.Select(e => e.Record).ToList();
+        var rows = ModuleRowModel.RowsShowing(records, record.Manifest?.Guid ?? Guid.Empty).ToHashSet();
+        rows.Add(records.FindIndex(r => ReferenceEquals(r, record)));
+        foreach (var index in rows.Where(i => i >= 0).Order())
             RefreshRow(_rowControls[index]);
     }
 

@@ -17,10 +17,10 @@ internal sealed class DevReloadHandler : IExternalEventHandler
     private readonly PendingReloadQueue _pending = new();
 
     /// <summary>
-    /// Queues the GUID of a module to reload. Called from the thread-pool FSW callback
-    /// before ExternalEvent.Raise() so that Execute() sees the value.
+    /// Queues the folder of a module to reload (TASK-304: a module whose module.huml never parsed has no GUID). Called from
+    /// the thread-pool FSW callback before ExternalEvent.Raise() so that Execute() sees the value.
     /// </summary>
-    public void SetPending(Guid guid) => _pending.Add(guid);
+    public void SetPending(string moduleDirectory) => _pending.Add(moduleDirectory);
 
     /// <summary>
     /// Removes a queued module, if present. Called by
@@ -28,7 +28,7 @@ internal sealed class DevReloadHandler : IExternalEventHandler
     /// already-raised-but-not-yet-executed event cannot prompt for it (belt and braces — Execute
     /// also re-verifies each module can still be reloaded).
     /// </summary>
-    public void RemovePending(Guid guid) => _pending.Remove(guid);
+    public void RemovePending(string moduleDirectory) => _pending.Remove(moduleDirectory);
 
     /// <inheritdoc />
     public void Execute(UIApplication uiApp)
@@ -66,7 +66,7 @@ internal sealed class DevReloadHandler : IExternalEventHandler
                 var reports = new List<Ribbon.RibbonSyncReport>();
                 foreach (var record in records)
                 {
-                    var report = App.Current?.ReloadModule(record.Manifest!.Guid, uiApp, publishNotice: false);
+                    var report = App.Current?.ReloadModuleAt(record.DirectoryPath, uiApp, publishNotice: false);
                     if (report is not null)
                         reports.Add(report);
                 }

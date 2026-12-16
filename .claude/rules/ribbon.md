@@ -114,7 +114,7 @@ Exhausted placeholders resolve through `ResolveLeafProxyName`, so the diff can h
 - Never present from the ribbon layer and never show per-button dialogs. Publish through
   `RibbonSyncNotice.Publish(reports)`: one coalesced, non-modal Output-window block per batch, nothing
   when all outcomes are `Applied`.
-- A batch caller must pass `publishNotice: false` to `App.ReloadModule`, aggregate the reports and
+- A batch caller must pass `publishNotice: false` to `App.ReloadModuleAt`, aggregate the reports and
   publish once (as `DevReloadHandler` does), or a multi-module reload spams N notices.
 - Pair every `report.Add` with a log line; adding a sync outcome means adding both.
 - Notice text comes from `RibbonSyncReport.ComposeNoticeLines` (pinned in `RibbonSyncReportTests`).

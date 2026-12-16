@@ -76,7 +76,7 @@ public class App : ExternalApplication, ICoreStartupHost
     }
 
     /// <summary>
-    /// Delegate invoked by ReloadModule() after a reload completes.
+    /// Delegate invoked by ReloadModuleAt() after a reload completes.
     /// ModuleManagementDialog subscribes to this to auto-refresh the affected row when a
     /// FSW-triggered reload occurs outside the dialog's own RunOperation flow (INT-04).
     /// Set to null in the dialog's Closed handler to prevent stale references.
@@ -98,16 +98,18 @@ public class App : ExternalApplication, ICoreStartupHost
     }
 
     /// <summary>
-    /// Reloads a single module by GUID. Callable from management commands via App.Current.
-    /// Publishes the ribbon-sync advisory (TASK-106) unless the caller batches several reloads —
-    /// a batch caller passes <paramref name="publishNotice"/> false, aggregates the returned
-    /// reports and publishes ONE coalesced notice itself (AC: one notice per batch, never per module).
+    /// Reloads the module in <paramref name="directory"/>: an Active one is reloaded, one in Error retried. By its folder
+    /// (TASK-304): the developer loop and a row's Retry reach a module whose module.huml never parsed (no GUID) too, once
+    /// fixed. Publishes the ribbon-sync advisory (TASK-106) unless the caller batches several reloads — a batch caller
+    /// passes <paramref name="publishNotice"/> false, aggregates the returned reports and publishes ONE coalesced notice
+    /// itself (AC: one notice per batch, never per module).
     /// </summary>
-    internal Ribbon.RibbonSyncReport? ReloadModule(Guid moduleGuid, UIApplication uiApp, bool publishNotice = true)
+    internal Ribbon.RibbonSyncReport? ReloadModuleAt(string directory, UIApplication uiApp, bool publishNotice = true)
     {
         LastUiApplication = uiApp;
-        var report = ModuleLoader.ReloadModule(moduleGuid, uiApp, out var warning);
-        OnModuleStateChanged?.Invoke(moduleGuid);
+        var report = ModuleLoader.ReloadModuleAt(directory, uiApp, out var warning);
+        // Read after the load: a module whose module.huml never parsed has its GUID only now.
+        OnModuleStateChanged?.Invoke(ModuleLoader.FindRecordByDirectory(directory)?.Manifest?.Guid ?? Guid.Empty);
         // TASK-105: a module refused because it did not unload, or reloaded beside a copy that did not (AC#8).
         if (warning is not null)
             WriteReloadWarning(warning, reloaded: report is not null);

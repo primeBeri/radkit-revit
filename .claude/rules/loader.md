@@ -100,8 +100,8 @@ resolved in step 0 of `App.OnStartup`. Build its paths only through `RadKitPaths
 
 ## Module identity
 
-- Find the record a destructive action acts on by its folder (`FindRecordByDirectory`), never by GUID: a
-  duplicate folder (TASK-179) shares the GUID. Change GUID-keyed state (staged update, disabled list, commands,
+- Find the record a destructive action, a reload or the dev loop acts on by its folder (`FindRecordByDirectory`), never
+  by GUID: a duplicate folder (TASK-179) shares the GUID, and a module whose module.huml never parsed has none (TASK-304). Change GUID-keyed state (staged update, disabled list, commands,
   pending markers) only when `OwnsGuid`; delete an id-named data dir only when `OwnsIdentity` (TASK-171).
 
 ## Test seams

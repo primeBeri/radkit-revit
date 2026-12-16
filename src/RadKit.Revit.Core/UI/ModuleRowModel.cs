@@ -88,13 +88,16 @@ internal sealed record ModuleRowModel
         var known = manifest is not null && manifest.Guid != Guid.Empty;
         // A copy in Error that shares its GUID (TASK-179) acts on nothing by GUID: that would reach the owner (TASK-300).
         var updatable = known && IsAbove(offeredVersion, manifest!.Version) && (record.State != ModuleState.Error || ownsGuid);
+        // A retry acts by the record's GUID when it owns it, and by its folder when it has none (TASK-304); a duplicate copy
+        // is never retried (TASK-179).
         var canReload = record.State == ModuleState.Active
             ? known
-            : ownsGuid && Loader.ErrorRecovery.CanRetry(record);
+            : (ownsGuid || !known) && Loader.ErrorRecovery.CanRetry(record);
         return new ModuleRowModel
         {
             Guid = manifest?.Guid ?? Guid.Empty,
-            Title = $"{manifest?.Name ?? "(parse error)"} {manifest?.Version ?? string.Empty}".Trim(),
+            // No manifest and no parse failure: a retry refused as a duplicate (TASK-304), named by its folder.
+            Title = $"{manifest?.Name ?? (record.ManifestParseFailed ? "(parse error)" : record.IdOrFolder)} {manifest?.Version ?? string.Empty}".Trim(),
             State = record.State,
             // A record that waits for a restart says why beside its error, which alone would read "fix and retry".
             FailureReason = record.State != ModuleState.Error ? null

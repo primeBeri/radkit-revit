@@ -28,7 +28,8 @@ internal sealed class ModuleRecordState
     /// <summary>Absolute path to the current shadow copy directory under %TEMP%\RadKit\ShadowCopy\.</summary>
     public string ShadowCopyPath { get; set; } = string.Empty;
 
-    /// <summary>Deserialized module.huml. Null only in Error state from HUML parse failure.</summary>
+    /// <summary>Deserialized module.huml. Null only in Error: its module.huml never parsed, or or its retry was refused as
+    /// a duplicate, so no lookup by GUID reaches it (TASK-304).</summary>
     public ModuleManifest? Manifest { get; set; }
 
     /// <summary>
