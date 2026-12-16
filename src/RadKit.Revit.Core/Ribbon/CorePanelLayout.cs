@@ -36,7 +36,7 @@ internal sealed record CoreItem(
 }
 
 /// <summary>
-/// Core's own ribbon panel (TASK-349): Output Log, Modules, About and Links, large, in that order, on the RAD·kit tab or on
+/// Core's own ribbon panel (TASK-349): Output Log, Modules, Links and About (last since TASK-367), large, in that order, on the RAD·kit tab or on
 /// the Add-Ins fallback panel (TASK-216). Revit-free, so <c>CorePanelLayoutTests</c> pins it; <c>App.CreateCoreRibbonPanel</c>
 /// builds it. Command names use <c>nameof</c>, never <c>typeof</c>: loading a command type loads the Revit API.
 /// </summary>
@@ -61,10 +61,6 @@ internal static class CorePanelLayout
                 "Check the update sources for RAD·kit Core and module updates, and list every one found, ticked. Nothing installs until you choose Update.",
                 "upload", Commands + nameof(Core.Commands.UpdateModulesCommand))), // ModuleManagementTopBar.UpdateIcon (TASK-366)
 
-        CoreItem.Push("About", "About",
-            "Show the RAD·kit, Revit and .NET versions and module counts, and copy a diagnostics report for support.", "about",
-            Commands + nameof(Core.Commands.AboutCommand)),
-
         CoreItem.Menu(CoreItemKind.Pulldown, "Links", "Links",
             "RAD·kit's repository, documentation and bug reports, and its folders.", "link",
             CoreItem.Link("RepositoryLink", "RAD·kit Repo", "Open RAD·kit's source repository on GitHub.", "cubeoutline",
@@ -84,6 +80,11 @@ internal static class CorePanelLayout
             CoreItem.Link("HumlLink", "About HUML",
                 "Open huml.io: HUML is the format module.huml and config.huml are written in.", "link",
                 Commands + nameof(Core.Commands.HumlLinkCommand), CoreLinks.Huml)),
+
+        // Last: the panel's one coloured button anchors its end (TASK-367).
+        CoreItem.Push("About", "About",
+            "Show the RAD·kit, Revit and .NET versions and module counts, and copy a diagnostics report for support.", "about",
+            Commands + nameof(Core.Commands.AboutCommand)),
     ];
 
     /// <summary>The page the Links item whose command class is <paramref name="commandTypeFullName"/> opens, or null.</summary>

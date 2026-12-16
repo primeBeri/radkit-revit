@@ -96,7 +96,7 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
 6. Run it with `-LegFile tools/smoke/legs/task-346.ps1`: Module Management's Update all says when nothing is offered,
    opens Update Modules with the offer ticked, and Reload all reloads every module with the window open.
    **Expect:** the `346-1` row and the `year` row `PASS` on each year.
-7. Run it with `-LegFile tools/smoke/legs/task-349.ps1`: Core's panel is Output Log, Modules, About and Links; the
+7. Run it with `-LegFile tools/smoke/legs/task-349.ps1`: Core's panel is Output Log, Modules, Links and About; the
    Modules menu's Reload all asks first, Update all answers from the sources, and after either the Modules face still
    opens Module Management; Links lists its seven items, and RAD·kit Help Documentation opens `/help/` in the browser.
    **Expect:** the `349-1`, `349-2` and `year` rows `PASS` on each year. Close the browser tab it leaves.
@@ -197,7 +197,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    before `RadKit.addin`), creates tabs until Revit refuses one. Restart. **Expect:** no RAD·kit tab; one Warning
    `Core: tab 'RAD·kit' would exceed Revit's limit of 20 custom tabs per session (other add-ins' tabs count against
    it), so Core's buttons are in panel RAD·kit on the Add-Ins tab instead`; Add-Ins › RAD·kit holds Output Log,
-   Modules (its menu: Reload all, Update all…), About and Links. Each module whose tab was refused stays Active and
+   Modules (its menu: Reload all, Update all…), Links and About. Each module whose tab was refused stays Active and
    its row names the limit. Remove the scratch add-in *(TASK-216; Claude's UIA leg)*.
 
 #### RC-22 · Private dependencies and the platform rule (V1-18, decision-024)

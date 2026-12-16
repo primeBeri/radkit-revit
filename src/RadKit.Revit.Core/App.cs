@@ -21,7 +21,7 @@ namespace RadKit.Revit.Core;
 /// RAD\u00B7kit Core \u2014 IExternalApplication entry point.
 /// Inherits Nice3point ExternalApplication to reduce boilerplate.
 /// Responsibilities: load config, clean stale shadow copies, scan and load modules,
-/// build Core ribbon panel (Output Log, Modules, About, Links; TASK-349).
+/// build Core ribbon panel (Output Log, Modules, Links, About; TASK-349, TASK-367).
 /// </summary>
 public class App : ExternalApplication, ICoreStartupHost
 {
@@ -757,7 +757,7 @@ public class App : ExternalApplication, ICoreStartupHost
         var assemblyPath = Assembly.GetExecutingAssembly().Location;
         var isDark = UIThemeManager.CurrentTheme == UITheme.Dark;
 
-        // TASK-349: Output Log, Modules (split), About and Links (pulldown), large, from the Revit-free layout. One item that
+        // TASK-349: Output Log, Modules (split), Links (pulldown) and About, large, from the Revit-free layout. One item that
         // fails does not take the rest of Core's panel with it.
         foreach (var item in CorePanelLayout.Items)
         {
