@@ -69,6 +69,22 @@ public sealed class UpdateSelectionTests
         Assert.True(selection.UnloadsActiveModules);
     }
 
+    // TASK-346: Module Management's Update all opens the Updates window for no one module, as the ribbon's Update Modules
+    // does. Every offer the check found that can be installed now is ticked, Core included; the rows are the plan's own,
+    // in its order, and a row waiting for the Core restart stays unticked.
+    [Fact]
+    public void UpdateAll_TicksEveryInstallableOffer_CoreIncluded_AndChangesNothingElse()
+    {
+        var plan = Plan();
+
+        var selection = new UpdateSelection(plan, onlyModule: null);
+
+        Assert.Equal(plan.Rows, selection.Items.Select(i => i.Row));
+        Assert.Equal(plan.DefaultSelection, selection.Selected);
+        Assert.Contains(selection.Selected, row => row.IsCore);
+        Assert.Equal(plan.Rows.Where(r => !r.AfterCoreRestart), selection.Selected);
+    }
+
     [Fact]
     public void None_SelectsNothing_AndAllAgainSelectsEveryCheckableRow()
     {
