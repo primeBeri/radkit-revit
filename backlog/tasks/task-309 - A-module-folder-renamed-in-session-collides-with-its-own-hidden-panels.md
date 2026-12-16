@@ -4,7 +4,7 @@ title: A module folder renamed in session collides with its own hidden panels
 status: To Do
 assignee: []
 created_date: '2026-12-11T05:32:08Z'
-updated_date: '2026-12-11T05:56:37Z'
+updated_date: '2026-12-16T03:40:34Z'
 labels:
   - bug
   - ribbon
@@ -12,6 +12,7 @@ labels:
 milestone: m-19
 dependencies: []
 priority: low
+type: bug
 ordinal: 90240
 ---
 

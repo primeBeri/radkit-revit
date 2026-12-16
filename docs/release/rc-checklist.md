@@ -98,7 +98,10 @@ Run every step on 2025, 2026 and 2027 unless it says otherwise.
    **Expect:** the `346-1` row and the `year` row `PASS` on each year.
 7. Run it with `-LegFile tools/smoke/legs/task-349.ps1`: Core's panel is Output Log, Modules, About and Links; the
    Modules menu's Reload all asks first, Update all answers from the sources, and after either the Modules face still
-   opens Module Management; Links lists its seven items. **Expect:** the `349-1`, `349-2` and `year` rows `PASS` on each year.
+   opens Module Management; Links lists its seven items, and RAD·kit Help Documentation opens `/help/` in the browser.
+   **Expect:** the `349-1`, `349-2` and `year` rows `PASS` on each year. Close the browser tab it leaves.
+8. Run it with `-LegFile tools/smoke/legs/task-360.ps1`: Links › Open Logs Folder opens the logs folder in the file manager
+   (Explorer or its replacement), and the leg closes that window. **Expect:** the `360-1` and `year` rows `PASS` on each year.
 
 #### RC-04 · Bug bar (V1-31)
 *Runs:* Claude · *Code:* landed (TASK-149) · *Tasks:* TASK-149 AC#4
@@ -557,6 +560,7 @@ task merges, and again on each candidate through its step. The *Window* column i
 | TASK-039 | About shows the versions; Copy Diagnostics saves and copies the report, leg 039-1 | RC-03 | 1 |
 | TASK-346 | AC#4 Module Management's Update all and Reload all, leg 346-1 | RC-03 | 1 |
 | TASK-349 | Core's panel, the Modules face after Reload all and Update all, the Links menu, legs 349-1 and 349-2 | RC-03 | 1 |
+| TASK-360 | Links › Open Logs Folder opens the logs folder, leg 360-1 | RC-03 | 1 |
 | TASK-105 | AC#6 Error, fix and rebuild, prompt, Active; the theme switch after it | RC-51 | 1 |
 | TASK-214 | AC#2 a refused panel's note on the Active row | RC-21 | 1 |
 | TASK-216 | AC#2-3 Core's panel on Add-Ins when the 20 tabs are taken | RC-21 step 6 | 1 |

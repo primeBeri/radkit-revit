@@ -4,7 +4,7 @@ title: Track every leaked ALC of a module, not only the oldest
 status: To Do
 assignee: []
 created_date: '2026-12-11T06:11:31Z'
-updated_date: '2026-12-11T06:24:34Z'
+updated_date: '2026-12-16T03:40:34Z'
 labels:
   - bug
   - loader
@@ -12,6 +12,7 @@ labels:
 milestone: m-19
 dependencies: []
 priority: low
+type: bug
 ordinal: 90250
 ---
 

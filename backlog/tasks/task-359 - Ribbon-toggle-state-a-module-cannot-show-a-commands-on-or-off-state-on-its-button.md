@@ -6,12 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T02:06:23Z'
-updated_date: '2026-12-16T02:07:12Z'
+updated_date: '2026-12-16T03:40:42Z'
 labels:
   - ribbon
   - sdk-contract
+  - post-v1
 milestone: m-21
 dependencies: []
+ordinal: 90375
 ---
 
 ## Description
