@@ -123,6 +123,7 @@ if (!layout.CopiedFromV1)                             // the first time: carry t
   real file does: `GetSettings` returns a copy with the saved values. Seed it with `WithSettings(...)`. It copies
   with System.Text.Json, so it does not reject the types Core rejects: keep to the list above. It keeps each named
   file apart (`WithSettings(settings, name)` seeds one) and rejects the names Core rejects, with the same message.
+  Saving a null settings object throws `ArgumentNullException`, as in Core, and stores nothing.
 - **An `IRadKitServiceProvider` you implement yourself** inherits defaults that keep nothing: `GetSettings`
   returns a new object and `SaveSettings` does nothing, and neither checks a settings file name.
 
