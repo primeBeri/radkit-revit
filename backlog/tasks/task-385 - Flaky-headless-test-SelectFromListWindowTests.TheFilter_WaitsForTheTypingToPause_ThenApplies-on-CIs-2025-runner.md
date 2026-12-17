@@ -4,10 +4,11 @@ title: >-
   Flaky headless test:
   SelectFromListWindowTests.TheFilter_WaitsForTheTypingToPause_ThenApplies on
   CI's 2025 runner
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T20:02:13Z'
-updated_date: '2026-12-17T22:47:44Z'
+updated_date: '2026-12-17T22:58:46Z'
 labels:
   - bug
   - should-v1
@@ -33,8 +34,28 @@ Found while: TASK-384 (PR #110, CI run 50143340616, job Build + headless tests (
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Assert the debounce before any dispatcher pump: right after box.Text = ..., the model is unchanged (TextChanged only triggers the Debouncer). Drop the assertion after one Idle(), which raced the 150 ms FilterDelay on a slow runner.
+2. Show the new assertion still catches the regression: make TextChanged apply the filter at once, see the test go red, revert.
+3. Fast loop (tools/run-tests.ps1), then CI's matrix on the PR.
+4. Inline self-review against testing.md; learning capture.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Triage (Claude, 2026-12-17): Bug Fixes, should-v1, medium. A flaky test fails a PR's CI for reasons unrelated to the PR, and merges wait on green CI.
+
+The test asserts the debounce before any dispatcher pump. TextChanged only triggers the Debouncer, so the model must be unchanged straight after box.Text = ... The old check ran after one Idle(); laying out 2,000 rows in that pump can outlast the 150 ms FilterDelay, so the timer fired first (CI's 2025 runner: 325 rows already filtered).
+- Guard kept: with TextChanged mutated to Flush() (filter at once), the test fails with Expected 2000, Actual 325. Reverted.
+- Real code: 10/10 runs pass; fast loop 2309/2309; format clean.
+- No product change.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Fixes the flaky SelectFromListWindowTests.TheFilter_WaitsForTheTypingToPause_ThenApplies. Its 'nothing yet' assertion ran after one dispatcher pump, and on a slow runner that pump can outlast the 150 ms filter delay. It now runs straight after the text is set, before any pump: TextChanged only starts the debounce timer, so the model must still show every row. The test still guards the debounce: with the filter applied at once, it fails (2000 expected, 325 found). 10/10 local runs; fast loop 2309/2309. No product change.
+<!-- SECTION:FINAL_SUMMARY:END -->

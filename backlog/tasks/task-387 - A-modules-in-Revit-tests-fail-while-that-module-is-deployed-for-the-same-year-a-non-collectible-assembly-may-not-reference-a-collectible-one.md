@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T22:37:50Z'
-updated_date: '2026-12-17T22:47:45Z'
+updated_date: '2026-12-17T22:54:56Z'
 labels:
   - bug
   - should-v1
@@ -38,3 +38,18 @@ Found while: TASK-129 (template move of the pyRevit family, local SDK 0.9.1-loca
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Root cause (Claude, 2026-12-17, read from source): ricaun.NUnit's Services/AssemblyResolveService.cs, an AppDomain.AssemblyResolve handler registered for the test run.
+- Its first step, ReadExistingAssembly, returns the first assembly in AppDomain.CurrentDomain.GetAssemblies() whose name and culture match. That list includes assemblies in collectible contexts.
+- Only when nothing matches does it Assembly.LoadFile the copy from the test's bin.
+- So the copy RAD·kit Core loaded at start-up, in the module's collectible context, is returned to the non-collectible test assembly, and the runtime refuses it (NotSupportedException).
+Upstream fix: skip collectible assemblies in ReadExistingAssembly (if (assembly.IsCollectible) continue;, .NET builds only).
+Not RAD·kit's resolver: CoreHandOff.Resolve serves only requesters in the install directory.
+The owner decides the route in MANUAL-CHECKS (2026-12-17):
+- A: an upstream issue, with RAD·kit's docs corrected meanwhile;
+- B: a Core seam that skips the module under test;
+- C: docs only.
+<!-- SECTION:NOTES:END -->
