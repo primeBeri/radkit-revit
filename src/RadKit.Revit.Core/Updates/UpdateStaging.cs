@@ -1277,6 +1277,9 @@ internal enum InterruptedApplyRecovery
 internal sealed class ModuleIdentityMismatchException(Guid expected, Guid declared)
     : InvalidOperationException($"Staged update guid mismatch: expected {expected:D}, module.huml declares {declared:D}.")
 {
+    /// <summary>The installed module's GUID: the one the download should have declared.</summary>
+    public Guid Expected { get; } = expected;
+
     /// <summary>The GUID the downloaded module.huml declares.</summary>
     public Guid Declared { get; } = declared;
 }

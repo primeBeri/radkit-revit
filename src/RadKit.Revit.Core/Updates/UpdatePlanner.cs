@@ -171,6 +171,7 @@ internal static class UpdatePlanner
         if (installed is not null)
         {
             notes.AddRange(check.IdentityConflicts);
+            notes.AddRange(check.RefusedEntries);
             var report = UpdateChecker.Compare(check.Modules, installed);
             notes.AddRange(report.Notes.Where(n => !notes.Contains(n)).ToList());
             rows.AddRange(report.Updates.Select(u => ModuleRow(u, afterCoreRestart: false)));
@@ -261,10 +262,11 @@ internal static class UpdatePlanner
         SemVersion? stagedCore,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FailedCore>? failedCores = null,
-        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null)
+        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null,
+        IReadOnlyCollection<RefusedModuleEntry>? refused = null)
     {
         var check = await UpdateCatalogue.CheckAsync(sources, runningRevitYear, runningCore, stagedCore, cancellationToken,
-            failedCores: failedCores, installed: installed).ConfigureAwait(false);
+            failedCores: failedCores, installed: installed, refused: refused).ConfigureAwait(false);
         return (check, Plan(check, installed, runningRevitYear, runningCore, stagedCore, crashMarkers));
     }
 }

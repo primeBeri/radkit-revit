@@ -1127,4 +1127,24 @@ public sealed class UpdatePlannerTests : IDisposable
 
         Assert.NotNull(Assert.Single(plan.Rows).StoppedRevitHere);
     }
+
+    // ------------------------------------------------------------------ TASK-289: a download refused as another module
+
+    [Fact]
+    public async Task CheckAndPlan_AnEntryRefusedHereAsAnotherModule_IsNotOffered_AndTheShareEntryIs()
+    {
+        var installed = Installed("rad.a", "1.0.0");
+        var refusedAsset = "https://github.com/someone/repo/releases/download/v2.0.0/rad.a-2.0.0-revit2026.zip";
+        var github = new FakeSource("github", modules: new[] { Entry("rad.a", "2.0.0", "github") with { AssetRef = refusedAsset } });
+        var share = new FakeSource("share", modules: new[] { Entry("rad.a", "1.5.0", "share") with { Guid = installed.Guid } });
+        var refused = new RefusedModuleEntry(installed.Guid, Guid.NewGuid(), "rad.a", SemVersion.Parse("2.0.0"), refusedAsset);
+
+        var (check, plan) = await UpdatePlanner.CheckAndPlanAsync(new IModuleSource[] { github, share },
+            new[] { installed }, Year, RunningCore, stagedCore: null, Ct, refused: new[] { refused });
+
+        var row = Assert.Single(plan.Rows);
+        Assert.Equal("1.5.0", row.OfferedVersion);
+        Assert.Equal("share", row.SourceName);
+        Assert.Equal(Assert.Single(check.RefusedEntries), Assert.Single(plan.Notes));
+    }
 }

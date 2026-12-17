@@ -133,3 +133,5 @@ matters.
 4. A module the user does not have is listed in **Modules › Add › Add from sources…**, not in Update all. A row there
    that says why it cannot be installed names the sources involved: two sources offering different modules under one
    id, or a module that is an installed one under another id.
+5. An update that downloaded as another module is not offered again in that year (a note in Update Modules names it)
+   until `module.refused-entries` is deleted from that year's `Staging` folder.

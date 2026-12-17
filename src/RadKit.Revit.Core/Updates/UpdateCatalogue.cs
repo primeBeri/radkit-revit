@@ -81,7 +81,8 @@ internal static class UpdateCatalogue
         TimeSpan? bound = null,
         ILogger? log = null,
         IReadOnlyCollection<FailedCore>? failedCores = null,
-        IReadOnlyCollection<InstalledModuleVersion>? installed = null)
+        IReadOnlyCollection<InstalledModuleVersion>? installed = null,
+        IReadOnlyCollection<RefusedModuleEntry>? refused = null)
     {
         log ??= Log.Logger;
         var limit = bound ?? DefaultBound;
@@ -170,7 +171,7 @@ internal static class UpdateCatalogue
         var failedOnce = failedHere.Where(f => f.Failures > 0 && !f.FailedTooOften).Select(f => f.Version).ToList();
 
         var futureCore = FutureCore(bundles, runningRevitYear, installedCoreVersion, stagedCore);
-        var reduced = CatalogueFilter.Partition(modules, runningRevitYear, installedCoreVersion, futureCore, installed);
+        var reduced = CatalogueFilter.Partition(modules, runningRevitYear, installedCoreVersion, futureCore, installed, refused);
         foreach (var warning in reduced.Warnings)
             log.Warning("Update catalogue: {Warning}", warning);
 
@@ -185,6 +186,7 @@ internal static class UpdateCatalogue
             RecordedUnsupportedCores = recordedCores,
             FailedBeforeCores = failedOnce,
             IdentityConflicts = reduced.IdentityConflicts,
+            RefusedEntries = reduced.RefusedEntries,
         };
     }
 
@@ -252,6 +254,9 @@ internal sealed record SourceCheck(
     /// source and id, which the plan carries as a note.
     /// </summary>
     public IReadOnlyList<string> IdentityConflicts { get; init; } = Array.Empty<string>();
+
+    /// <summary>One note per entry refused here before as another module and so not offered (TASK-289).</summary>
+    public IReadOnlyList<string> RefusedEntries { get; init; } = Array.Empty<string>();
 
     /// <summary>True when at least one source answered: only then has anything been checked.</summary>
     public bool AnyAnswered => Answered.Count > 0;

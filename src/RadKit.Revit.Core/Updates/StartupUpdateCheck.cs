@@ -34,14 +34,15 @@ internal static class StartupUpdateCheck
         DateTimeOffset now,
         CancellationToken cancellationToken = default,
         IReadOnlyCollection<FailedCore>? failedCores = null,
-        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null)
+        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null,
+        IReadOnlyCollection<RefusedModuleEntry>? refused = null)
     {
         if (!throttle.ShouldCheck(now))
             return new StartupCheckResult(Throttled: true, null, null, Stamped: false);
 
         var (check, plan) = await UpdatePlanner.CheckAndPlanAsync(
-            sources, installed, runningRevitYear, runningCore, stagedCore, cancellationToken, failedCores, crashMarkers)
-            .ConfigureAwait(false);
+            sources, installed, runningRevitYear, runningCore, stagedCore, cancellationToken, failedCores, crashMarkers,
+            refused).ConfigureAwait(false);
 
         var stamp = ShouldStamp(check, plan);
         if (stamp)

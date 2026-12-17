@@ -250,6 +250,12 @@ until you press **Update**, and when there is nothing to update it says so. One 
 version that stopped Revit here before (RAD·kit rolled it back at the next start). Its note says which call was
 running; tick it only if its release notes say that is fixed.
 
+An update whose download turns out to be another module (a GitHub release can only be checked once it is
+downloaded) fails with a line naming its source, and that year's Revit stops offering that download while the
+installed module is the same one: the next-best source's version of the module is offered instead, and a note names
+the refused one. To try it again, for instance once the source has fixed its release, delete
+`module.refused-entries` in `%APPDATA%\RadKit\Revit\{year}\Staging\`.
+
 **Remove a module:** in that year's Revit, open **RAD·kit > Module Management** and choose **Remove** on its row,
 whatever its state (Active, Disabled or Error). After you confirm, the module is unloaded, its buttons are hidden
 (restart Revit to free their place on the ribbon), and its folder leaves `Modules` for
