@@ -26,6 +26,8 @@ Runbooks: `docs/conventions/testing.md` (both tiers, tier-decision guide) and
   creation time: CI runs three test processes at once on one machine (`TestShadowCopySweep`, TASK-320).
 - Never let a headless test write into the real profile: module data goes to the suite's own folder (`ProfileIsolation`),
   and a `ModuleLoader` given a `runningRevitYear` also takes `loadMarkers` (else the year's real markers, TASK-276).
+- Never test a property with a total-time budget: CI's hosted runners are several times slower than a desk. Assert a
+  debounce before any pump, a deadlock as progress that stalls; a timeout only bounds a hang (TASK-385, TASK-386).
 
 ## The headless process cannot load Revit assemblies — at all
 
