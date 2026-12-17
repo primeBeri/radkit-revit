@@ -26,7 +26,7 @@ public class ModuleManifestDeserializationTests
     private static HumlOptions BuildOptions() => new HumlOptions
     {
         PropertyNamingPolicy = HumlNamingPolicy.KebabCase,
-        Converters = new List<HumlConverter> { GuidConverter.Instance, new LenientEnumConverterFactory() }
+        Converters = new List<HumlConverter> { new LenientEnumConverterFactory() }
     };
 
     private static ModuleManifest DeserializeSample()

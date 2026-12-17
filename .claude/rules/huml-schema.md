@@ -6,7 +6,6 @@ paths:
   - "src/RadKit.Revit.SDK/Config/**"
   - "**/Loader/ManifestHuml.cs"
   - "**/Loader/LenientEnumConverter.cs"
-  - "**/Loader/GuidConverter.cs"
   - "**/Loader/ModuleLoader.cs"
   - "**/Config/CoreConfig.cs"
   - "**/Config/UpdateSourceConfig.cs"
@@ -64,7 +63,7 @@ comment; never let it fall out of the C# type.
 - Fold `ex.Message` into the message given to `SetError` — the Module Management dialog renders only
   `record.ErrorMessage`, never `record.Error`, so a generic "Failed to parse module.huml" hides the
   field, value and line.
-- A converter that throws must name the bad value and `node.Line` (as `GuidConverter.Read` does).
+- A converter that throws must name the bad value and `node.Line`, as Huml.Net's own conversions do since 0.2.0-rc.3.
 - Follow `Validate()`'s pattern: `"Invalid module.huml: " + string.Join(...)` with specifics.
 
 ## Config and update sources
@@ -72,5 +71,5 @@ comment; never let it fall out of the C# type.
 - `sources::` holds flat `UpdateSourceConfig` records discriminated by a plain `type:` string —
   **no polymorphic deserialisation**. Validate in `UpdateSourceConfig.Validate()`;
   `CoreConfig.Normalize` soft-skips invalid entries, because config never hard-fails.
-- `UpdateSidecar` (`Updates/FileSystemSource.cs`) mirrors `ModuleManifest` field types and needs
-  `GuidConverter`; a parse failure must downgrade the entry, never drop the asset.
+- `UpdateSidecar` (`Updates/FileSystemSource.cs`) mirrors `ModuleManifest` field types and parses with
+  `ManifestHuml.Options`; a parse failure must downgrade the entry, never drop the asset.

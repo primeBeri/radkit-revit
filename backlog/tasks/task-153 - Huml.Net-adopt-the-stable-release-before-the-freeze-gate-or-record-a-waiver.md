@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:26Z'
-updated_date: '2026-12-10T12:08:21Z'
+updated_date: '2026-12-17T11:48:44Z'
 labels:
   - should-v1
 milestone: m-18
@@ -44,6 +44,18 @@ V1-32: no prerelease runtime dependency ships in 1.0 without a recorded waiver, 
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+2026-12-17, adopt 0.2.0-rc.3 (owner: if no regression, Huml.Net goes stable next):
+1. Red on rc.2: a manifest with min-revit-version 2025.0 refuses to load and names the key; config.huml with an integer setting written 20.0 is reported unreadable (all defaults, as for any bad value); a malformed module guid's error names the value with Huml.Net's own message (#63).
+2. Bump Directory.Packages.props to 0.2.0-rc.3; regenerate every Huml.Net lockfile (Core, SDK.Tests, IntegrationTests, IconHelper) for 2025/2026/2027.
+3. AC#4: remove GuidConverter (#63 shipped in rc.3); update the assertions that matched the old message text.
+4. Docs: huml-dotnet skill (measured on rc.3), the huml history, comments that say rc.2.
+5. Standard verification on three years, the in-Revit tier (manifests load at start-up), a start-up smoke per year; report regression or none to the owner.
+Out of scope, for the owner: SettingsTree still accepts a whole-valued float (3.0) for an integer module setting, unlike Huml.Net rc.3 and System.Text.Json (settings contract, decision-030).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

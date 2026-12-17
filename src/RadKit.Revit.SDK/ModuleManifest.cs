@@ -17,9 +17,8 @@ public class ModuleManifest
     /// <summary>
     /// Unique module identifier (GUID). Never changes across versions. Primary deduplication key.
     /// <para><b>Failure mode: hard-fail.</b> Identity field — a malformed value cannot be safely
-    /// defaulted (which module would it become?). A bad GUID string throws via
-    /// <c>RadKit.Revit.Core.Loader.GuidConverter</c> and aborts the whole module's load
-    /// (no safe default exists).</para>
+    /// defaulted (which module would it become?). A bad GUID string fails the parse, with an error naming the value,
+    /// and aborts the whole module's load (no safe default exists).</para>
     /// </summary>
     public System.Guid Guid { get; set; }
 

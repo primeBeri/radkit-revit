@@ -4,9 +4,9 @@
     "net10.0-windows7.0": {
       "Huml.Net": {
         "type": "Direct",
-        "requested": "[0.2.0-rc.2, )",
-        "resolved": "0.2.0-rc.2",
-        "contentHash": "4r1NFa7PUMlmt3E6RD9LXRIZRvCzP63v91BYgxBll6TvggpzPZreGRn7RLCUydeKbJFQl8W1TMj8IdkeE2HFjA=="
+        "requested": "[0.2.0-rc.3, )",
+        "resolved": "0.2.0-rc.3",
+        "contentHash": "dn4u7Z/vQTKSC+tCduQL8V/edrfiEM74YBNhaVOd6ftB31L8sz6Cc3aXImwj3w1ocgu7VQi0+h2MMpRkso0wEg=="
       },
       "Material.Icons.WPF": {
         "type": "Direct",
