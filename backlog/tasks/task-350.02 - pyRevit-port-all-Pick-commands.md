@@ -4,13 +4,14 @@ title: 'pyRevit port: all Pick commands'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:01Z'
-updated_date: '2026-12-15T12:20:31Z'
+updated_date: '2026-12-17T03:23:17Z'
 labels:
   - pyrevit
   - must-v1
 milestone: m-24
 dependencies:
   - TASK-351
+  - TASK-129
 parent_task_id: TASK-350
 priority: medium
 type: feature
@@ -38,3 +39,9 @@ Part of the bundled pyRevit subset. Selection › Pick holds simple, useful sele
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Blocked (Claude, 2026-12-17): the module builds against nuget.org's RadKit.Revit.SDK 0.9.1 (8 November), which predates TASK-351: CommandModifierKeys and IRevitCommandContext.ModifierKeys are not in it. Master's SDK has them but targets .NET 10, so consuming it needs TASK-129's template move (AC#5), which the owner sequenced after rc.1. Now depends on TASK-129. Owner decision pending (MANUAL-CHECKS 2026-12-17 item 2): A wait for rc.1, or B move early against a local pack (0.9.1-local.1, made; nothing published).
+<!-- SECTION:NOTES:END -->
