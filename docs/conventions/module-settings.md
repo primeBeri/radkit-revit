@@ -124,7 +124,7 @@ if (!layout.CopiedFromV1)                             // the first time: carry t
   with System.Text.Json, so it does not reject the types Core rejects: keep to the list above. It keeps each named
   file apart (`WithSettings(settings, name)` seeds one) and rejects the names Core rejects, with the same message.
 - **An `IRadKitServiceProvider` you implement yourself** inherits defaults that keep nothing: `GetSettings`
-  returns a new object and `SaveSettings` does nothing.
+  returns a new object and `SaveSettings` does nothing, and neither checks a settings file name.
 
 ## Why Core does not hand your class to Huml.Net
 
