@@ -21,6 +21,11 @@ public sealed class NamedModuleSettingsTests : IDisposable
         public int Columns { get; set; } = 2;
     }
 
+    public sealed class Theme
+    {
+        public string Accent { get; set; } = "blue";
+    }
+
     private readonly string _root = Path.Combine(Path.GetTempPath(), "RadKit.Tests", "named-" + Guid.NewGuid().ToString("N"));
 
     public void Dispose()
@@ -50,6 +55,9 @@ public sealed class NamedModuleSettingsTests : IDisposable
         services.SaveSettings(new Layout { Units = "in" }, "v2");
 
         Assert.Equal("mm", services.GetSettings<Layout>("v2").Units);
+        // The default bodies do not check the name (documented): changing that in 1.x would change behaviour.
+        services.SaveSettings(new Layout(), "not/a.name");
+        Assert.Equal("mm", services.GetSettings<Layout>("not/a.name").Units);
     }
 
     [Fact]
@@ -107,6 +115,51 @@ public sealed class NamedModuleSettingsTests : IDisposable
         Assert.Equal("seeded v2", services.GetSettings<Layout>("v2").Units);
         Assert.Equal("v3", services.GetSettings<Layout>("v3").Units);
         Assert.Equal("mm", services.GetSettings<Layout>("never-saved").Units);
+    }
+
+    [Fact]
+    public void NamesThatDifferOnlyInCase_AreOneFile_InCoreAndTheFake()
+    {
+        foreach (var services in new IRadKitServiceProvider[] { Core(), new FakeRadKitServiceProvider() })
+        {
+            services.SaveSettings(new Layout { Columns = 5 }, "V2");
+            Assert.Equal(5, services.GetSettings<Layout>("v2").Columns);
+        }
+        Assert.Single(Directory.GetFiles(DataDirectory, "settings.*.huml"));
+    }
+
+    [Fact]
+    public void ANamedFile_KeepsTheKeysOfItsOtherClasses_InCoreAndTheFake()
+    {
+        foreach (var services in new IRadKitServiceProvider[] { Core(), new FakeRadKitServiceProvider() })
+        {
+            services.SaveSettings(new Layout { Units = "in" }, "v2");
+            services.SaveSettings(new Theme { Accent = "red" }, "v2");
+
+            Assert.Equal("in", services.GetSettings<Layout>("v2").Units);
+            Assert.Equal("red", services.GetSettings<Theme>("v2").Accent);
+            Assert.Equal("blue", services.GetSettings<Theme>().Accent);
+        }
+    }
+
+    [Fact]
+    public void ANamedSave_SweepsItsOwnStaleTemporaryFiles_AndNoOtherFiles()
+    {
+        Directory.CreateDirectory(DataDirectory);
+        var mine = Path.Combine(DataDirectory, "settings.v2.huml.0123.tmp");
+        var unnamed = Path.Combine(DataDirectory, "settings.huml.0123.tmp");
+        var otherName = Path.Combine(DataDirectory, "settings.v3.huml.0123.tmp");
+        foreach (var stale in new[] { mine, unnamed, otherName })
+        {
+            File.WriteAllText(stale, "left by a crash");
+            File.SetLastWriteTimeUtc(stale, DateTime.UtcNow.AddHours(-2));
+        }
+
+        Core().SaveSettings(new Layout(), "v2");
+
+        Assert.False(File.Exists(mine));
+        Assert.True(File.Exists(unnamed));
+        Assert.True(File.Exists(otherName));
     }
 
     public static TheoryData<string> BadNames() => new()

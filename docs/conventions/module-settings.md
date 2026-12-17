@@ -54,7 +54,7 @@ public sealed class RoomSyncModule : IRadKitModule
 - **Dictionaries** load with an ordinal key comparer, whatever the default's comparer was.
 - **Changing the class later is safe:**
   - an added property takes its default until it is saved;
-  - a removed property's key is ignored on load and kept on save (see *One file per module*);
+  - a removed property's key is ignored on load and kept on save (see *One shared file per module*);
   - a renamed property starts from its default, so keep the old name if users would miss the old value.
 
 ## The file
@@ -62,7 +62,7 @@ public sealed class RoomSyncModule : IRadKitModule
 - **Where it lives:** `settings.huml` in the module's data directory, `%APPDATA%\RadKit\Revit\Data\{module id}\`.
 - **It is shared** by every Revit year and every running Revit process. Settings saved in Revit 2026 are read in
   Revit 2025, and when two open sessions save, the last save wins.
-- **One file per module.** A save keeps the top-level keys its class does not have, so two settings classes in one
+- **One shared file per module.** A save keeps the top-level keys its class does not have, so two settings classes in one
   module can share the file, and an older version of the module in one Revit year does not delete top-level keys its
   newer version, in another year, added. Two classes that share a property name share its value. A key no version
   uses any more stays in the file, ignored.
@@ -97,17 +97,24 @@ untouched.
 - **When:** a settings class must change shape in a way old and new versions cannot share, and an older version of
   the module still serves another Revit year (one capped by `max-revit-version`). Give the new shape its own file,
   named by its version (`"v2"`) or by the Revit year (`"revit2027"`), and the two versions stop undoing each other.
-  Copy the old values across once, the first time the new file is missing, if users would miss them.
-- **When not:** everything else. A named file is not shared with the module's other versions, so a value saved in
-  one year is not seen in another. Prefer a new key in the shared file.
+- **Carrying the old values across:** a missing file and one holding the defaults read the same, so keep a marker
+  property in the new class (`CopiedFromV1`, below). While it is false, copy what users would miss from the old class,
+  set it and save. Don't test for the file instead: `FakeRadKitServiceProvider` keeps named files in memory, so a test
+  would copy on every load.
+- **When not:** everything else. A named file is shared only by the versions that use that name, so a value saved
+  by one is not seen by versions that use another file. Prefer a new key in the shared file.
 - **A name** is 1 to 64 characters, each an ASCII letter, a digit, `-` or `_`: never a path, a dot or an extension.
   Anything else throws `ArgumentException` (null throws `ArgumentNullException`) before a file is touched. Names that
   differ only in case are the same file.
 
 ```csharp
 var layout = services.GetSettings<LayoutV2>("v2");   // settings.v2.huml, services as given to OnLoad
-layout.Columns = 3;
-services.SaveSettings(layout, "v2");
+if (!layout.CopiedFromV1)                             // the first time: carry the old values across
+{
+    layout.Columns = services.GetSettings<LayoutV1>().Columns;
+    layout.CopiedFromV1 = true;
+    services.SaveSettings(layout, "v2");
+}
 ```
 
 ## Tests and test doubles

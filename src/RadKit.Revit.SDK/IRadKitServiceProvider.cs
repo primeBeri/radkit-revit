@@ -89,8 +89,8 @@ public interface IRadKitServiceProvider
     /// shape's version (<c>"v2"</c>) or by the Revit year. The two versions then keep their own values instead of undoing
     /// each other's on every save. For anything else keep to <see cref="GetSettings{T}()"/>: one file, shared by every
     /// version and every Revit year.</para>
-    /// <para>An implementer that does not override this keeps no settings: it returns a new
-    /// <typeparamref name="T"/>.</para>
+    /// <para>An implementer that does not override this keeps no settings and does not check
+    /// <paramref name="name"/>: it returns a new <typeparamref name="T"/>.</para>
     /// </remarks>
     /// <typeparam name="T">The settings class, as for <see cref="GetSettings{T}()"/>.</typeparam>
     /// <param name="name">The file's name: 1 to 64 characters, each an ASCII letter, a digit, <c>-</c> or <c>_</c>.
@@ -107,7 +107,7 @@ public interface IRadKitServiceProvider
     /// unnamed file and other names are untouched.
     /// </summary>
     /// <remarks>See <see cref="GetSettings{T}(string)"/> for when to use a named file. An implementer that does not
-    /// override this keeps no settings: the call does nothing.</remarks>
+    /// override this keeps no settings and does not check <paramref name="name"/>: the call does nothing.</remarks>
     /// <param name="settings">The settings object, as for <see cref="SaveSettings{T}(T)"/>.</param>
     /// <param name="name">The file's name, as for <see cref="GetSettings{T}(string)"/>.</param>
     /// <exception cref="System.ArgumentNullException"><paramref name="name"/> is null.</exception>

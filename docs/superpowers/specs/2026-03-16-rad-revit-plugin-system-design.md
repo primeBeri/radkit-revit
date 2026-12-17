@@ -213,6 +213,10 @@ public interface IRadKitServiceProvider
     T GetSettings<T>() where T : class, new();
     void SaveSettings<T>(T settings) where T : class;
 
+    /// The same in {data directory}/settings.{name}.huml, for a clean break in a settings class (TASK-279; default members).
+    T GetSettings<T>(string name) where T : class, new();
+    void SaveSettings<T>(T settings, string name) where T : class;
+
     /// Get a shared service by type (extensibility point for future services).
     T? GetService<T>() where T : class;
 }
