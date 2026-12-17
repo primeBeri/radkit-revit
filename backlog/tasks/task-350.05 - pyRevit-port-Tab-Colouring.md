@@ -4,13 +4,14 @@ title: 'pyRevit port: Tab Colouring'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:07Z'
-updated_date: '2026-12-16T11:21:38Z'
+updated_date: '2026-12-17T03:23:17Z'
 labels:
   - pyrevit
   - must-v1
 milestone: m-24
 dependencies:
   - TASK-350.04
+  - TASK-129
 parent_task_id: TASK-350
 priority: medium
 type: feature
@@ -44,3 +45,9 @@ Settings (decision-033, accepted 2026-12-16, option B): the module stores its op
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Blocked (Claude, 2026-12-17): decision-033's storage, GetSettings<T>/SaveSettings<T>, and RevitHost.WhenReady are not in nuget.org's SDK 0.9.1, which the module builds against; master's SDK has them but targets .NET 10, so consuming it needs TASK-129's template move (AC#5), sequenced after rc.1. Now depends on TASK-129; owner decision pending (MANUAL-CHECKS 2026-12-17 item 2). Port notes from pyRevit's source (EventHandling.cs TabColoringTheme/TabColoringStyle, DocumentTabLocator.cs, tabs.py, the Tab Coloring smartbutton): 9 styles (Top Bar Light-Heavier 1-4 px, Border Light-Heavier 1-4 px, Background Fill 2 px), project default index 0, family default 4; 10 default colours (#F39C12, #2C3E50, Blue, SaddleBrown, Gold, DarkTurquoise, OrangeRed, Aqua, YellowGreen, DeepPink); title-regex filter rules win over order rules; slots freed on close and reused; IsSelected/IsMouseOver triggers lighten by HSL x1.1 (fill) / x0.9 (border); fill foreground black above luminance 127. sort_colorize_docs (TabColoringTheme.SortDocTabs) is never read in pyRevit: list it as a gap, don't port it. The smartbutton's Shift-click (List Document Colors, Reset Theme) goes into the Tab Colouring Settings command (decision-033), so this port needs no Shift-click.
+<!-- SECTION:NOTES:END -->
