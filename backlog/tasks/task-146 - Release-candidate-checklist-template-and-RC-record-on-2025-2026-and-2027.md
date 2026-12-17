@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:13Z'
-updated_date: '2026-12-15T17:15:09Z'
+updated_date: '2026-12-17T01:44:20Z'
 labels:
   - must-v1
 milestone: m-18
@@ -159,6 +159,8 @@ RC-81 (TASK-133, Output window recovery) 2026-12-13, Claude, leg 133-1 on master
 2026-12-15: RC-83 (TASK-351 Shift-click, leg 351-1) PASS on 2025 (25.5), 2026 (26.5) and 2027 (27.3), 13 checks each. RC-83 step 5 (a click during Wall, the split drop-down's item) is the owner's, by hand.
 
 2026-12-15: RC-83 step 5 (owner, by hand, 2026): the split drop-down item reports Shift. PASS.
+
+TASK-289 leg (Claude, 2026-12-17, Release builds of the TASK-289 branch), on 2025, 2026 and 2027, each 7/7 PASS: a path entry with no sidecar whose zip is another module (alpha-module 1.3.0 declaring another GUID) is offered, ticked; Update refuses it with the identity-conflict line saying the download is not offered again; Staging\module.refused-entries holds one line (installed GUID, declared GUID, id, version, asset path); the log has the warning and no 'could not record'; nothing is staged. In a second session (the Modules menu can be driven once per session), Update all offers the genuine 1.2.0 and a note names the refused 1.3.0 and the record's %APPDATA% path. Restored after each: the store, the record, the check stamp, the installed module (1.0.0).
 <!-- SECTION:NOTES:END -->
 
 ## Comments

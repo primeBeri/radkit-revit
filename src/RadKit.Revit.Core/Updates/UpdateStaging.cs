@@ -53,6 +53,8 @@ internal sealed record StagedUpdateResult(Guid Guid, StagedUpdateOutcome Outcome
 /// reconcile once a day old (TASK-212).</item>
 /// <item><c>quarantine\</c> — content that failed validation or was rolled back, and the Bootstrap's <c>core-*</c>;
 /// the 3 newest entries per key are kept (TASK-212).</item>
+/// <item><c>module.refused-entries</c> — downloads refused as another module, which the check stops offering
+/// (<see cref="RefusedModuleEntries"/>, TASK-289); like Core's <c>core.*</c> records, no sweep may remove it.</item>
 /// </list>
 /// <para>
 /// Crash safety: <see cref="StageFromZip"/> extracts to a <c>.tmp-*</c> directory and only a
@@ -1277,6 +1279,9 @@ internal enum InterruptedApplyRecovery
 internal sealed class ModuleIdentityMismatchException(Guid expected, Guid declared)
     : InvalidOperationException($"Staged update guid mismatch: expected {expected:D}, module.huml declares {declared:D}.")
 {
+    /// <summary>The installed module's GUID: the one the download should have declared.</summary>
+    public Guid Expected { get; } = expected;
+
     /// <summary>The GUID the downloaded module.huml declares.</summary>
     public Guid Declared { get; } = declared;
 }

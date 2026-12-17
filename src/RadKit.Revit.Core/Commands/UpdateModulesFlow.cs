@@ -25,6 +25,8 @@ namespace RadKit.Revit.Core.Commands;
 /// </summary>
 internal static class UpdateModulesFlow
 {
+    private static readonly TimeSpan RecordLockWait = TimeSpan.FromSeconds(1);
+
     /// <summary>
     /// Checks the sources and shows the Updates window. <paramref name="onlyModule"/>: opened for one module (TASK-168's
     /// Module Management row), only its row starts checked. Single-flight through <see cref="App.IsOperationInProgress"/>.
@@ -78,6 +80,7 @@ internal static class UpdateModulesFlow
 
         var stagedCore = CoreUpdateStager.ReadStagedVersion(stagingRoot);
         var failedCores = CoreUpdateHistory.ReadFailed(stagingRoot, Versioning.CoreVersionInfo.Current);
+        var refused = RefusedModuleEntries.Read(stagingRoot);
         SourceCheck check;
         UpdatePlan plan;
         try
@@ -87,7 +90,7 @@ internal static class UpdateModulesFlow
             (check, plan) = UI.ModalProgress.Run("Checking update sources…", uiapp, cancellationToken =>
                 UpdatePlanner.CheckAndPlanAsync(
                     sources, installed, year, Versioning.CoreVersionInfo.Current, stagedCore, cancellationToken, failedCores,
-                    crashMarkers));
+                    crashMarkers, refused));
         }
         catch (OperationCanceledException)
         {
@@ -158,6 +161,30 @@ internal static class UpdateModulesFlow
     private static IReadOnlyList<UpdateItemResult> ApplyUpdates(
         App app, UIApplication uiapp, IReadOnlyList<UpdateRow> selection, string stagingRoot, int? year)
     {
+        // Records a download refused as another module, so later checks stop offering it (TASK-289). Never fails the
+        // run, whatever it throws: unrecorded, the entry is offered again and refused again, as before.
+        static bool RememberRefused(UpdateStaging staging, string stagingRoot, RefusedModuleEntry refused)
+        {
+            try
+            {
+                using var held = staging.TryLock(RecordLockWait); // best effort, on Revit's UI thread: wait briefly
+                if (held is null)
+                {
+                    Log.Information("Update Modules: another Revit holds the staging folder, so the refused '{ModuleId}' {Version} " +
+                                    "is not recorded and will be offered again", refused.Id, refused.Version);
+                    return false;
+                }
+                RefusedModuleEntries.Record(stagingRoot, refused);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Update Modules: could not record the refused '{ModuleId}' {Version}; it will be offered again",
+                    refused.Id, refused.Version);
+                return false;
+            }
+        }
+
         selection = selection.Where(r => !r.AfterCoreRestart).ToList(); // never downloaded in this session
         var coreRow = selection.FirstOrDefault(r => r.IsCore);
         var updates = selection.Where(r => r.Module is not null).Select(r => r.Module!).ToList();
@@ -308,7 +335,9 @@ internal static class UpdateModulesFlow
                 {
                     Log.Warning("Update Modules: {Source} offers a different module under the id {ModuleId} (GUID {Declared})",
                         update.Entry.SourceName, update.Id, ex.Declared);
-                    Report(UpdateResults.IdentityConflict(update.Id, update.Entry.SourceName, ex.Declared));
+                    var recorded = RememberRefused(staging, stagingRoot, new RefusedModuleEntry(
+                        ex.Expected, ex.Declared, update.Id, update.Entry.Version, update.Entry.AssetRef));
+                    Report(UpdateResults.IdentityConflict(update.Id, update.Entry.SourceName, ex.Declared, recorded));
                 }
                 catch (Exception ex)
                 {

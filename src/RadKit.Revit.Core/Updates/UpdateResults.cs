@@ -57,11 +57,13 @@ internal static class UpdateResults
 
     /// <summary>
     /// The downloaded zip is another module under the offered id (TASK-173): named with its source, which a GitHub entry
-    /// could not be checked against before download.
+    /// could not be checked against before download. <paramref name="recorded"/>: the download was recorded, so later
+    /// checks drop it while this module is installed (TASK-289).
     /// </summary>
-    public static UpdateItemResult IdentityConflict(string id, string sourceName, Guid declared) =>
+    public static UpdateItemResult IdentityConflict(string id, string sourceName, Guid declared, bool recorded = false) =>
         Failed(id, $"{sourceName} offers a different module under the id '{id}' (its module.huml declares GUID " +
-                   $"{declared:D}). Rename one of the two modules, or remove that module from {sourceName}.");
+                   $"{declared:D}). Rename one of the two modules, or remove that module from {sourceName}." +
+                   (recorded ? " That download is not offered again here while this module is installed." : ""));
 
     /// <summary>Items the run stopped before reaching (another Revit of this year took the staging root).</summary>
     public static IReadOnlyList<UpdateItemResult> NotReached(IEnumerable<string> names, string reason) =>

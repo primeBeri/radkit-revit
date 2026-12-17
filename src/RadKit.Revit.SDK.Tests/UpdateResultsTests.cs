@@ -64,6 +64,16 @@ public sealed class UpdateResultsTests
     }
 
     [Fact]
+    public void ARecordedIdentityConflict_SaysTheDownloadIsNotOfferedAgain()
+    {
+        // TASK-289: once recorded, later checks drop that download while this module is installed.
+        var result = UpdateResults.IdentityConflict("alpha", "github", Guid.Empty, recorded: true);
+
+        Assert.EndsWith("remove that module from github. That download is not offered again here while this module is " +
+                        "installed. The installed version is untouched.", result.Line);
+    }
+
+    [Fact]
     public void AStagedCore_IsStagedForRestart_NamingItsVersion()
     {
         var result = UpdateResults.CoreStaged(SemVersion.Parse("1.1.0"));

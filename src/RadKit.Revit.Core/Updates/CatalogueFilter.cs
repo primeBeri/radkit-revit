@@ -39,19 +39,23 @@ internal static class CatalogueFilter
     /// An entry whose sidecar GUID is not the installed module of its id is dropped first (TASK-173): it is another
     /// module under the same id, and left in, it could win the reduction and hide a genuine entry from another source.
     /// Each such source is named once per id in <see cref="CataloguePartition.IdentityConflicts"/>. With
-    /// <paramref name="installed"/> null (the scan did not finish) nothing is dropped.
+    /// <paramref name="installed"/> null (the scan did not finish) nothing is dropped. An entry recorded in
+    /// <paramref name="refused"/> for the installed module's GUID is dropped too (TASK-289): its download was refused
+    /// here as another module, and a note names it when it would have been newer.
     /// </summary>
     public static CataloguePartition Partition(
         IEnumerable<ModuleCatalogueEntry> entries,
         int? runningRevitYear,
         SemVersion? installedCoreVersion,
         SemVersion? futureCore,
-        IReadOnlyCollection<InstalledModuleVersion>? installed = null)
+        IReadOnlyCollection<InstalledModuleVersion>? installed = null,
+        IReadOnlyCollection<RefusedModuleEntry>? refused = null)
     {
         var warn = new List<string>();
         var kept = new List<ModuleCatalogueEntry>();
         var later = new List<ModuleCatalogueEntry>();
         var conflicts = new List<string>();
+        var refusedNotes = new List<string>();
         var conflicted = new HashSet<(string, string)>();
         // The first installed module per id is its owner: the snapshot is in scan order, as ModuleIdentity.FindOwner
         // decides. A later folder with the id is a refused duplicate (in Error) and gives the id no second GUID.
@@ -70,6 +74,18 @@ internal static class CatalogueFilter
                     continue;
                 if (entry.MaxRevitVersion is int max && year > max)
                     continue;
+            }
+
+            // Refused here as another module after its download (TASK-289): dropped while the installed module is still
+            // the one it was refused for, before the highest version is chosen, so another source's entry can win.
+            if (owners.TryGetValue(entry.Id, out var installedOwner)
+                && refused?.FirstOrDefault(r => r.AssetRef == entry.AssetRef && r.Version.Equals(entry.Version)
+                    && string.Equals(r.Id, entry.Id, StringComparison.OrdinalIgnoreCase) && r.Installed == installedOwner.Guid) is { } refusal)
+            {
+                var note = RefusedModuleEntries.NotOfferedText(entry, refusal, runningRevitYear);
+                if (Newer(entry.Version, installedOwner.Version) && !refusedNotes.Contains(note))
+                    refusedNotes.Add(note);
+                continue;
             }
 
             if (entry.Guid is { } guid && owners.TryGetValue(entry.Id, out var owner) && owner.Guid != guid)
@@ -106,8 +122,12 @@ internal static class CatalogueFilter
         var afterRestart = HighestPerId(later)
             .Where(e => !bestNow.TryGetValue(e.Id, out var best) || e.Version.CompareTo(best) > 0)
             .ToList();
-        return new CataloguePartition(now, afterRestart, warn) { IdentityConflicts = conflicts };
+        return new CataloguePartition(now, afterRestart, warn) { IdentityConflicts = conflicts, RefusedEntries = refusedNotes };
     }
+
+    // An installed version that does not parse counts as older: the note is then said rather than lost.
+    private static bool Newer(SemVersion offered, string installed)
+        => !SemVersion.TryParse(installed, out var current) || offered.CompareTo(current) > 0;
 
     // Highest version per id (SemVer precedence — a prerelease ranks below its release).
     private static List<ModuleCatalogueEntry> HighestPerId(IEnumerable<ModuleCatalogueEntry> entries) => entries
@@ -124,4 +144,7 @@ internal sealed record CataloguePartition(
 {
     /// <summary>One sentence per source and id whose entries are another module under an installed id (TASK-173).</summary>
     public IReadOnlyList<string> IdentityConflicts { get; init; } = Array.Empty<string>();
+
+    /// <summary>One note per entry dropped as refused here before (TASK-289) that would have been newer than installed.</summary>
+    public IReadOnlyList<string> RefusedEntries { get; init; } = Array.Empty<string>();
 }

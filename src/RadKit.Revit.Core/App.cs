@@ -647,10 +647,11 @@ public class App : ExternalApplication, ICoreStartupHost
                 var stagedCore = Updates.CoreUpdateStager.ReadStagedVersion(stagingRoot);
                 var withStaged = installed is null ? null : Updates.InstalledModuleVersion.WithStaged(installed, stagingRoot);
                 var failedCores = Updates.CoreUpdateHistory.ReadFailed(stagingRoot, Versioning.CoreVersionInfo.Current);
+                var refused = Updates.RefusedModuleEntries.Read(stagingRoot);
 
                 var result = await Updates.StartupUpdateCheck.RunAsync(
                     throttle, sources, withStaged, runningRevitYear, Versioning.CoreVersionInfo.Current, stagedCore,
-                    DateTimeOffset.UtcNow, failedCores: failedCores, crashMarkers: crashMarkers).ConfigureAwait(false);
+                    DateTimeOffset.UtcNow, failedCores: failedCores, crashMarkers: crashMarkers, refused: refused).ConfigureAwait(false);
                 if (result.Throttled)
                 {
                     Log.Debug("Update check skipped — last check is within the throttle interval");
