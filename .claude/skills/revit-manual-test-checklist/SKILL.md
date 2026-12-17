@@ -58,7 +58,7 @@ touches; run every leg file at release candidates and smoke windows. New repeata
    `tools/smoke/legs/task-349.ps1` finds Core's items by automation id. The command's TaskDialog is a top-level window `RAD·kit - <title>`:
    its buttons are Win32 children (e.g. `&Close`) clicked with `BM_CLICK`, and its text is a UIA `Text` element.
    Modules › Update all opens a WPF window titled `Update Modules` instead: tick rows with UIA `TogglePattern` on the
-   `CheckBox` named after the row, `Invoke` the `Update` and `Close` buttons, and read the result rows as `Text`. Close each dialog before the next click: UIA reaches the ribbon under a modal dialog, so a
+   `CheckBox` named after the row, `Invoke` the `Update` and `Close` buttons, and read the result rows as `Text`. A module command's pick list (`IRadKitUiService`) is a child `Window` of Revit's main window: in a single-select list `Select()` the `ListItem` named after the row (`SelectionItemPattern`), then `Invoke` `OK`; a pulldown item (UIA clicks on one do nothing) runs through rvt-mcp with `PostCommand` of its ribbon id, for a command that changes nothing in the model only. Close each dialog before the next click: UIA reaches the ribbon under a modal dialog, so a
    second click re-enters the command. A developer-mode reload is triggered by rewriting the module DLL.
 5. **Close** with `Process.CloseMainWindow()` and `WaitForExit`, which shuts Revit down cleanly. A crash leg
    (`fail-fast-on-startup`) ends the process by itself. Then check the files (`Staging`, journals,
