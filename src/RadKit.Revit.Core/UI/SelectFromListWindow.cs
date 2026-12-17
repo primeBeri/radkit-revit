@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -110,7 +112,9 @@ internal sealed class SelectFromListWindow : Window
         DockPanel.SetDock(buttons, Dock.Bottom);
         dock.Children.Add(buttons);
 
-        _list = new RowList(BuildRow) { ItemsSource = _model.VisibleRows() };
+        // A single-select row is chosen by a click on its border, which UI Automation cannot make: the list's peer
+        // offers the same choice as a SelectionItem (TASK-382).
+        _list = new RowList(BuildRow, _multiSelect ? null : Select) { ItemsSource = _model.VisibleRows() };
         var listBorder = new Border { BorderThickness = new Thickness(1), Child = _list };
         listBorder.SetResourceReference(Border.BorderBrushProperty, "RadBorderBrush");
         dock.Children.Add(listBorder);
@@ -468,9 +472,10 @@ internal sealed class SelectFromListWindow : Window
     {
         private readonly Func<Row, FrameworkElement> _build;
 
-        public RowList(Func<Row, FrameworkElement> build)
+        public RowList(Func<Row, FrameworkElement> build, Action<Row>? select)
         {
             _build = build;
+            SelectRow = select;
             Focusable = false;
             ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(VirtualizingStackPanel)));
             VirtualizingPanel.SetIsVirtualizing(this, true);
@@ -490,5 +495,81 @@ internal sealed class SelectFromListWindow : Window
 
         protected override void ClearContainerForItemOverride(DependencyObject element, object item)
             => ((ContentPresenter)element).Content = null;
+
+        /// <summary>Chooses a row in a single-select list, as a click does; null in a multi-select list.</summary>
+        public Action<Row>? SelectRow { get; }
+
+        protected override AutomationPeer OnCreateAutomationPeer() => new RowListPeer(this);
+    }
+
+    /// <summary>
+    /// The list as UI Automation sees it (TASK-382): a List whose items are <see cref="RowPeer"/>s. WPF's default item
+    /// peer is named after the item's type and has no selection, so a screen reader read <c>SelectionListModel+Row</c>
+    /// and an automated smoke could not choose a row. A peer, not a ListBox: the rows stay as TASK-193 built them.
+    /// </summary>
+    private sealed class RowListPeer(RowList owner) : ItemsControlAutomationPeer(owner), ISelectionProvider
+    {
+        private RowList List => (RowList)Owner;
+
+        protected override ItemAutomationPeer CreateItemAutomationPeer(object item) => new RowPeer(item, this);
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.List;
+
+        protected override string GetClassNameCore() => nameof(RowList);
+
+        public override object GetPattern(PatternInterface patternInterface)
+            => patternInterface == PatternInterface.Selection && List.SelectRow is not null ? this : base.GetPattern(patternInterface);
+
+        public bool CanSelectMultiple => false;
+
+        /// <summary>True: as with a click, a chosen row can be replaced by another but never cleared.</summary>
+        public bool IsSelectionRequired => true;
+
+        public IRawElementProviderSimple[] GetSelection()
+            => (GetChildren() ?? []).OfType<RowPeer>().Where(p => p.Row.IsSelected).Select(ProviderFromPeer).ToArray();
+
+        /// <summary>Chooses <paramref name="row"/> as a click on it does.</summary>
+        public void Select(Row row) => List.SelectRow?.Invoke(row);
+    }
+
+    /// <summary>One row: a ListItem named with its label, with its sub-label as help text; in a single-select list it
+    /// can be chosen (a multi-select row is checked through its check box, which has its own Toggle).</summary>
+    private sealed class RowPeer(object item, RowListPeer list) : ItemAutomationPeer(item, list), ISelectionItemProvider
+    {
+        public Row Row => (Row)Item;
+
+        protected override string GetNameCore() => Row.Label;
+
+        protected override string GetHelpTextCore() => Row.SubLabel ?? string.Empty;
+
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
+
+        protected override string GetClassNameCore() => "SelectionRow";
+
+        public override object GetPattern(PatternInterface patternInterface)
+            => patternInterface == PatternInterface.SelectionItem && list.GetPattern(PatternInterface.Selection) is not null
+                ? this
+                : base.GetPattern(patternInterface);
+
+        public bool IsSelected => Row.IsSelected;
+
+        public IRawElementProviderSimple SelectionContainer => ProviderFromPeer(list);
+
+        public void Select() => list.Select(Row);
+
+        /// <summary>Only one row is ever chosen: adding a second one throws, as WPF's own ListBoxItem peer does.</summary>
+        public void AddToSelection()
+        {
+            if (list.GetSelection().Length > 0 && !Row.IsSelected)
+                throw new InvalidOperationException("Only one row can be chosen: select this row instead.");
+            list.Select(Row);
+        }
+
+        /// <summary>The chosen row cannot be cleared (<see cref="RowListPeer.IsSelectionRequired"/>); choose another row.</summary>
+        public void RemoveFromSelection()
+        {
+            if (Row.IsSelected)
+                throw new InvalidOperationException("The chosen row cannot be cleared: choose another row instead.");
+        }
     }
 }

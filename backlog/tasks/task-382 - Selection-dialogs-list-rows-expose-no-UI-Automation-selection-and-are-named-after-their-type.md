@@ -3,10 +3,11 @@ id: TASK-382
 title: >-
   Selection dialogs: list rows expose no UI Automation selection and are named
   after their type
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T02:47:23Z'
-updated_date: '2026-12-17T02:47:51Z'
+updated_date: '2026-12-17T02:57:35Z'
 labels:
   - should-v1
 milestone: m-19
@@ -29,6 +30,12 @@ Found while: TASK-350.03 (Revit 2026 smoke). In Core's single-choice list dialog
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. [StaFact] tests, red first, on SelectFromListWindow in single- and multi-select: each row's automation peer is a ListItem named with the row's label; in single-select it supports SelectionItem, and Select() makes the row the chosen one (OK returns it); the list's peer is a List whose selection reports the chosen row. 2. Fix in the automation layer only: RowList.OnCreateAutomationPeer returns a RowListPeer (ItemsControlAutomationPeer + ISelectionProvider) creating a RowPeer per item (ItemAutomationPeer + ISelectionItemProvider; Select calls the window's own Select(row)). Rows, visuals and virtualisation unchanged (ui-service.md, TASK-193). 3. Standard verification R25/R26/R27; inline self-review (one Standard task); Revit leg on every year: choose 'Levels' in the pyRevit port's List Elements through UIA (also TASK-350.03's owed listing run).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
