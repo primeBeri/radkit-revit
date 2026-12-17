@@ -30,12 +30,12 @@ internal sealed class UpdateSelection
     }
 
     /// <param name="onlyModule">Opened for one module (a Module Management row's Update action): only its row starts
-    /// checked, and none when it has no update to install now.</param>
+    /// checked, and none when it has no update to install now or its version stopped Revit here (TASK-291).</param>
     public UpdateSelection(UpdatePlan plan, Guid? onlyModule = null)
     {
         Items = plan.Rows
             .Select(row => new Item(row, !row.AfterCoreRestart && (onlyModule is { } guid
-                ? row.Module?.Guid == guid
+                ? row.Module?.Guid == guid && row.StoppedRevitHere is null
                 : row.SelectedByDefault)))
             .ToList();
     }

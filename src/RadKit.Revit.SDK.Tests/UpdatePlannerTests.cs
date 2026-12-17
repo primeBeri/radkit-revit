@@ -1031,4 +1031,100 @@ public sealed class UpdatePlannerTests : IDisposable
 
         Assert.DoesNotContain(result.Plan!.Rows, r => r.IsCore);
     }
+
+    // ------------------------------------------------------------------ TASK-291: a version that stopped Revit here
+
+    private static ModuleLoadMarker Marker(Guid guid, string? version, ModuleLoadPhase? phase = ModuleLoadPhase.OnLoad) =>
+        new(guid, phase, "rad.a", version, @"C:\markers\" + guid.ToString("N") + "-4242");
+
+    private static UpdatePlan PlanWithMarkers(InstalledModuleVersion installed, string offered, params ModuleLoadMarker[] markers)
+    {
+        var check = new SourceCheck(new[] { Entry("rad.a", offered) }, Array.Empty<CoreBundleEntry>(),
+            new[] { "share" }, Array.Empty<string>());
+        return UpdatePlanner.Plan(check, new[] { installed }, Year, RunningCore, null, markers);
+    }
+
+    [Fact]
+    public void Plan_AnOfferedVersionThatStoppedRevitHere_IsNotSelected_AndANoteAndItsRowSaySo()
+    {
+        // A start-up rollback restored 1.0.0, whose returned calls clear only 1.0.0's markers: 2.0.0's stays (TASK-178).
+        var installed = Installed("rad.a", "1.0.0");
+        var marker = Marker(installed.Guid, "2.0.0");
+
+        var plan = PlanWithMarkers(installed, "2.0.0", marker);
+
+        var row = Assert.Single(plan.Rows);
+        Assert.False(row.SelectedByDefault);
+        Assert.Same(marker, row.StoppedRevitHere);
+        Assert.Empty(plan.DefaultSelection);
+        var note = Assert.Single(plan.Notes);
+        Assert.Contains("'rad.a' 2.0.0", note);
+        Assert.Contains("its OnLoad was running", note);
+        Assert.Contains(marker.Path, note);
+        Assert.Contains("not selected", note);
+        Assert.Contains("stopped Revit here before", row.Describe());
+    }
+
+    [Fact]
+    public void Plan_AVersionThatStoppedRevitInOnRevitStartup_NamesThatCall()
+    {
+        var installed = Installed("rad.a", "1.0.0");
+
+        var plan = PlanWithMarkers(installed, "2.0.0", Marker(installed.Guid, "2.0.0", ModuleLoadPhase.OnRevitStartup));
+
+        Assert.Contains("its OnRevitStartup was running", Assert.Single(plan.Notes));
+    }
+
+    [Fact]
+    public void Plan_AVersionAwaitingTheCore_ThatStoppedRevitHere_IsNotedToo()
+    {
+        var installed = Installed("rad.a", "1.0.0");
+        var check = new SourceCheck(Array.Empty<ModuleCatalogueEntry>(), Array.Empty<CoreBundleEntry>(),
+            new[] { "share" }, Array.Empty<string>())
+        { ModulesAwaitingCore = new[] { Entry("rad.a", "2.0.0") with { MinCoreVersion = "1.5.0" } } };
+
+        var plan = UpdatePlanner.Plan(check, new[] { installed }, Year, RunningCore, null,
+            new[] { Marker(installed.Guid, "2.0.0") });
+
+        Assert.NotNull(Assert.Single(plan.Rows).StoppedRevitHere);
+        Assert.Contains("'rad.a' 2.0.0", Assert.Single(plan.Notes));
+    }
+
+    [Theory]
+    [InlineData("1.0.0")] // the installed version's own marker: it was kept out, and says so in its row
+    [InlineData(null)]    // an unreadable marker names no version, so it names no offered one either
+    [InlineData("1.9.0")]
+    public void Plan_AMarkerForAnotherVersion_ChangesNothing(string? markerVersion)
+    {
+        var installed = Installed("rad.a", "1.0.0");
+
+        var plan = PlanWithMarkers(installed, "2.0.0", Marker(installed.Guid, markerVersion));
+
+        var row = Assert.Single(plan.Rows);
+        Assert.True(row.SelectedByDefault);
+        Assert.Null(row.StoppedRevitHere);
+        Assert.Empty(plan.Notes);
+    }
+
+    [Fact]
+    public void Plan_AnotherModulesMarker_ChangesNothing()
+    {
+        var installed = Installed("rad.a", "1.0.0");
+
+        var plan = PlanWithMarkers(installed, "2.0.0", Marker(Guid.NewGuid(), "2.0.0"));
+
+        Assert.True(Assert.Single(plan.Rows).SelectedByDefault);
+        Assert.Empty(plan.Notes);
+    }
+
+    [Fact]
+    public void Plan_AMarkerWrittenWithADifferentSpelling_OfTheSameVersion_StillMatches()
+    {
+        // The marker holds module.huml's text; the offered version is the source's, normalised by SemVer.
+        var installed = Installed("rad.a", "1.0.0");
+
+        var plan = PlanWithMarkers(installed, "2.0.0", Marker(installed.Guid, "2.0.0+build.7"));
+
+        Assert.NotNull(Assert.Single(plan.Rows).StoppedRevitHere);
+    }
 }

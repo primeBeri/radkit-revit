@@ -633,6 +633,7 @@ public class App : ExternalApplication, ICoreStartupHost
         // Snapshot on the UI thread. A scan that did not finish gives a partial snapshot: compare the Core only,
         // and leave the throttle unstamped so the next start runs the full check (TASK-156).
         var installed = _moduleScanFinished ? Updates.InstalledModuleVersion.From(loader.SnapshotModules()) : null;
+        var crashMarkers = loader.ReadCrashMarkers();
         var sourceConfigs = config.Sources.ToList();
 
         _ = System.Threading.Tasks.Task.Run(async () =>
@@ -649,7 +650,7 @@ public class App : ExternalApplication, ICoreStartupHost
 
                 var result = await Updates.StartupUpdateCheck.RunAsync(
                     throttle, sources, withStaged, runningRevitYear, Versioning.CoreVersionInfo.Current, stagedCore,
-                    DateTimeOffset.UtcNow, failedCores: failedCores).ConfigureAwait(false);
+                    DateTimeOffset.UtcNow, failedCores: failedCores, crashMarkers: crashMarkers).ConfigureAwait(false);
                 if (result.Throttled)
                 {
                     Log.Debug("Update check skipped — last check is within the throttle interval");

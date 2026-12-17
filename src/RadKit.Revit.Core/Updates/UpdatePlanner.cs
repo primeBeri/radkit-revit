@@ -24,8 +24,16 @@ internal sealed record UpdateRow
     public CoreBundleEntry? Core { get; init; }
     public AvailableUpdate? Module { get; init; }
 
-    /// <summary>Every row starts selected (TASK-160's window lets the user clear some).</summary>
+    /// <summary>Every row starts selected (TASK-160's window lets the user clear some), except one waiting for the Core
+    /// restart and one whose version stopped Revit here (<see cref="StoppedRevitHere"/>).</summary>
     public bool SelectedByDefault { get; init; } = true;
+
+    /// <summary>
+    /// The crash marker the offered version left here (TASK-291): Revit stopped while one of its calls ran. A start-up
+    /// rollback restores the previous version, whose calls clear only their own version's markers, so this one lasts
+    /// until the offered version runs a call that returns. Such a row starts unselected; null for every other row.
+    /// </summary>
+    public ModuleLoadMarker? StoppedRevitHere { get; init; }
 
     public bool IsCore => Core is not null;
 
@@ -66,7 +74,8 @@ internal sealed record UpdateRow
     {
         var state = State is null or ModuleState.Active ? string.Empty : $" [{State}]";
         var timing = Timing.Length == 0 ? string.Empty : $" — {Timing}";
-        return $"{Name}{state}: {InstalledVersion} → {OfferedVersion} (from {SourceName}){timing}";
+        var stopped = StoppedRevitHere is null ? string.Empty : " — stopped Revit here before, so not selected";
+        return $"{Name}{state}: {InstalledVersion} → {OfferedVersion} (from {SourceName}){timing}{stopped}";
     }
 
     /// <summary>When the update takes effect, empty for an Active module updated now; the Updates window's When column.</summary>
@@ -115,7 +124,8 @@ internal static class UpdatePlanner
         IReadOnlyList<InstalledModuleVersion>? installed,
         int? runningRevitYear,
         SemVersion runningCore,
-        SemVersion? stagedCore)
+        SemVersion? stagedCore,
+        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null)
     {
         var rows = new List<UpdateRow>();
         var notes = new List<string>();
@@ -184,7 +194,34 @@ internal static class UpdatePlanner
             }
         }
 
+        if (crashMarkers is { Count: > 0 })
+            MarkVersionsThatStoppedRevit(rows, notes, crashMarkers);
+
         return new UpdatePlan(rows, notes, ModulesCompared: installed is not null, laterVersionNoted);
+    }
+
+    /// <summary>
+    /// TASK-291: a module row whose offered version left a crash marker here starts unselected, with a note. A marker
+    /// that names no version (unreadable) or another version says nothing about the offered one. Versions compare by
+    /// SemVer precedence: the marker holds module.huml's text, the row the source's parsed version.
+    /// </summary>
+    private static void MarkVersionsThatStoppedRevit(
+        List<UpdateRow> rows, List<string> notes, IReadOnlyCollection<ModuleLoadMarker> crashMarkers)
+    {
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (rows[i].Module is not { } update)
+                continue;
+            var marker = crashMarkers.FirstOrDefault(m => m.Guid == update.Guid
+                && SemVersion.TryParse(m.Version, out var version) && version!.Equals(update.Entry.Version));
+            if (marker is null)
+                continue;
+
+            rows[i] = rows[i] with { StoppedRevitHere = marker, SelectedByDefault = false };
+            var running = marker.Phase is { } phase ? $"its {phase} was running" : "it was loading";
+            notes.Add($"'{update.Id}' {update.Entry.Version} stopped Revit here while {running} (crash marker: " +
+                      $"{marker.Path}), so it is not selected. Select it only if its release notes say that is fixed.");
+        }
     }
 
     /// <summary>
@@ -223,11 +260,12 @@ internal static class UpdatePlanner
         SemVersion runningCore,
         SemVersion? stagedCore,
         CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FailedCore>? failedCores = null)
+        IReadOnlyCollection<FailedCore>? failedCores = null,
+        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null)
     {
         var check = await UpdateCatalogue.CheckAsync(sources, runningRevitYear, runningCore, stagedCore, cancellationToken,
             failedCores: failedCores, installed: installed).ConfigureAwait(false);
-        return (check, Plan(check, installed, runningRevitYear, runningCore, stagedCore));
+        return (check, Plan(check, installed, runningRevitYear, runningCore, stagedCore, crashMarkers));
     }
 }
 

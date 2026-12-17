@@ -174,4 +174,25 @@ public sealed class UpdateSelectionTests
         Assert.Empty(new UpdateSelection(Plan(), onlyModule: WaitingGuid).Selected);
         Assert.Empty(new UpdateSelection(Plan(), onlyModule: Guid.NewGuid()).Selected);
     }
+
+    // TASK-291: a version that stopped Revit here starts unchecked, even when the window opens for its module alone.
+    private static UpdateRow CrashedRow() => ModuleRow("alpha", AlphaGuid, ModuleState.Active) with
+    {
+        SelectedByDefault = false,
+        StoppedRevitHere = new ModuleLoadMarker(AlphaGuid, ModuleLoadPhase.OnLoad, "alpha", "1.1.0", @"C:\markers\m"),
+    };
+
+    [Fact]
+    public void AVersionThatStoppedRevitHere_StartsUnchecked_EvenOpenedForItsModule_AndCanBeChecked()
+    {
+        var plan = new UpdatePlan(new[] { CrashedRow(), ModuleRow("beta", BetaGuid, ModuleState.Active) },
+            Array.Empty<string>(), ModulesCompared: true);
+
+        Assert.Equal("beta", Assert.Single(new UpdateSelection(plan).Selected).Name);
+        var forAlpha = new UpdateSelection(plan, onlyModule: AlphaGuid);
+        Assert.Empty(forAlpha.Selected);
+
+        forAlpha.Set(Item(forAlpha, "alpha"), true);
+        Assert.Equal("alpha", Assert.Single(forAlpha.Selected).Name);
+    }
 }

@@ -246,7 +246,9 @@ longer reads: reinstall it from its zip. Once a source offers a newer version, t
 **Reload or update every module at once:** Module Management's **Reload all** does what the ribbon's
 **Modules › Reload all** does: after asking you to save your model, it unloads every module, rescans the `Modules` folder and loads them again.
 **Update all…** opens **Update Modules** with every available update ticked, RAD·kit Core included; nothing is installed
-until you press **Update**, and when there is nothing to update it says so.
+until you press **Update**, and when there is nothing to update it says so. One update starts unticked: a module
+version that stopped Revit here before (RAD·kit rolled it back at the next start). Its note says which call was
+running; tick it only if its release notes say that is fixed.
 
 **Remove a module:** in that year's Revit, open **RAD·kit > Module Management** and choose **Remove** on its row,
 whatever its state (Active, Disabled or Error). After you confirm, the module is unloaded, its buttons are hidden
