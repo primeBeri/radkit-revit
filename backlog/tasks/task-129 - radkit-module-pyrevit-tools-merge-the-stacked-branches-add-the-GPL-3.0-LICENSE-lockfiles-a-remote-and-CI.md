@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-08T20:35:00Z'
-updated_date: '2026-12-17T22:45:38Z'
+updated_date: '2026-12-17T22:47:45Z'
 labels:
   - dx
   - module-family
@@ -117,6 +117,14 @@ created: 2026-12-13T02:49:40Z
 ---
 
 Paused for TASK-148's SDK publication at rc.1 and the owner's remote decision (MANUAL-CHECKS); resume at AC#5 (template move), then AC#3 lockfiles against the published SDK, then AC#4.
+
+---
+
+created: 2026-12-17T22:47:45Z
+
+---
+
+Paused for rc.1 (TASK-148's SDK publication) at AC#3. AC#4, the template move, is done. Resume with the four switch steps in the notes, then AC#3 (lockfiles) and AC#6 (remote and CI, the owner's remote decision).
 
 ---
 <!-- COMMENTS:END -->

@@ -7,13 +7,14 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T19:48:25Z'
-updated_date: '2026-12-17T20:10:44Z'
+updated_date: '2026-12-17T22:47:43Z'
 labels:
   - bug
   - should-v1
 milestone: m-19
 dependencies: []
 priority: low
+type: bug
 ordinal: 41930
 ---
 

@@ -7,13 +7,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T20:02:13Z'
-updated_date: '2026-12-17T20:02:41Z'
+updated_date: '2026-12-17T22:47:44Z'
 labels:
   - bug
   - should-v1
 milestone: m-19
 dependencies: []
 priority: medium
+type: bug
 ordinal: 41960
 ---
 
