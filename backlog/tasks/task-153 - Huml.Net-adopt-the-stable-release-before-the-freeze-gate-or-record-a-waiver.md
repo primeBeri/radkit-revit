@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:26Z'
-updated_date: '2026-12-17T11:48:44Z'
+updated_date: '2026-12-17T13:16:45Z'
 labels:
   - should-v1
 milestone: m-18
@@ -55,6 +55,8 @@ V1-32: no prerelease runtime dependency ships in 1.0 without a recorded waiver, 
 4. Docs: huml-dotnet skill (measured on rc.3), the huml history, comments that say rc.2.
 5. Standard verification on three years, the in-Revit tier (manifests load at start-up), a start-up smoke per year; report regression or none to the owner.
 Out of scope, for the owner: SettingsTree still accepts a whole-valued float (3.0) for an integer module setting, unlike Huml.Net rc.3 and System.Text.Json (settings contract, decision-030).
+
+2026-12-17, stable 0.2.0 (published on GitHub 12:56Z; waiting for NuGet to index): bump the pin and all lockfiles from rc.3; HumlValueErrorTests also asserts the manifest error shows the literal as written (red on rc.3); three-year verification, in-Revit tier, start-up smoke; then AC#1 is met. Checked against the release notes: our one converter (LenientEnumConverter) never throws, so the wrapping of converter exceptions changes nothing; nothing matches the parse-error location text; values that can fail conversion here are numbers, enums, guids and dates, never a string, so no secret reaches a message.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -63,4 +65,6 @@ Out of scope, for the owner: SettingsTree still accepts a whole-valued float (3.
 2026-12-10: the Huml.Net limitations RAD·kit hit, re-measured on 0.2.0-rc.1 and filed upstream as primeBeri/huml-dotnet #53 (an empty root serialises to a document the parser rejects), #54 (nan/inf into untyped values), #55 (integers beyond long: written but not read), #56 (DateTime/DateTimeOffset read only the exact 'O' form), #57 (no Guid/Uri/Version coercion), #58 (static Type-keyed caches root collectible ALCs), #59 (converter Read gets no key, target type or options). RAD·kit's workarounds name their issue in a comment: GuidConverter (#57), SettingsTree (#54, #55), ModuleSettingsStore's header-only case (#53), and decision-030's uncached mapping (#58). Re-measured fixed since the old notes: init-only setters, positional records and TimeSpan bind natively.
 
 2026-12-10: adopted Huml.Net 0.2.0-rc.2 (still a prerelease, so AC#1 waits for the stable). rc.2 fixed huml-dotnet #53-#58 with no API change; #59 targets 0.2.1. Code changes for rc.2's new shapes, test-first: LenientEnumConverter and SettingsTree accept an integer above long.MaxValue, which now arrives as a ulong (the converter had overflowed; settings rejected the node). Workarounds reviewed against AC#4: kept, with reasons in their comments — GuidConverter (the built-in error omits the value; filed as #63), the header-only read in ModuleSettingsStore (files rc.1 already wrote; the maintainer's advice in #53), SettingsTree's text form for nan and big ulongs (keeps files loadable by an rc.1 Core), and SettingsTree itself (#58 removed its first reason, but it carries the settings contract; decision-030). The owner's standing rule from now on: file Huml.Net bugs upstream rather than only working around them (the huml-dotnet skill).
+
+2026-12-17, rc.3 adopted (PR #108). Standard verification R25/R26/R27: 0 warnings, 2,303/2,303 headless each (golden corpus included), samples, format, docs strict. In-Revit tier 76/76 on 2025.5, 2026.5, 2027.3. Start-up smoke on all three on rc.3: Core startup complete (21 steps), Module load complete 6/6/4 active with 0 failed, no issue beyond the 50 known missing-icon lines on 2025/2026, clean close. No regression: the only behaviour change is the intended one (a float literal for an integer is refused; HumlValueErrorTests). AC#4: GuidConverter removed (#63 shipped). Remaining for AC#1/AC#2: the stable Huml.Net release, then smoke window 2c on it. Owner question raised (MANUAL-CHECKS item 3): SettingsTree still accepts a whole 3.0 for an integer module setting.
 <!-- SECTION:NOTES:END -->

@@ -25,6 +25,8 @@ public sealed class HumlValueErrorTests
         Assert.Equal(ModuleState.Error, record.State);
         Assert.Contains("Failed to parse module.huml", record.ErrorMessage, StringComparison.Ordinal);
         Assert.Contains("min-revit-version", record.ErrorMessage, StringComparison.Ordinal);
+        // As written, so the author sees the decimal point or exponent the error is about (Huml.Net 0.2.0; rc.3 showed 2025).
+        Assert.Contains(line["min-revit-version: ".Length..], record.ErrorMessage, StringComparison.Ordinal);
     }
 
     [Fact]
