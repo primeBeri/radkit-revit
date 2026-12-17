@@ -4,9 +4,9 @@
     "net10.0": {
       "Huml.Net": {
         "type": "Direct",
-        "requested": "[0.2.0-rc.3, )",
-        "resolved": "0.2.0-rc.3",
-        "contentHash": "dn4u7Z/vQTKSC+tCduQL8V/edrfiEM74YBNhaVOd6ftB31L8sz6Cc3aXImwj3w1ocgu7VQi0+h2MMpRkso0wEg=="
+        "requested": "[0.2.0, )",
+        "resolved": "0.2.0",
+        "contentHash": "bnE5ZqwSr7C0toH/u0Iloi5pHCSQ1W+UizX8hiizvCdj+iMDBXqkdGyEkk65iaoltR5caP8zMJobkPzwFV0GHA=="
       },
       "Material.Icons": {
         "type": "Direct",

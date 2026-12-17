@@ -66,14 +66,15 @@ name copied from older docs is how this file went stale before.
 
 ## POCO requirements
 
-Measured on 0.2.0-rc.3 (2026-12-17). **A Huml.Net bug or limitation is filed as an issue on
+Measured on 0.2.0, the first stable release (2026-12-17). **A Huml.Net bug or limitation is filed as an issue on
 [primeBeri/huml-dotnet](https://github.com/primeBeri/huml-dotnet/issues), with a repro, before or alongside any
 workaround here; a workaround names its issue in a comment, so it can go when the fix ships.**
 
 - `init`-only setters and positional records bind, but keep `{ get; set; }` on RAD·kit's public models: they
   are frozen API, and a setter changed to `init` breaks modules that set it.
 - Nested POCOs, `List<T>`, `Dictionary<string, T>`, primitives, enums, `TimeSpan`, `Guid`, `Uri` and `Version`
-  bind natively, and a conversion error names the bad value (#63).
+  bind natively, and a conversion error names the bad value as written (#63), with key, line and column; so does an
+  exception a converter throws, wrapped in `HumlDeserializeException` with the original as `InnerException`.
 - An integer property refuses a literal with a decimal point or exponent (`2025.0`, `1e3`), as System.Text.Json
   does: a module's manifest then fails to load, and `config.huml` falls back to every default
   (`HumlValueErrorTests`). `SettingsTree`, RAD·kit's own module-settings binder, still accepts a whole `3.0`.
