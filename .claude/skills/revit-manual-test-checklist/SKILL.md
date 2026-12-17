@@ -48,7 +48,9 @@ touches; run every leg file at release candidates and smoke windows. New repeata
    `Autodesk.Windows.ComponentManager.Ribbon` (find `AdWindows` among the loaded assemblies; tabs → panels →
    `Source.Items`). Core's state is reachable by reflection on the loaded `RadKit.Revit.Core` assembly
    (`GetProperty(..., NonPublic)`, not `dynamic`, which cannot bind Core's internal types).
-   Read only: never post a write through it. **Never judge unload in a session where rvt-mcp has run a
+   Read only: never post a write through it. To drive a RAD·kit dialog from such a script, open it as the product
+   does, `w.Dispatcher.BeginInvoke(() => w.ShowDialog())`, never `w.Show()`: its OK sets `DialogResult`, which throws
+   on a modeless window and ends Revit (TASK-375). **Never judge unload in a session where rvt-mcp has run a
    script:** from then on every module's unload times out, start-up-loaded ones included (TASK-154).
 4a. **Run a command without rvt-mcp** (unload, reload and in-session update legs): launch Revit with a model
    on the command line (`Revit.exe "C:\Temp\…\sample.rvt"`, a scratch copy; at Home the ribbon is not in the
