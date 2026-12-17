@@ -17,7 +17,7 @@ namespace RadKit.Revit.SDK.IntegrationTests;
 public class WpfUiIntegrationTests
 {
     [Test]
-    public void AWindowUsingApplyWpfUiControls_ThatScrolls_LaysOut()
+    public void AWindowUnderWpfUiControls_ThatScrolls_LaysOut()
     {
         // Whatever start-up did, the window's own set-up must be enough.
         Application.Current.Resources.Remove(WpfUiIconFontSize.Key);

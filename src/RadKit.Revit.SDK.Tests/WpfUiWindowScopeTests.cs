@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
+using RadKit.Revit.Core.Loader;
 using RadKit.Revit.Core.UI;
 using RadKit.Revit.Core.Updates;
 using RadKit.Revit.Core.Versioning;
@@ -46,7 +47,7 @@ public sealed class WpfUiWindowScopeTests
 
     public static TheoryData<string> Dialogs => new()
     {
-        "Alert", "Confirm", "Ask", "Choose", "Progress", "SelectMany", "SelectOne", "AvailableModules",
+        "Alert", "Confirm", "Ask", "Choose", "Progress", "SelectMany", "SelectOne", "AvailableModules", "Updates",
     };
 
     [StaTheory]
@@ -67,6 +68,7 @@ public sealed class WpfUiWindowScopeTests
     [StaTheory]
     [InlineData("Ask")]
     [InlineData("SelectMany")]
+    [InlineData("Log")]
     public void AnEditableTextBoxOrComboBox_TakesWpfUisTemplate_NotACodeBuiltOne(string dialog)
     {
         var w = Open(dialog);
@@ -107,6 +109,21 @@ public sealed class WpfUiWindowScopeTests
     }
 
     [StaFact]
+    public void UpdateModulesCheckBoxes_AreCompact()
+    {
+        var w = Open("Updates");
+        try
+        {
+            var boxes = Visual<CheckBox>(w).ToList();
+            Assert.Equal(2, boxes.Count);
+            Assert.All(boxes, b => Assert.Equal(16, Assert.IsAssignableFrom<FrameworkElement>(
+                b.Template.FindName("ControlBorderIconPresenter", b)).ActualWidth));
+            Assert.All(boxes, b => Assert.True(b.ActualHeight <= 18, $"a check box is {b.ActualHeight} px tall; WPF-UI's own is 32"));
+        }
+        finally { w.Close(); }
+    }
+
+    [StaFact]
     public void ARowsBoxSitsSixPixelsFromItsLabel()
     {
         // WPF-UI's template gives a check box without content MinWidth 30, which would leave a 16 px box in a 30 px slot.
@@ -118,6 +135,39 @@ public sealed class WpfUiWindowScopeTests
             var boxRight = box.TranslatePoint(new Point(box.ActualWidth, 0), w).X;
             var labelLeft = label.TranslatePoint(new Point(0, 0), w).X;
             Assert.InRange(labelLeft - boxRight, 4, 8);
+        }
+        finally { w.Close(); }
+    }
+
+    // ---- Scrolling: content stays clear of the bar ----
+
+    [StaTheory]
+    [InlineData("SelectMany")]
+    [InlineData("Choose")]
+    public void AScrollingDialogsContent_EndsWhereItsScrollbarBegins(string dialog)
+    {
+        // WPF-UI's ScrollViewer lays its bar over the content, for its own bar that is transparent until hovered. These
+        // two dialogs keep RAD·kit's opaque themed bar (DialogChrome.ThemeScrollBars), which would cover a row's Locate
+        // button or a command link's right edge, and take the clicks meant for them.
+        var w = Show(dialog == "Choose"
+            ? new ChooseWindow("Test", "Which one?", Enumerable.Range(0, 40).Select(i => new UiChoice($"Choice {i}")).ToList()) { Width = 440 }
+            : new SelectFromListWindow(new SelectionListModel(Enumerable.Range(0, 200).Select(i =>
+                new SelectionListModel.Row(i, $"Sheet {i}", null, isChecked: false, elementIdValue: 100 + i))),
+                "Test", null, "OK", multiSelect: true, showFilter: true)
+            { Width = 540, Height = 580 });
+        try
+        {
+            var bar = Visual<ScrollBar>(w).Single(b => b.Orientation == Orientation.Vertical && b.IsVisible);
+            var barLeft = bar.TranslatePoint(new Point(0, 0), w).X;
+            var content = dialog == "Choose"
+                ? Visual<Wpf.Ui.Controls.Button>(w).Where(b => b.Content is StackPanel).ToList()
+                : Visual<Wpf.Ui.Controls.Button>(w).Where(b => b.DataContext is SelectionListModel.Row).ToList();
+            Assert.NotEmpty(content);
+            Assert.All(content, c =>
+            {
+                var right = c.TranslatePoint(new Point(c.ActualWidth, 0), w).X;
+                Assert.True(right <= barLeft + 0.5, $"content ends at {right:0.#}, under the scrollbar from {barLeft:0.#}");
+            });
         }
         finally { w.Close(); }
     }
@@ -188,6 +238,9 @@ public sealed class WpfUiWindowScopeTests
             "SelectMany" => List(multiSelect: true),
             "SelectOne" => List(multiSelect: false),
             "AvailableModules" => new AvailableModulesWindow([Module("alpha"), Module("beta", notes: "Fixes.")], "Two modules."),
+            "Log" => LogHost(),
+            "Updates" => new UpdatesWindow(new UpdateSelection(new UpdatePlan([UpdateRowFor("alpha"), UpdateRowFor("beta")],
+                [], ModulesCompared: true)), "Two updates.", _ => []),
             _ => throw new ArgumentOutOfRangeException(nameof(dialog)),
         };
         return Show(w);
@@ -220,6 +273,33 @@ public sealed class WpfUiWindowScopeTests
         SourceName = "Office share",
         Notes = notes,
     }, Refusal: null);
+
+    private static UpdateRow UpdateRowFor(string id) => new()
+    {
+        Name = id,
+        InstalledVersion = "1.0.0",
+        OfferedVersion = "1.1.0",
+        SourceName = "share",
+        Module = new AvailableUpdate(id, "1.0.0", new ModuleCatalogueEntry
+        {
+            Id = id,
+            Version = SemVersion.Parse("1.1.0"),
+            RevitYear = 2026,
+            AssetRef = $"{id}-1.1.0-revit2026.zip",
+            SourceName = "share",
+        }, Guid.NewGuid(), ModuleState.Active),
+    };
+
+    /// <summary>The Log pane in a window with the dictionary, as the Output window hosts it.</summary>
+    private static Window LogHost()
+    {
+        var pane = new LogPane();
+        var host = new Window { Width = 700, Height = 400 };
+        WpfUiControls.Apply(host);
+        host.Content = pane;
+        host.Closed += (_, _) => pane.Detach();
+        return host;
+    }
 
     private static Window Host(LogPane pane, out LogPane hosted)
     {

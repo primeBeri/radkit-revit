@@ -20,8 +20,8 @@ in `output-window.md`. Background for every rule: `.claude/history/rules/wpf.md`
 - Merge the WPF-UI **ThemesDictionary** (`Theme/Dark.xaml`/`Light.xaml`) at `Application.Current.Resources`
   only, via `ThemeManager.MergeInitialWpfUiTheme` / `SwapWpfUiThemeDict` (in-place `dicts[idx] = next`) —
   control templates' `DynamicResource` lookups walk up to app scope.
-- Merge the **ControlsDictionary** (`Wpf.Ui.xaml`) at window or element scope, never app scope — its
-  implicit styles would restyle Revit's own controls.
+- Merge the **ControlsDictionary** (`Wpf.Ui.xaml`) once per window, never at app scope: its implicit styles would
+  restyle Revit's own controls. A failed merge is logged and leaves Aero2's look (light in the dark theme).
 - Core window: call `WpfUiControls.Apply(this)` **before** adding any control, then
   `SetResourceReference(BackgroundProperty, "RadBackgroundBrush")` (`WpfUiWindowScopeTests` checks every Core window).
 - Module window: Core's `ThemeManager` is unreachable across the ALC; merge
@@ -42,14 +42,14 @@ shades (TASK-324). If a brand accent is ever needed, seed `Application.Current.R
 
 ## One pattern: WPF-UI at window scope, with opt-outs
 
-Every Core window merges the ControlsDictionary at window scope, so its plain `ComboBox`/`TextBox`/`CheckBox`/
-`ProgressBar` and `ScrollViewer` take WPF-UI's templates (the owner's choice, TASK-375). That is safe since TASK-298
-seeds `DefaultIconFontSize` (TASK-299, `WpfUiIntegrationTests`).
+Every Core window's plain controls take WPF-UI's templates from its window (the owner's choice, TASK-375; safe since
+TASK-298 seeds `DefaultIconFontSize`, `WpfUiIntegrationTests`).
 
 - Don't merge a dictionary on an element (a button, a row) inside such a window: each copy parses the whole dictionary,
   most of the 21 s that 2,000 selection rows took to open (TASK-193). `DialogChrome.Button` merges none.
-- Keep a **read-only view** out with `DialogChrome.KeepOwnLook` (an explicit empty style): a selectable label `TextBox`,
-  the Output `RichTextBox`, the Log `DataGrid` (and its `DataGridColumnHeadersPresenter`). WPF-UI draws them as inputs.
+- Keep out with `DialogChrome.KeepOwnLook` (an explicit empty style) what WPF-UI would draw as an input: a selectable
+  label `TextBox`, the Output `RichTextBox`, the Log `DataGrid` (and its header presenter); and a `ScrollViewer` under
+  `ThemeScrollBars`, since WPF-UI lays the bar over the content and ours is opaque (`AScrollingDialogsContent_…`).
 - A list's check box: `DialogChrome.ListCheckBox()` in a scope with `DialogChrome.UseCompactCheckBoxes`, or WPF-UI's
   32 px minimum height makes each row 38 px. Its size keys are dynamic resources; set the minimums **on the control**,
   since a rebuilt row loses values set later and the template's no-content trigger (`MinWidth` 30) beats a style setter.

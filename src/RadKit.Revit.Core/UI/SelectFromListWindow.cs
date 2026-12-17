@@ -479,6 +479,9 @@ internal sealed class SelectFromListWindow : Window
             scroll.SetValue(ScrollViewer.HorizontalScrollBarVisibilityProperty, ScrollBarVisibility.Disabled);
             scroll.SetValue(ScrollViewer.VerticalScrollBarVisibilityProperty, ScrollBarVisibility.Auto);
             scroll.SetValue(FocusableProperty, false);
+            // WPF's own template, not WPF-UI's, which lays the bar over the rows: this window's themed bar is opaque, so
+            // it would cover each row's Locate button (TASK-375, wpf-templates.md).
+            scroll.SetValue(StyleProperty, new Style(typeof(ScrollViewer)));
             scroll.AppendChild(new FrameworkElementFactory(typeof(ItemsPresenter)));
             Template = new ControlTemplate(typeof(ItemsControl)) { VisualTree = scroll };
         }
