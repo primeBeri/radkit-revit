@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T09:17:36Z'
-updated_date: '2026-12-16T16:01:18Z'
+updated_date: '2026-12-17T00:26:38Z'
 labels:
   - post-v1
   - output
@@ -30,6 +30,12 @@ Found while: TASK-338 (Pass 1 I1 and out-of-scope). TASK-338 counts a worker's w
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decision (2026-12-17, working through the decision tasks together): post-1.0. A locking redesign on every module's output path is too much risk this close to rc.1; the queue empties when the command ends.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 

@@ -6,13 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-07-04T22:25:00Z'
-updated_date: '2026-12-07T09:14:36Z'
+updated_date: '2026-12-17T00:26:45Z'
 labels:
   - release
   - signing
   - post-v1
 milestone: m-21
-dependencies: []
+dependencies:
+  - TASK-378
 priority: medium
 ordinal: 90100
 ---
@@ -42,6 +43,12 @@ Route after 1.0 (decision-003): SignPath Foundation (free) once the repository i
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decision (2026-12-17): defer the SignPath Foundation application. It asks for web findability, download links and reputation (coverage, posts), which RAD·kit lacks today: 'RAD·kit' searches return Cisco's RADKit. TASK-378 builds that presence after 1.0; apply once it is Done.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 

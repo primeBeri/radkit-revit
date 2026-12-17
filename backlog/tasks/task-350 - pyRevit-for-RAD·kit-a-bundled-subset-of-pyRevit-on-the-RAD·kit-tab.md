@@ -4,7 +4,7 @@ title: 'pyRevit for RAD·kit: a bundled subset of pyRevit on the RAD·kit tab'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:55Z'
-updated_date: '2026-12-15T20:08:44Z'
+updated_date: '2026-12-17T00:26:39Z'
 labels:
   - pyrevit
   - must-v1
@@ -54,4 +54,6 @@ Sequencing: the module builds against the published RAD·kit SDK package (TASK-1
 
 <!-- SECTION:NOTES:BEGIN -->
 From TASK-344 (2026-12-15): the Icon Helper now centres glyphs on Material's 24-unit grid. Regenerate the pyRevit family repository's icons with it (generate <names> --output <icons> --force) before they ship.
+
+Owner decision (2026-12-17, working through the decision tasks together): Claude works on the port in the local radkit-module-pyrevit-tools repository, committing but never pushing. The owner creates the public GitHub repository when ready; Claude then adds the remote and pushes (TASK-129).
 <!-- SECTION:NOTES:END -->
