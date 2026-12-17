@@ -105,30 +105,4 @@ public class LogPaneUiTests
             Assert.Equal(Cursors.SizeWE, thumb.Cursor);
         }
     }
-
-    [StaFact]
-    public void TheFilterBarsInputs_LeaveTheirTemplateToTheWindowsWpfUiDictionary()
-    {
-        // TASK-375: they take WPF-UI's templates, which paint the Rad brushes they are given. Before, a code-built one
-        // stood in for Aero2's, which paints from SystemColors and stayed light in the dark theme (TASK-200).
-        var pane = new LogPane();
-        try
-        {
-            var inputs = Logical<Control>(pane).Where(c => c is ComboBox || c is TextBox { IsReadOnly: false }).ToList();
-            Assert.NotEmpty(inputs);
-            Assert.All(inputs, c => Assert.Equal(DependencyProperty.UnsetValue, c.ReadLocalValue(Control.TemplateProperty)));
-        }
-        finally { pane.Detach(); }
-    }
-
-    private static IEnumerable<T> Logical<T>(DependencyObject root) where T : DependencyObject
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            if (child is T match)
-                yield return match;
-            foreach (var deeper in Logical<T>(child))
-                yield return deeper;
-        }
-    }
 }

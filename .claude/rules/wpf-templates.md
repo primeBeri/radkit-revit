@@ -43,6 +43,7 @@ alone has no visible effect on them. Background: `.claude/history/rules/wpf.md`.
 ## ScrollBar — `DialogChrome.ThemeScrollBars`
 
 - `SelectFromListWindow` and `ChooseWindow` keep `DialogChrome.ThemeScrollBars(this)`: a key in the window's own
-  resources beats the merged WPF-UI one, so they keep the thin themed bar (`DialogScrollBarTests`). Its thumb uses
+  resources beats the merged WPF-UI one, so they keep the thin themed bar (`DialogScrollBarTests`), and their
+  `ScrollViewer` keeps WPF's template, since WPF-UI's lays this opaque bar over the content (`wpf.md`). Its thumb uses
   `ScrollThumbBrushKey`, not `RadBorderBrush`, which is under 3:1 on the background. Other windows take WPF-UI's
   scrollbar, which follows the theme too.

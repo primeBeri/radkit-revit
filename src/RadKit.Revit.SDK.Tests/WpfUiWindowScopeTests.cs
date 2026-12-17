@@ -177,7 +177,7 @@ public sealed class WpfUiWindowScopeTests
     [StaFact]
     public void TheLogGrid_TakesNoWpfUiStyle_UnderTheWindowsDictionary()
     {
-        var host = Host(new LogPane(), out var pane);
+        var host = Open("Log");
         try
         {
             var grid = Visual<DataGrid>(host).Single();
@@ -185,18 +185,14 @@ public sealed class WpfUiWindowScopeTests
             var presenter = Visual<DataGridColumnHeadersPresenter>(host).Single();
             Assert.Equal(0, SetterCount(presenter.Style));
         }
-        finally { host.Close(); pane.Detach(); }
+        finally { host.Close(); }
     }
 
     [StaFact]
     public void TheOutputPanesText_TakesNoWpfUiStyle_UnderTheWindowsDictionary()
     {
         var rich = OutputPane.MakeReadOnlyRichTextBox(wrapLines: true);
-        var host = new Window { Width = 300, Height = 200, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual };
-        WpfUiControls.Apply(host);
-        host.Content = rich;
-        host.Show();
-        Idle();
+        var host = Show(Hosted(rich, 300, 200));
         try
         {
             Assert.Equal(0, SetterCount(rich.Style));
@@ -290,25 +286,21 @@ public sealed class WpfUiWindowScopeTests
         }, Guid.NewGuid(), ModuleState.Active),
     };
 
-    /// <summary>The Log pane in a window with the dictionary, as the Output window hosts it.</summary>
-    private static Window LogHost()
+    /// <summary>A window with WPF-UI's dictionary around <paramref name="content"/>, as the Output window hosts its panes.</summary>
+    private static Window Hosted(UIElement content, double width = 700, double height = 400)
     {
-        var pane = new LogPane();
-        var host = new Window { Width = 700, Height = 400 };
+        var host = new Window { Width = width, Height = height };
         WpfUiControls.Apply(host);
-        host.Content = pane;
-        host.Closed += (_, _) => pane.Detach();
+        host.Content = content;
         return host;
     }
 
-    private static Window Host(LogPane pane, out LogPane hosted)
+    /// <summary>The Log pane, hosted; it stops listening to the log when its window closes.</summary>
+    private static Window LogHost()
     {
-        hosted = pane;
-        var host = new Window { Width = 700, Height = 400, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual };
-        WpfUiControls.Apply(host);
-        host.Content = pane;
-        host.Show();
-        Idle();
+        var pane = new LogPane();
+        var host = Hosted(pane);
+        host.Closed += (_, _) => pane.Detach();
         return host;
     }
 
