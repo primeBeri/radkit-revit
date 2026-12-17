@@ -4,11 +4,11 @@ title: >-
   Flaky headless test:
   OutputStateDispatchTests.ManyWorkersWritingPastTheCap_OnARealDispatcher_LoseNoCount
   on CI's 2025 runner
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T20:02:13Z'
-updated_date: '2026-12-17T23:03:58Z'
+updated_date: '2026-12-17T23:11:39Z'
 labels:
   - bug
   - should-v1
@@ -27,11 +27,11 @@ Found while: TASK-384, from CI history: master run 49960284584 at 2d355d0 (2026-
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -56,6 +56,8 @@ CI's failure was the worker loop's 2 s wall-clock check (OutputStateDispatchTest
 - With WpfUiDispatcher.Post mutated to a blocking Invoke, it fails at 10 s ('no worker write landed for 10 s (15000 of 20000 done)'). Reverted.
 - 10/10 runs; fast loop 2309/2309; format clean.
 - Learning capture: one line in .claude/rules/testing.md (never test a property with a total-time budget), with the story in .claude/history/rules/testing.md.
+
+Merged as PR #113 (f738c6d): CI 8/8 on 1581885.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

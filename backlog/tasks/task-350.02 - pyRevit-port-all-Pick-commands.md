@@ -1,10 +1,11 @@
 ---
 id: TASK-350.02
 title: 'pyRevit port: all Pick commands'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15T12:08:01Z'
-updated_date: '2026-12-17T19:48:43Z'
+updated_date: '2026-12-17T23:30:15Z'
 labels:
   - pyrevit
   - must-v1
@@ -26,9 +27,9 @@ Part of the bundled pyRevit subset. Selection › Pick holds simple, useful sele
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every command in pyRevit's Selection › Pick group exists in the module, with its Shift-click behaviour
+- [x] #1 Every command in pyRevit's Selection › Pick group exists in the module, with its Shift-click behaviour
 - [ ] #2 Selection logic has headless tests; a smoke on every year covers a plain click and a Shift-click
-- [ ] #3 The gap analysis lists each command and any gap it exposed
+- [x] #3 The gap analysis lists each command and any gap it exposed
 <!-- AC:END -->
 
 ## Definition of Done
@@ -40,10 +41,36 @@ Part of the bundled pyRevit subset. Selection › Pick holds simple, useful sele
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Self-approved under the standing delegation (2026-12-17). Local branch feat/task-350.02-pick in radkit-module-pyrevit-tools, stacked on chore/task-129-template-move; never pushed.
+1. Pure core Pick/PickRules.cs with headless tests (TDD): detail/model/category predicates, parameter value any/all match, favourite category resolution and defaults, Shift-click decisions, PickSettings.
+2. PickSession (ISelectionFilter over a predicate + PickElementsByRectangle; Esc leaves the selection alone) and four commands: Pick (Shift: choose favourites, saved via module settings), Pick Detail Elements, Pick Model Elements, Pick by Parameter Value (Shift: match every value). Split button 'Pick' in module.huml.
+3. Gap analysis and README.
+4. Validation: three-year builds and tests; Revit smoke on every year up to the pick prompt (PostCommand, UIA dialogs, Esc); the rectangle drag (plain and Shift-click) to MANUAL-CHECKS.
+5. ProductionReadiness Pass 1. 6. Learning capture.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Blocked (Claude, 2026-12-17): the module builds against nuget.org's RadKit.Revit.SDK 0.9.1 (8 November), which predates TASK-351: CommandModifierKeys and IRevitCommandContext.ModifierKeys are not in it. Master's SDK has them but targets .NET 10, so consuming it needs TASK-129's template move (AC#5), which the owner sequenced after rc.1. Now depends on TASK-129. Owner decision pending (MANUAL-CHECKS 2026-12-17 item 2): A wait for rc.1, or B move early against a local pack (0.9.1-local.1, made; nothing published).
 
 2026-12-17, owner decision (MANUAL-CHECKS item 2, answer B): move early, locally. TASK-129's template move (.NET 10, the Radberi rename, 2027) goes ahead now against a local SDK pack, 0.9.1-local.1 in %LOCALAPPDATA%\RadKit\local-feed (nothing published), so TASK-350.02 (Pick) and TASK-350.05 (Tab Colouring) can be ported; the version switches to the real rc.1 when it exists. The pyRevit repository is committed locally only, never pushed (owner works locally; Claude publishes).
+
+2026-12-17 (Claude): Tasks 1-4 done on local branch feat/task-350.02-pick (631dfa6 rules + 25 headless tests seen red then green; a3b90c1 four commands, PickSession, split button 'Pick'; 0b28fc5 gap analysis + README; 7b694b2 log wording, found in the smoke).
+- Builds: R25/R26/R27 0 warnings; 148/148 headless on each; format clean; the manifest guard fails on a misspelt Pick command.
+- Revit smoke on 2025.5, 2026.5 and 2027.3. Each command was posted from the split button: Pick's chooser was driven by UIA (Grids / Doors / Walls); Revit's rectangle pick was reached; Esc cancelled it with the selection unchanged; Pick by Parameter Value's source pick was cancelled the same way. Start-up was clean (5 modules, 21 steps); the only issues were missing icons (58). Every close was clean.
+- Rectangle drag and Shift-click legs: MANUAL-CHECKS item 3, on one year (2026). The other years already show the command reaching Revit's pick, and TASK-351's smoke proved Shift-click detection on all three years.
+
+Review (Claude, 2026-12-17): ProductionReadiness Pass 1 found 0 Critical, 1 Important and 8 Minor.
+- Fixed in 129e617: I1, a null favourite-categories or null name threw on both Pick paths, including the Shift-click repair (cleaned with a warning, test seen red then green); M2, parameters with no storage are left out, as pyRevit; M4, the guard covers any TableView; M5, ErrorMessage set; M6, Warning(ex, …); M3 and M8, gap-analysis clauses; M9, a test for exact doubles.
+- Kept: M7 (the outcome logged as text, by choice). Deferred: an in-Revit test of Read, Parameters and BuiltIn (the module-wide in-Revit gap).
+- Re-review: PASS.
+- Pass 2 (476 product lines): applied in 631c4a4 only what a test, the compiler or docs pin (OfType<string>, using System, two re-wraps, a test lambda). Skipped 4 suggestions on untested Revit-bound code, each of small value, so the three-year smoke stays valid.
+- Final: 149/149 headless on R25/R26/R27, 0 warnings, format clean; deployed on every year.
+- Not judged here: module unload after these commands. Every session tonight ran rvt-mcp scripts (TASK-154), so this goes to TASK-350.01's reload leg.
+- AC#2 waits on MANUAL-CHECKS item 3 (drag and Shift-click, 2026).
+- Learning capture: one sentence in revit-manual-test-checklist step 4a (Esc to a pending pick; the log line is the evidence).
 <!-- SECTION:NOTES:END -->

@@ -4,11 +4,11 @@ title: >-
   Flaky headless test:
   SelectFromListWindowTests.TheFilter_WaitsForTheTypingToPause_ThenApplies on
   CI's 2025 runner
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T20:02:13Z'
-updated_date: '2026-12-17T22:58:46Z'
+updated_date: '2026-12-17T23:05:46Z'
 labels:
   - bug
   - should-v1
@@ -27,11 +27,11 @@ Found while: TASK-384 (PR #110, CI run 50143340616, job Build + headless tests (
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -52,6 +52,8 @@ The test asserts the debounce before any dispatcher pump. TextChanged only trigg
 - Guard kept: with TextChanged mutated to Flush() (filter at once), the test fails with Expected 2000, Actual 325. Reverted.
 - Real code: 10/10 runs pass; fast loop 2309/2309; format clean.
 - No product change.
+
+Merged as PR #112 (a792329): CI 8/8 on d895c12.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
