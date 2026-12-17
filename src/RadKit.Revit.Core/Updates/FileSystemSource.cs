@@ -182,7 +182,7 @@ internal sealed class FileSystemSource : IModuleSource
             return null;
         try
         {
-            // Same options as every manifest parse (GuidConverter for the guid field).
+            // Same options as every manifest parse.
             return HumlApi.Deserialize<UpdateSidecar>(File.ReadAllText(sidecarPath), ManifestHuml.Options);
         }
         catch (Exception ex)

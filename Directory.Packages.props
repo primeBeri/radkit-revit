@@ -39,7 +39,7 @@
     <PackageVersion Include="Nice3point.Revit.Extensions" Version="2027.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <PackageVersion Include="Huml.Net" Version="0.2.0-rc.2" />
+    <PackageVersion Include="Huml.Net" Version="0.2.0-rc.3" />
     <PackageVersion Include="Serilog" Version="4.4.2" />
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
     <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />

@@ -81,7 +81,7 @@
       "radkit.revit.core": {
         "type": "Project",
         "dependencies": {
-          "Huml.Net": "[0.2.0-rc.2, )",
+          "Huml.Net": "[0.2.0-rc.3, )",
           "Material.Icons.WPF": "[3.0.2, )",
           "Nice3point.Revit.Extensions": "[2026.1.6, )",
           "Nice3point.Revit.Toolkit": "[2026.1.5, )",
@@ -104,9 +104,9 @@
       },
       "Huml.Net": {
         "type": "CentralTransitive",
-        "requested": "[0.2.0-rc.2, )",
-        "resolved": "0.2.0-rc.2",
-        "contentHash": "4r1NFa7PUMlmt3E6RD9LXRIZRvCzP63v91BYgxBll6TvggpzPZreGRn7RLCUydeKbJFQl8W1TMj8IdkeE2HFjA=="
+        "requested": "[0.2.0-rc.3, )",
+        "resolved": "0.2.0-rc.3",
+        "contentHash": "dn4u7Z/vQTKSC+tCduQL8V/edrfiEM74YBNhaVOd6ftB31L8sz6Cc3aXImwj3w1ocgu7VQi0+h2MMpRkso0wEg=="
       },
       "Material.Icons": {
         "type": "CentralTransitive",

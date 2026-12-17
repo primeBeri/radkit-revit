@@ -279,3 +279,7 @@ one 471-line `huml.md`; the narrative below was moved out of it near-verbatim.
 - **Evidence:** `HumlConverterDirectTests`, `ModuleManifestValidationTests`.
 - **Rejected:** —
 - **Superseded entries:** —
+
+## Huml.Net 0.2.0-rc.3 · integer literals and named values (TASK-153, 2026-12-17)
+
+rc.3 made one breaking change: an integer property refuses a literal with a decimal point or exponent (`2025.0`, `1e3`), as System.Text.Json does, where rc.2 rounded it half-to-even. It also made conversion errors name the value (huml-dotnet #63). Measured through RAD·kit's own paths (`HumlValueErrorTests`, red on rc.2): a manifest's `min-revit-version: 2025.0` now keeps the module out with a parse error naming the key, and `config.huml`'s `log-buffer-size: 1e4` makes the whole file fall back to defaults, as any unreadable value already did. No shipped `.huml` writes an integer as a float, and the existing suite (golden corpus included) passed unchanged on rc.3. `GuidConverter` existed only to name the bad value; with #63 shipped it was deleted, and a malformed guid's error still names it. Not changed: `SettingsTree` (module settings, decision-030) still accepts a whole `3.0` for an integer setting, left to the owner.

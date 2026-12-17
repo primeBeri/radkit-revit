@@ -1,6 +1,6 @@
 ---
 name: huml-dotnet
-description: Use when reading, writing, or parsing HUML configuration in C# via the Huml.Net library (Huml.Net 0.2.x). Triggers on `using Huml.Net`, `HumlSerializer.Deserialize`, `HumlOptions`, `HumlConverter`, or any code touching .huml files from C#. Covers which options object to use, the GuidConverter requirement, and POCO constraints.
+description: Use when reading, writing, or parsing HUML configuration in C# via the Huml.Net library (Huml.Net 0.2.x). Triggers on `using Huml.Net`, `HumlSerializer.Deserialize`, `HumlOptions`, `HumlConverter`, or any code touching .huml files from C#. Covers which options object to use, number and Guid handling, and POCO constraints.
 ---
 
 # Huml.Net — RadKit C# reference
@@ -24,9 +24,9 @@ bug `ManifestHuml` exists to prevent. Choose by *what you are parsing*:
 
 | Parsing | Use | Why |
 |---|---|---|
-| `module.huml` — `ModuleManifest`, `UpdateSidecar`, anything sharing the manifest format | **`ManifestHuml.Options`** (`Loader/ManifestHuml.cs`) | The single source: kebab-case + `GuidConverter` + `LenientEnumConverterFactory`. `ModuleLoader` and the update-staging reconciler both parse `module.huml`; they must never diverge. |
+| `module.huml` — `ModuleManifest`, `UpdateSidecar`, anything sharing the manifest format | **`ManifestHuml.Options`** (`Loader/ManifestHuml.cs`) | The single source: kebab-case + `LenientEnumConverterFactory`. `ModuleLoader` and the update-staging reconciler both parse `module.huml`; they must never diverge. |
 | `config.huml` — `CoreConfig` | `ConfigLoader.KebabCaseOptions` (private) | Plain kebab-case, no converters — `CoreConfig` has no `Guid` or lenient enum. |
-| A genuinely new model/format | A new `static readonly HumlOptions` beside its loader | Register `GuidConverter.Instance` if the model has a `Guid`; see the failure-mode rule in `huml-schema.md` before adding an enum. |
+| A genuinely new model/format | A new `static readonly HumlOptions` beside its loader | Huml.Net reads a `Guid` itself; see the failure-mode rule in `huml-schema.md` before adding an enum. |
 
 **Never construct `HumlOptions` inline at a call site for an existing format.** `ManifestHuml`'s doc
 comment states it directly: *"Add any future manifest converter HERE, not at a call site."*
@@ -66,14 +66,17 @@ name copied from older docs is how this file went stale before.
 
 ## POCO requirements
 
-Measured on 0.2.0-rc.2 (2026-12-10). **A Huml.Net bug or limitation is filed as an issue on
+Measured on 0.2.0-rc.3 (2026-12-17). **A Huml.Net bug or limitation is filed as an issue on
 [primeBeri/huml-dotnet](https://github.com/primeBeri/huml-dotnet/issues), with a repro, before or alongside any
 workaround here; a workaround names its issue in a comment, so it can go when the fix ships.**
 
 - `init`-only setters and positional records bind, but keep `{ get; set; }` on RAD·kit's public models: they
   are frozen API, and a setter changed to `init` breaks modules that set it.
 - Nested POCOs, `List<T>`, `Dictionary<string, T>`, primitives, enums, `TimeSpan`, `Guid`, `Uri` and `Version`
-  bind natively. RAD·kit still registers `GuidConverter`, because its error names the bad value (#63).
+  bind natively, and a conversion error names the bad value (#63).
+- An integer property refuses a literal with a decimal point or exponent (`2025.0`, `1e3`), as System.Text.Json
+  does: a module's manifest then fails to load, and `config.huml` falls back to every default
+  (`HumlValueErrorTests`). `SettingsTree`, RAD·kit's own module-settings binder, still accepts a whole `3.0`.
 - Date and time types read hand-written ISO 8601 (`2026-12-10T10:00:00Z`); a `DateTimeOffset` needs `Z` or an
   offset.
 - Untyped trees (`Dictionary<string, object?>`): `nan`/`inf` read as `double`, and an integer is a `long`, or a
@@ -92,15 +95,15 @@ override with `[HumlProperty]` unless deliberately deviating.
 
 ## Writing a converter
 
-Reference implementation: [`Loader/GuidConverter.cs`](src/RadKit.Revit.Core/Loader/GuidConverter.cs).
+Reference implementation: [`Loader/LenientEnumConverter.cs`](src/RadKit.Revit.Core/Loader/LenientEnumConverter.cs).
 Derive from `HumlConverter<T>`, implement `Read(HumlNode)`, and make `Write(HumlWriterContext, T)` a
 no-op if only deserialisation is needed.
 
 Two things that reference implementation gets right and a fresh one usually doesn't:
 
 - **Name the offending value and `node.Line` in the exception.** `ModuleLoader` folds the message
-  into the module's user-facing `ErrorMessage`, so a context-free `FormatException` from
-  `Guid.Parse` reaches the module author as noise.
+  into the module's user-facing `ErrorMessage`, so a context-free `FormatException` reaches the module
+  author as noise.
 - **Throwing is a design decision, not a default.** A converter that throws makes the field
   *hard-fail the whole module*. That is correct for identity fields (`guid`) and wrong for cosmetic
   ones — read the "decide the failure mode" rule in `huml-schema.md` first, and use

@@ -84,7 +84,7 @@ internal sealed class LenientEnumConverter<TEnum> : HumlConverter<TEnum> where T
     /// <inheritdoc />
     public override void Write(HumlWriterContext context, TEnum value)
     {
-        // Not used for deserialization-only flow (matches GuidConverter's no-op Write).
+        // Not used for deserialization-only flow (no-op).
     }
 
     private void Warn(string raw, int line) =>
@@ -159,7 +159,7 @@ internal sealed class LenientNullableEnumConverter<TEnum> : HumlConverter<TEnum?
     /// <inheritdoc />
     public override void Write(HumlWriterContext context, TEnum? value)
     {
-        // Not used for deserialization-only flow (matches GuidConverter's no-op Write).
+        // Not used for deserialization-only flow (no-op).
     }
 
     private void Warn(string raw, int line) =>

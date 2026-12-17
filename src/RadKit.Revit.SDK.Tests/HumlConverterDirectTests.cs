@@ -12,7 +12,7 @@ using HumlApi = Huml.Net.HumlSerializer;
 namespace RadKit.Revit.SDK.Tests;
 
 /// <summary>
-/// Direct, node-level tests for the custom Huml.Net converters (<see cref="GuidConverter"/>,
+/// Direct, node-level tests for the custom Huml.Net converters (
 /// <c>LenientEnumConverter&lt;T&gt;</c>, <c>LenientNullableEnumConverter&lt;T&gt;</c>) — TASK-063
 /// (QC-01/QC-20). The whole-manifest tests in <see cref="ModuleManifestDeserializationTests"/>
 /// only exercise the string path; the integer-scalar branch regressed unnoticed because nothing
@@ -26,29 +26,6 @@ public class HumlConverterDirectTests
     private static HumlScalar Int(long value) => new(ScalarKind.Integer, value);
     private static HumlScalar Null() => new(ScalarKind.Null, null!);
     private static HumlSequence Seq() => new(new List<HumlNode>());
-
-    // ---------------------------------------------------------------- GuidConverter
-
-    [Fact]
-    public void GuidConverter_ValidString_Parses()
-    {
-        var guid = GuidConverter.Instance.Read(Str("8B013059-428E-4BA0-BBEE-E1A9DDA7E9A9"));
-        Assert.Equal(Guid.Parse("8B013059-428E-4BA0-BBEE-E1A9DDA7E9A9"), guid);
-    }
-
-    [Fact]
-    public void GuidConverter_InvalidString_ThrowsNamingTheValue()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() => GuidConverter.Instance.Read(Str("not-a-guid")));
-        Assert.Contains("not-a-guid", ex.Message);
-    }
-
-    [Fact]
-    public void GuidConverter_NonScalarNode_Throws()
-    {
-        var ex = Assert.Throws<InvalidOperationException>(() => GuidConverter.Instance.Read(Seq()));
-        Assert.Contains("HumlSequence", ex.Message);
-    }
 
     // ------------------------------------------- LenientEnumConverter<TEnum> (non-nullable)
 
@@ -207,7 +184,7 @@ public class HumlConverterDirectTests
         var options = new HumlOptions
         {
             PropertyNamingPolicy = HumlNamingPolicy.KebabCase,
-            Converters = new List<HumlConverter> { GuidConverter.Instance, new LenientEnumConverterFactory() },
+            Converters = new List<HumlConverter> { new LenientEnumConverterFactory() },
         };
 
         var manifest = HumlApi.Deserialize<ModuleManifest>(huml, options)!;
