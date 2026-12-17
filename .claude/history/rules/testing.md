@@ -363,3 +363,16 @@ hour. Rejected: a creation-time window alone (the old sweep), which is what fail
 - **Chosen:** an internal ambient seam, `RadKitServiceProvider.DataRootOverride`, set by a module initializer to a
   per-process temp folder, deleted by an assembly fixture; `NoModuleLoadMarkers` at the eight year-loaders. The same
   run then created nothing under either root.
+
+## TASK-385, TASK-386 (2026-12-17): two timing flakes on CI's 2025 runner
+
+- **Measured:** `SelectFromListWindowTests.TheFilter_WaitsForTheTypingToPause_ThenApplies` asserted "nothing filtered
+  yet" after one dispatcher pump; laying out 2,000 rows in that pump outlasted the 150 ms filter delay (325 rows already
+  filtered). `OutputStateDispatchTests.ManyWorkersWritingPastTheCap_OnARealDispatcher_LoseNoCount` gave 20,000 worker
+  writes a 2 s budget as its deadlock check and failed at 2.0 s with nothing blocked. Both pass at a desk.
+- **Reproduced:** slowing the workers past 2 s failed the old check at 2.07 s.
+- **Chosen:** assert the debounce straight after the text is set (TextChanged only starts the timer); fail the worker
+  loop when no write lands for 10 s. Each still fails on the real fault: an undebounced filter (2000 expected, 325
+  found), a blocking post (stalled at 15000 of 20000).
+- **Rejected:** longer budgets. They move the flake rather than remove it, and a debounce test with a long wait passes
+  an undebounced filter.

@@ -23,6 +23,9 @@ namespace RadKit.Revit.SDK.Tests;
 public sealed class OutputStateDispatchTests
 {
     private static readonly TimeSpan WorkerTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long the workers may go without one write landing before the test calls them blocked (TASK-386).</summary>
+    private static readonly TimeSpan WorkerStallTimeout = TimeSpan.FromSeconds(10);
     private static readonly DateTimeOffset Now = DateTimeOffset.UnixEpoch;
 
     [StaFact]
@@ -553,19 +556,34 @@ public sealed class OutputStateDispatchTests
         var state = new OutputState(new WpfUiDispatcher(() => ui), entryCap: 10);
         state.BeginCommand("rad.test", "Cmd", "Title", Now);
         const int workers = 4, perWorker = 5_000;
+        var written = 0;
 
         var tasks = Enumerable.Range(0, workers).Select(w => Task.Run(() =>
         {
             for (var i = 0; i < perWorker; i++)
+            {
                 state.AppendOutput(Output($"w{w}:{i}"));
+                Interlocked.Increment(ref written);
+            }
         })).ToArray();
         // The UI thread keeps writing, and so draining and folding, until the workers finish: the fold races the counts.
         var all = Task.WhenAll(tasks);
+        // This loop never pumps the dispatcher, so a worker write that waits for the UI thread never lands: a blocked
+        // worker shows as no progress. A slow runner only makes progress slower, so total time is not the check (TASK-386).
         var uiWrites = 0;
-        var clock = Stopwatch.StartNew();
+        var seen = -1;
+        var sinceProgress = Stopwatch.StartNew();
         while (!all.IsCompleted)
         {
-            Assert.True(clock.Elapsed < WorkerTimeout, "a worker's output writes blocked on the UI thread");
+            var now = Volatile.Read(ref written);
+            if (now != seen)
+            {
+                seen = now;
+                sinceProgress.Restart();
+            }
+            Assert.True(sinceProgress.Elapsed < WorkerStallTimeout,
+                $"no worker write landed for {WorkerStallTimeout.TotalSeconds:0} s ({now} of {workers * perWorker} done): " +
+                "a worker's output writes blocked on the UI thread");
             state.AppendOutput(Output($"ui:{uiWrites++}"));
         }
         state.EndCommand("Succeeded", Now);
