@@ -74,6 +74,7 @@ internal static class UpdateModulesFlow
         // The same planner as the startup notice (TASK-156), over modules in every state.
         // A staged update at or above the offered version is noted, not offered again (TASK-243).
         var installed = InstalledModuleVersion.WithStaged(InstalledModuleVersion.From(app.ModuleLoader.SnapshotModules()), stagingRoot);
+        var crashMarkers = app.ModuleLoader.ReadCrashMarkers();
 
         var stagedCore = CoreUpdateStager.ReadStagedVersion(stagingRoot);
         var failedCores = CoreUpdateHistory.ReadFailed(stagingRoot, Versioning.CoreVersionInfo.Current);
@@ -85,7 +86,8 @@ internal static class UpdateModulesFlow
             // installed snapshot above was taken here, on the UI thread: the check never touches the loader.
             (check, plan) = UI.ModalProgress.Run("Checking update sources…", uiapp, cancellationToken =>
                 UpdatePlanner.CheckAndPlanAsync(
-                    sources, installed, year, Versioning.CoreVersionInfo.Current, stagedCore, cancellationToken, failedCores));
+                    sources, installed, year, Versioning.CoreVersionInfo.Current, stagedCore, cancellationToken, failedCores,
+                    crashMarkers));
         }
         catch (OperationCanceledException)
         {

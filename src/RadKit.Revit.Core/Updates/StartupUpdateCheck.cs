@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using RadKit.Revit.Core.Loader;
 using RadKit.Revit.Core.Versioning;
 
 namespace RadKit.Revit.Core.Updates;
@@ -32,13 +33,15 @@ internal static class StartupUpdateCheck
         SemVersion? stagedCore,
         DateTimeOffset now,
         CancellationToken cancellationToken = default,
-        IReadOnlyCollection<FailedCore>? failedCores = null)
+        IReadOnlyCollection<FailedCore>? failedCores = null,
+        IReadOnlyCollection<ModuleLoadMarker>? crashMarkers = null)
     {
         if (!throttle.ShouldCheck(now))
             return new StartupCheckResult(Throttled: true, null, null, Stamped: false);
 
         var (check, plan) = await UpdatePlanner.CheckAndPlanAsync(
-            sources, installed, runningRevitYear, runningCore, stagedCore, cancellationToken, failedCores).ConfigureAwait(false);
+            sources, installed, runningRevitYear, runningCore, stagedCore, cancellationToken, failedCores, crashMarkers)
+            .ConfigureAwait(false);
 
         var stamp = ShouldStamp(check, plan);
         if (stamp)

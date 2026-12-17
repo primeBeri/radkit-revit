@@ -162,7 +162,8 @@ picked up within a second with no prompt. Without developer mode, use **Reload**
 
 **Recovering from Error.** Fix the cause the Modules window shows, rebuild, and either accept the reload prompt
 (developer mode prompts for a module in Error too, and accepting retries it) or press **Retry** on its row. A module
-that crashed Revit while loading is kept out at the next start; its row says so, and Retry loads it again. This holds
+that crashed Revit while loading is kept out at the next start; its row says so, and Retry loads it again. Update
+Modules leaves that version unticked, with a note, until one of its calls returns, so publish the fix as a new version. This holds
 for a module whose `module.huml` did not parse at start-up too: once it parses, the prompt and Retry find it by its
 folder. If it now declares the GUID or id of another installed module, it is refused as a duplicate, and the other
 module is untouched.

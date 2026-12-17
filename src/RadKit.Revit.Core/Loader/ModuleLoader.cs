@@ -184,6 +184,12 @@ internal sealed class ModuleLoader
     public IReadOnlyList<ModuleLoadMarker> KeptOutAfterCrash => _keptOutAfterCrash;
 
     /// <summary>
+    /// The year's crash markers now, re-read from disk (TASK-291): every module version a Revit that has ended stopped
+    /// in. The update plan leaves such a version unselected. Read it on the UI thread, with the installed snapshot.
+    /// </summary>
+    public IReadOnlyList<ModuleLoadMarker> ReadCrashMarkers() => _loadMarkers.ReadCrashed();
+
+    /// <summary>
     /// Start-up is over: this start's crash markers no longer apply (TASK-178). A version an in-session rollback
     /// restores was running in this session, so it passed the start-up check or the user has retried it.
     /// </summary>
