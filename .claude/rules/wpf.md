@@ -20,15 +20,15 @@ in `output-window.md`. Background for every rule: `.claude/history/rules/wpf.md`
 - Merge the WPF-UI **ThemesDictionary** (`Theme/Dark.xaml`/`Light.xaml`) at `Application.Current.Resources`
   only, via `ThemeManager.MergeInitialWpfUiTheme` / `SwapWpfUiThemeDict` (in-place `dicts[idx] = next`) —
   control templates' `DynamicResource` lookups walk up to app scope.
-- Merge the **ControlsDictionary** (`Wpf.Ui.xaml`) at window or element scope, never app scope — its
-  implicit styles would restyle Revit's own controls.
-- Core window: call `ThemeManager.ApplyWpfUiControls(this)` **before** adding any control, then
-  `SetResourceReference(BackgroundProperty, "RadBackgroundBrush")`.
+- Merge the **ControlsDictionary** (`Wpf.Ui.xaml`) once per window, never at app scope: its implicit styles would
+  restyle Revit's own controls. A failed merge is logged and leaves Aero2's look (light in the dark theme).
+- Core window: call `WpfUiControls.Apply(this)` **before** adding any control, then
+  `SetResourceReference(BackgroundProperty, "RadBackgroundBrush")` (`WpfUiWindowScopeTests` checks every Core window).
 - Module window: Core's `ThemeManager` is unreachable across the ALC; merge
   `pack://application:,,,/Wpf.Ui;component/Resources/Wpf.Ui.xaml` into `Resources.MergedDictionaries`
   directly (Wpf.Ui resolves from the Default ALC) and use `Rad*Brush` keys for chrome.
 - `WpfUiSplitScopeTests` pins the split; don't move either dictionary to "simplify".
-- Keep `WpfUiIconFontSize.Ensure` in `MergeInitialWpfUiTheme` and `ApplyWpfUiControls`: with a WPF-UI dictionary at app
+- Keep `WpfUiIconFontSize.Ensure` in `MergeInitialWpfUiTheme` and `WpfUiControls.Apply`: with a WPF-UI dictionary at app
   scope, every `SymbolIcon` (a scrollbar's arrows) reads `DefaultIconFontSize` there, and without it the first one
   ends Revit (`WpfUiIconFontSizeTests`).
 
@@ -40,27 +40,22 @@ Use `Secondary` (default), `Info`, `Success`, `Caution` or `Danger`, set through
 shades (TASK-324). If a brand accent is ever needed, seed `Application.Current.Resources["SystemAccentColor"]` once after
 `MergeInitialWpfUiTheme`. `WpfAppearanceConventionTests` fails on any Primary in `src`, and on any other `Appearance =`.
 
-## Pattern A vs Pattern B — a look choice, not a crash rule
+## One pattern: WPF-UI at window scope, with opt-outs
 
-Merging the ControlsDictionary at an **ancestor** of a plain WPF `ComboBox`/`TextBox`/`DataGrid` restyles it with
-WPF-UI's templates. That used to crash Revit on first measure (a tab switch), but the cause was WPF-UI's
-`DefaultIconFontSize` missing at app scope, which RAD·kit seeds since TASK-298: seeded, these controls lay out under a
-window-scope merge on every year (TASK-299, `WpfUiIntegrationTests`). Keep each window's pattern; moving a Pattern B
-window to Pattern A restyles its plain controls, which is the owner's call.
+Every Core window's plain controls take WPF-UI's templates from its window (the owner's choice, TASK-375; safe since
+TASK-298 seeds `DefaultIconFontSize`, `WpfUiIntegrationTests`).
 
-- **Pattern A** (window has only Buttons/TextBlocks/Borders/ScrollViewer, e.g.
-  `ModuleManagementDialog`): `ThemeManager.ApplyWpfUiControls(this)` at window scope. A ScrollViewer is safe only
-  with the icon size seeded (above): its scrollbar's arrows are WPF-UI icons. A button's `ContextMenu` of `MenuItem`s is
-  safe too, found through its placement target (TASK-366, `WpfUiIntegrationTests`).
-- **Pattern B** (window mixes WPF-UI buttons with plain `ComboBox`/`TextBox`, e.g. Output/Log, all
-  `IRadKitUiService` dialogs): merge the ControlsDictionary **on each button element** — use
-  `DialogChrome.MakeToolbarButton` — and theme everything else via `Rad*Brush` resource references
-  and the code-only templates in `wpf-templates.md`. Don't call `ApplyWpfUiControls` on these windows
-  or panes: it would restyle their plain controls.
-- Never use WPF-UI `FluentWindow`/`TitleBar` on a Pattern B window — they merge the ControlsDictionary at
-  window scope. `OutputWindow`'s custom title bar is `WindowStyle=None` + `WindowChrome`, with every
-  caption control `WindowChrome.SetIsHitTestVisibleInChrome(true)`; custom non-client chrome in
-  Revit's owned-window host needs manual verification (fallback: default OS chrome + tab-strip pin).
+- Don't merge a dictionary on an element (a button, a row) inside such a window: each copy parses the whole dictionary,
+  most of the 21 s that 2,000 selection rows took to open (TASK-193). `DialogChrome.Button` merges none.
+- Keep out with `DialogChrome.KeepOwnLook` (an explicit empty style) what WPF-UI would draw as an input: a selectable
+  label `TextBox`, the Output `RichTextBox`, the Log `DataGrid` (and its header presenter); and a `ScrollViewer` under
+  `ThemeScrollBars`, since WPF-UI lays the bar over the content and ours is opaque (`AScrollingDialogsContent_…`).
+- A list's check box: `DialogChrome.ListCheckBox()` in a scope with `DialogChrome.UseCompactCheckBoxes`, or WPF-UI's
+  32 px minimum height makes each row 38 px. Its size keys are dynamic resources; set the minimums **on the control**,
+  since a rebuilt row loses values set later and the template's no-content trigger (`MinWidth` 30) beats a style setter.
+- Never use WPF-UI `FluentWindow`/`TitleBar`: `OutputWindow`'s custom title bar is `WindowStyle=None` +
+  `WindowChrome`, with every caption control `WindowChrome.SetIsHitTestVisibleInChrome(true)`; custom non-client
+  chrome in Revit's owned-window host needs manual verification (fallback: default OS chrome + tab-strip pin).
 
 ## Code-only windows
 
@@ -84,8 +79,8 @@ window to Pattern A restyles its plain controls, which is the owner's call.
 
 ## Rich-text panes
 
-- Use plain `System.Windows.Controls.RichTextBox` + `FlowDocument`, never `Wpf.Ui.Controls.RichTextBox`
-  (it needs a window-scope ControlsDictionary — see Pattern B).
+- Use plain `System.Windows.Controls.RichTextBox` + `FlowDocument` with `DialogChrome.KeepOwnLook`, never
+  `Wpf.Ui.Controls.RichTextBox` (an input box's chrome).
 - A read-only `RichTextBox` containing `Hyperlink`s must set `IsReadOnly = true` **and**
   `IsDocumentEnabled = true`, or `Hyperlink.Click` never fires ("Locate works but Output links do
   nothing" is this flag).

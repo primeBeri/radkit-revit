@@ -39,6 +39,7 @@ internal sealed class ChooseWindow : Window
     public ChooseWindow(string title, string prompt, IReadOnlyList<UiChoice> choices)
     {
         CheckArguments(prompt, choices);
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
 
         Title = title;
         Width = 440;
@@ -73,14 +74,17 @@ internal sealed class ChooseWindow : Window
         var links = new StackPanel();
         for (var i = 0; i < choices.Count; i++)
             links.Children.Add(CommandLink(choices[i], i));
-        // A long list scrolls rather than growing the window past the screen.
-        dock.Children.Add(new ScrollViewer
+        // A long list scrolls rather than growing the window past the screen. WPF's own scroll template, not WPF-UI's,
+        // which lays the bar over the links: this window's themed bar is opaque (TASK-375, wpf-templates.md).
+        var scroll = new ScrollViewer
         {
             Content = links,
             MaxHeight = 420,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-        });
+        };
+        DialogChrome.KeepOwnLook(scroll);
+        dock.Children.Add(scroll);
 
         outer.Child = dock;
         Content = outer;

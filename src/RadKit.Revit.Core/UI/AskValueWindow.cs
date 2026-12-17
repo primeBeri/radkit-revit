@@ -16,6 +16,7 @@ internal sealed class AskValueWindow : Window
     /// <param name="input">The input control whose value the caller reads on OK.</param>
     public AskValueWindow(string title, string? prompt, FrameworkElement input)
     {
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
         Title = title;
         Width = 420;
         SizeToContent = SizeToContent.Height;

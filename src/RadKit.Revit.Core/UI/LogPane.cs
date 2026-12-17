@@ -39,11 +39,10 @@ namespace RadKit.Revit.Core.UI;
 /// releasing there would silently stop capturing log entries while the Output tab is shown. The pane
 /// keeps its subscription for the whole window lifetime. Same rule as <see cref="OutputPane"/>.</para>
 ///
-/// <para>Plain WPF controls are used (not WPF-UI derived types): merging the WPF-UI
-/// ControlsDictionary at pane/window scope applies implicit styles to ALL standard WPF controls and
-/// crashes the filter <see cref="ComboBox"/>/<see cref="TextBox"/> templates in Revit's WPF host.
-/// The grid is themed via <see cref="ApplyDataGridThemeOptionB"/> (TASK-1.12). See
-/// <c>.claude/rules/wpf-templates.md</c> for the full gotcha.</para>
+/// <para>Plain WPF controls are used (not WPF-UI derived types). The filter bar's
+/// <see cref="ComboBox"/>/<see cref="TextBox"/> controls take WPF-UI's look from the window's dictionary
+/// (TASK-375); the grid keeps its own, themed via <see cref="ApplyDataGridThemeOptionB"/> (TASK-1.12). See
+/// <c>.claude/rules/wpf-templates.md</c>.</para>
 /// </remarks>
 internal sealed class LogPane : DockPanel
 {
@@ -162,7 +161,7 @@ internal sealed class LogPane : DockPanel
 
         Children.Add(topRow);
 
-        // Filter controls (plain WPF — no WPF-UI here; see .claude/rules/wpf.md Pattern B).
+        // Filter controls: plain WPF controls in WPF-UI's look, from the window's dictionary (wpf.md).
         var levelLabel = new TextBlock
         {
             Text = "Level:",
@@ -171,7 +170,8 @@ internal sealed class LogPane : DockPanel
         };
         levelLabel.SetResourceReference(TextBlock.ForegroundProperty, "RadForegroundBrush");
 
-        var levelCombo = new ComboBox { Width = 124, Margin = new Thickness(0, 0, 12, 0) };
+        // Wide enough for every choice in WPF-UI's ComboBox, which keeps 51 px for its padding and arrow (TASK-375).
+        var levelCombo = new ComboBox { Width = 140, Margin = new Thickness(0, 0, 12, 0) };
         DialogChrome.ApplyComboBoxTheme(levelCombo);
         foreach (var choice in LogFilterModel.LevelChoices)
             levelCombo.Items.Add(choice);
@@ -407,13 +407,15 @@ internal sealed class LogPane : DockPanel
     /// Themes a plain <see cref="DataGrid"/> using <c>Rad*Brush</c> keys (Option B).
     /// <see cref="Setter"/> values use <see cref="DynamicResourceExtension"/> so brushes
     /// repaint automatically when the app-scope RadKit theme dictionary is swapped on toggle.
-    /// Must NOT call <see cref="ThemeManager.ApplyWpfUiControls"/> — the Log tab's
-    /// <see cref="ComboBox"/>/<see cref="TextBox"/> controls crash under WPF-UI implicit styles.
+    /// Keeps the grid and its header row out of the window's WPF-UI styles: WPF-UI's DataGrid templates were never
+    /// tried in Revit, and its own <c>Wpf.Ui.Controls.DataGrid</c> crashes there (TASK-375, wpf-templates.md).
     /// Accepted partial chrome: system selection highlight, default sort glyph.
     /// See <c>.claude/rules/wpf-templates.md</c>.
     /// </summary>
     private static void ApplyDataGridThemeOptionB(DataGrid grid)
     {
+        DialogChrome.KeepOwnLook(grid);
+        grid.Resources[typeof(DataGridColumnHeadersPresenter)] = new Style(typeof(DataGridColumnHeadersPresenter));
         grid.SetResourceReference(Control.BackgroundProperty, "RadBackgroundBrush");
         grid.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
         grid.SetResourceReference(Control.BorderBrushProperty, "RadBorderBrush");

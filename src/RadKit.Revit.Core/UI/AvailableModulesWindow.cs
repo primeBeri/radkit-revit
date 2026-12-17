@@ -13,15 +13,12 @@ namespace RadKit.Revit.Core.UI;
 /// </summary>
 internal sealed class AvailableModulesWindow : Window
 {
-    private readonly ResourceDictionary _controls;
-
     /// <summary>The module whose Install was pressed; null when the window was closed without one.</summary>
     public AvailableModule? Chosen { get; private set; }
 
     public AvailableModulesWindow(IReadOnlyList<AvailableModule> modules, string header)
     {
-        // In the constructor: a field initialiser runs before Window's constructor registers the pack:// scheme.
-        _controls = DialogChrome.NewControlsDictionary();
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
 
         Title = "Available modules";
         Width = 720;
@@ -44,7 +41,7 @@ internal sealed class AvailableModulesWindow : Window
         DockPanel.SetDock(heading, Dock.Top);
         body.Children.Add(heading);
 
-        var close = DialogChrome.Button("Close", Wpf.Ui.Controls.ControlAppearance.Secondary, 80, _controls);
+        var close = DialogChrome.Button("Close", Wpf.Ui.Controls.ControlAppearance.Secondary, 80);
         close.HorizontalAlignment = HorizontalAlignment.Right;
         close.Margin = new Thickness(0, 10, 0, 0);
         close.IsCancel = true;
@@ -59,7 +56,7 @@ internal sealed class AvailableModulesWindow : Window
         foreach (var module in modules)
         {
             AddRow(grid, Cell(module.Id), Cell(module.Version), Cell(module.SourceName), Action(module));
-            var notes = ReleaseNotesView.Build(module.Notes, module.Id, _controls);
+            var notes = ReleaseNotesView.Build(module.Notes, module.Id);
             notes.Margin = new Thickness(0, 0, 14, 10);
             Grid.SetColumnSpan(notes, grid.ColumnDefinitions.Count);
             AddRow(grid, notes);
@@ -81,7 +78,7 @@ internal sealed class AvailableModulesWindow : Window
             return why;
         }
 
-        var install = DialogChrome.Button("Install", Wpf.Ui.Controls.ControlAppearance.Info, 80, _controls);
+        var install = DialogChrome.Button("Install", Wpf.Ui.Controls.ControlAppearance.Info, 80);
         install.HorizontalAlignment = HorizontalAlignment.Left;
         AutomationProperties.SetName(install, $"Install {module.Id}");
         install.Click += (_, _) =>

@@ -17,6 +17,7 @@ internal sealed class AlertWindow : Window
     /// <param name="cancelText">When non-null, adds a cancel button (confirm mode).</param>
     public AlertWindow(string message, string title, string okText, string? cancelText)
     {
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
         Title = title;
         Width = 420;
         SizeToContent = SizeToContent.Height;

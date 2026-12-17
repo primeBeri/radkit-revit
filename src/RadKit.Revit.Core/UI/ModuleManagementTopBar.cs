@@ -74,7 +74,7 @@ internal static class ModuleManagementTopBar
         return menu;
     }
 
-    /// <summary>The menu takes WPF-UI's ContextMenu and MenuItem styles from the window scope (Pattern A, wpf.md),
+    /// <summary>The menu takes WPF-UI's ContextMenu and MenuItem styles from the window scope (wpf.md),
     /// found through its placement target.</summary>
     private static MenuItem NewMenuItem(string header, string help, Action onClick)
     {

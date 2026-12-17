@@ -29,10 +29,9 @@ namespace RadKit.Revit.Core.UI;
 ///
 /// <para>The tab strip is hand-rolled rather than using <see cref="TabControl"/> because WPF's
 /// default <c>TabItem</c> template resolves backgrounds from <c>SystemColors</c>, which Revit's WPF
-/// host does not populate with dark-theme values. Likewise the title bar is NOT a WPF-UI
-/// <c>FluentWindow</c> — that merges the WPF-UI ControlsDictionary at window scope and would crash
-/// the Log tab's plain <see cref="ComboBox"/> controls in Revit's host. See
-/// <c>.claude/rules/wpf.md</c>.</para>
+/// host does not populate with dark-theme values. The title bar is custom chrome, not a WPF-UI
+/// <c>FluentWindow</c>: its non-client area in Revit's owned-window host is unproven. The window takes
+/// WPF-UI's controls dictionary like every Core window (TASK-375). See <c>.claude/rules/wpf.md</c>.</para>
 /// </remarks>
 internal sealed class OutputWindow : Window
 {
@@ -225,6 +224,8 @@ internal sealed class OutputWindow : Window
 
     private OutputWindow()
     {
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
+
         // ---- Window chrome ----
         Title = "RAD·kit — Output & Log";
         Width = _savedWidth;
@@ -235,9 +236,7 @@ internal sealed class OutputWindow : Window
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
 
         // Custom title bar (WindowChrome) so a Keep-on-top pin can sit beside maximise and close,
-        // applying to both the Output and Log tabs. NOT a WPF-UI FluentWindow — that merges the
-        // WPF-UI ControlsDictionary at window scope and would crash the Log tab's plain
-        // ComboBoxes in Revit's WPF host (see .claude/rules/wpf-templates.md).
+        // applying to both the Output and Log tabs (see .claude/rules/wpf.md).
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.CanResize;
         WindowChrome.SetWindowChrome(this, new WindowChrome

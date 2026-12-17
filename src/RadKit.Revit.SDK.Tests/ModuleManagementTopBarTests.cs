@@ -102,7 +102,7 @@ public sealed class ModuleManagementTopBarTests
         bar.Children.OfType<Panel>().SelectMany(p => p.Children.OfType<Wpf.Ui.Controls.Button>())
             .Single(b => AutomationProperties.GetName(b) == name);
 
-    /// <summary>The bar in a shown window with WPF-UI's controls at window scope, as Module Management has them (Pattern A).</summary>
+    /// <summary>The bar in a shown window with WPF-UI's controls at window scope, as every Core window has them.</summary>
     private static Window Show(Grid content, out Grid bar)
     {
         if (Application.Current is null)

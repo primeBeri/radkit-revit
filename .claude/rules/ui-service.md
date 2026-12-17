@@ -20,7 +20,7 @@ paths:
 Modules reach Core's `SelectFromList`/`Alert`/`Confirm`/`Choose`/`AskFor*`/`PickFile`/`PickFolder`/progress dialogs through the SDK
 interface `IRadKitUiService` (`RadKitCommandBase.Ui`, or `Services.GetService<IRadKitUiService>()`); the window is built and
 shown by Core in the Default ALC, which is why it is exempt from the module code-only rule. Theming
-follows Pattern B (`wpf.md`). Background: `.claude/history/rules/wpf.md`.
+is WPF-UI at window scope, with compact list check boxes (`wpf.md`). Background: `.claude/history/rules/wpf.md`.
 
 ## Contract (SDK `Ui/`)
 
@@ -50,8 +50,8 @@ follows Pattern B (`wpf.md`). Background: `.claude/history/rules/wpf.md`.
 - Select the group drop-down by **index** (0 = "All" → null filter), never by text — a real group can
   be named "All".
 - `SelectFromList` rows are hand-rolled `CheckBox`/`Border` rows, built as they come into view in a virtualising list and
-  bound to `Row`; don't swap in a `DataGrid`, build every row up front, or give a row's button its own WPF-UI
-  dictionary (pass the window's shared one): 2,000 rows took 21 s to open (TASK-193, `SelectFromListWindowTests`).
+  bound to `Row`; don't swap in a `DataGrid`, build every row up front, or give a row's button a WPF-UI dictionary
+  of its own (the window holds the one): 2,000 rows took 21 s to open (TASK-193, `SelectFromListWindowTests`).
 - A Locate button must cancel the dialog and go through `RevitElementSelection.SelectAndShow`
   (`wpf.md` › ExternalEvent rule).
 - The Revit-typed wrappers cannot be tested headless — verify them manually in Revit.

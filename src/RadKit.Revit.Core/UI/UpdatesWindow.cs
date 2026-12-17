@@ -12,8 +12,8 @@ namespace RadKit.Revit.Core.UI;
 /// <summary>
 /// The Updates window (TASK-160): Core and each module as a checkable row with its installed and new versions, source
 /// and state; Update applies the checked rows, then the window turns into one result row per item. A thin shell over
-/// <see cref="UpdateSelection"/> (headless-tested). Pattern B (<c>wpf.md</c>): plain check boxes, WPF-UI buttons merged
-/// per element. Shown with <see cref="Window.ShowDialog"/> inside the command, so <c>apply</c> runs in Revit's API
+/// <see cref="UpdateSelection"/> (headless-tested). WPF-UI's look from the window's dictionary, with compact check boxes
+/// (<c>wpf.md</c>). Shown with <see cref="Window.ShowDialog"/> inside the command, so <c>apply</c> runs in Revit's API
 /// context on the UI thread, as <see cref="ModuleManagementDialog"/>'s actions do.
 /// </summary>
 internal sealed class UpdatesWindow : Window
@@ -28,17 +28,14 @@ internal sealed class UpdatesWindow : Window
     /// <summary>The results, once Update has run; null when the user cancelled.</summary>
     public IReadOnlyList<UpdateItemResult>? Results { get; private set; }
 
-    // One WPF-UI controls dictionary for every row's notes toggle, not one parsed per button (TASK-193). Created in the
-    // constructor: a field initialiser runs before Window's constructor registers the pack:// scheme.
-    private readonly ResourceDictionary _toggleControls;
-
     /// <param name="header">What the check found, above the rows (the summary, a staged Core, notes, failed sources).</param>
     public UpdatesWindow(UpdateSelection selection, string header,
         Func<IReadOnlyList<UpdateRow>, IReadOnlyList<UpdateItemResult>> apply)
     {
         _selection = selection;
         _apply = apply;
-        _toggleControls = DialogChrome.NewControlsDictionary();
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
+        DialogChrome.UseCompactCheckBoxes(this);
 
         Title = "Update Modules";
         Width = 760;
@@ -88,14 +85,10 @@ internal sealed class UpdatesWindow : Window
         var grid = NewGrid("", "Item", "Installed → new", "Source", "State", "When");
         foreach (var item in _selection.Items)
         {
-            var check = new CheckBox
-            {
-                IsChecked = item.Checked,
-                IsEnabled = item.Checkable,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 0),
-            };
-            check.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
+            var check = DialogChrome.ListCheckBox();
+            check.IsChecked = item.Checked;
+            check.IsEnabled = item.Checkable;
+            check.Margin = new Thickness(0, 0, 8, 0);
             // Checked/Unchecked, not Click: UI Automation's Toggle sets IsChecked without a Click (the AC#2 leg uses it).
             var captured = item;
             check.Checked += (_, _) => { _selection.Set(captured, true); Refresh(); };
@@ -241,7 +234,7 @@ internal sealed class UpdatesWindow : Window
     {
         var rowIndex = grid.RowDefinitions.Count;
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var notes = ReleaseNotesView.Build(row.Notes, row.Name, _toggleControls);
+        var notes = ReleaseNotesView.Build(row.Notes, row.Name);
         notes.Margin = new Thickness(0, 0, 14, 8);
         Grid.SetColumnSpan(notes, grid.ColumnDefinitions.Count - 1);
         Place(grid, notes, rowIndex, 1);

@@ -105,29 +105,4 @@ public class LogPaneUiTests
             Assert.Equal(Cursors.SizeWE, thumb.Cursor);
         }
     }
-
-    [StaFact]
-    public void TheFilterBox_UsesTheCodeBuiltTemplate_SoItsBackgroundPaintsInTheDarkTheme()
-    {
-        // TASK-200: a plain TextBox keeps Aero2's template, which paints from SystemColors and ignores the Rad brushes.
-        var pane = new LogPane();
-        try
-        {
-            var editable = Logical<TextBox>(pane).Where(t => !t.IsReadOnly).ToList();
-            Assert.NotEmpty(editable);
-            Assert.All(editable, t => Assert.NotNull(t.Template?.VisualTree)); // code-built (DialogChrome), not XAML
-        }
-        finally { pane.Detach(); }
-    }
-
-    private static IEnumerable<T> Logical<T>(DependencyObject root) where T : DependencyObject
-    {
-        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
-        {
-            if (child is T match)
-                yield return match;
-            foreach (var deeper in Logical<T>(child))
-                yield return deeper;
-        }
-    }
 }
