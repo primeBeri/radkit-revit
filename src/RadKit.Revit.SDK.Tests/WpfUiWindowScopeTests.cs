@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using RadKit.Revit.Core.Loader;
+using RadKit.Revit.Core.Output;
 using RadKit.Revit.Core.UI;
 using RadKit.Revit.Core.Updates;
 using RadKit.Revit.Core.Versioning;
@@ -170,6 +171,29 @@ public sealed class WpfUiWindowScopeTests
             });
         }
         finally { w.Close(); }
+    }
+
+    [StaFact]
+    public void TheLogLevelFilter_ShowsEachChoiceUncut_InWpfUisComboBox()
+    {
+        // WPF-UI's ComboBox keeps 51 px for its padding and arrow (the code-built one kept 18), so the box sized for the
+        // old template cut "All (Verbose)" short (73 px for 78 in Revit 2026).
+        var host = Open("Log");
+        try
+        {
+            var level = Visual<ComboBox>(host).First();
+            Assert.Equal(LogFilterModel.LevelChoices, level.Items.Cast<string>());
+            foreach (var choice in LogFilterModel.LevelChoices)
+            {
+                level.SelectedItem = choice;
+                Idle();
+                var shown = Visual<TextBlock>(level).Single(tb => tb.Text == choice);
+                var slot = Assert.IsAssignableFrom<FrameworkElement>(level.Template.FindName("PART_ContentPresenter", level));
+                Assert.True(shown.ActualWidth <= slot.ActualWidth + 0.5,
+                    $"\"{choice}\" is {shown.ActualWidth:0.#} px wide in a {slot.ActualWidth:0.#} px slot, so its end is cut off");
+            }
+        }
+        finally { host.Close(); }
     }
 
     // ---- Read-only views keep their own look ----

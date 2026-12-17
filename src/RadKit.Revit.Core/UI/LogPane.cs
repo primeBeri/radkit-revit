@@ -170,7 +170,8 @@ internal sealed class LogPane : DockPanel
         };
         levelLabel.SetResourceReference(TextBlock.ForegroundProperty, "RadForegroundBrush");
 
-        var levelCombo = new ComboBox { Width = 124, Margin = new Thickness(0, 0, 12, 0) };
+        // Wide enough for every choice in WPF-UI's ComboBox, which keeps 51 px for its padding and arrow (TASK-375).
+        var levelCombo = new ComboBox { Width = 140, Margin = new Thickness(0, 0, 12, 0) };
         DialogChrome.ApplyComboBoxTheme(levelCombo);
         foreach (var choice in LogFilterModel.LevelChoices)
             levelCombo.Items.Add(choice);
