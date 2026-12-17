@@ -287,3 +287,7 @@ rc.3 made one breaking change: an integer property refuses a literal with a deci
 ## Huml.Net 0.2.0 stable (TASK-153, 2026-12-17)
 
 Adopted the first stable release the day it reached NuGet. It fixed the four points RAD·kit reported on rc.3: errors show a number as written (`2025.0`, not `2025`), a converter's exception arrives as a `HumlDeserializeException` with key and position, parse errors use the same `[line N, col M]` prefix, and the AOT warnings no longer name a future API. `HumlValueErrorTests` now also asserts the literal as written (red on rc.3). Nothing in RAD·kit depended on the changed behaviour: its one converter never throws and no code matches message location text.
+
+## Module settings follow the integer-literal rule (TASK-384, 2026-12-17)
+
+The owner chose consistency (MANUAL-CHECKS item 3, B): `SettingsTree.ToNumber` now refuses any finite double or decimal for an integer property, so a hand-written `3.0` or `1e3` keeps that key's default with the per-key warning, as `3.5` already did. `nan` and `inf` still fail as overflow, keeping their reason. The warning names the form, not the value, because the parsed double prints `3.0` as `3`: the same trap reported upstream for rc.3. Rejected: keeping the leniency (owner's call), and failing the whole file (settings bind per key by design, decision-030). Supersedes the 'not changed' line in the entry above.

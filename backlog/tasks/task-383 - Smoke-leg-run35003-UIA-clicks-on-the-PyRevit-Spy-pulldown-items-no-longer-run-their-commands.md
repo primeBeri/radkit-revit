@@ -6,13 +6,15 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T11:27:01Z'
-updated_date: '2026-12-17T11:37:58Z'
+updated_date: '2026-12-17T19:48:27Z'
 labels:
   - bug
   - smoke
+  - should-v1
 milestone: m-19
 dependencies: []
 priority: medium
+ordinal: 41940
 ---
 
 ## Description
@@ -35,3 +37,15 @@ Found while: TASK-375. The TASK-350.03 / TASK-382 UIA leg (Open-SpyItem: invoke 
 <!-- SECTION:NOTES:BEGIN -->
 Triage (TASK-375 wrap-up, 2026-12-17): Bug Fixes, medium. First check whether a real mouse click on Spy > List Elements runs the command; if it does not, this is a pyRevit-module or ribbon-pulldown defect and goes High. If it does, fix the leg's element choice (dump the UIA elements named Spy and the expanded pulldown).
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-17T19:48:27Z
+
+---
+
+Placed 2026-12-17: should-v1, Bug Fixes, ordinal 41940. It concerns a smoke leg, not product code; smoke legs are how releases are checked.
+
+---
+<!-- COMMENTS:END -->

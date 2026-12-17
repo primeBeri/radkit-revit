@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:26Z'
-updated_date: '2026-12-17T13:16:45Z'
+updated_date: '2026-12-17T13:45:41Z'
 labels:
   - should-v1
 milestone: m-18
@@ -30,10 +30,10 @@ V1-32: no prerelease runtime dependency ships in 1.0 without a recorded waiver, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Before the freeze gate, `Directory.Packages.props` pins a stable Huml.Net release (no prerelease suffix), every year's lockfile is updated, and the standard verification passes
+- [x] #1 Before the freeze gate, `Directory.Packages.props` pins a stable Huml.Net release (no prerelease suffix), every year's lockfile is updated, and the standard verification passes
 - [ ] #2 TASK-131 AC#3's golden HUML corpus is final and green on the stable version, and smoke window 2c runs on it
 - [ ] #3 Fallback, only if the stable release slips past the freeze gate: a waiver for the pinned 0.2.0-rc.1 is recorded with `backlog decision create` at the rc.1 gate, and is accepted only once TASK-131 AC#3's corpus is green (an upgrade after the freeze gate forces a new RC, 06 §8.3)
-- [ ] #4 On the adopted stable Huml.Net, each RAD·kit workaround whose huml-dotnet issue (#53-#59) is fixed there is removed, or the reason to keep it is recorded
+- [x] #4 On the adopted stable Huml.Net, each RAD·kit workaround whose huml-dotnet issue (#53-#59) is fixed there is removed, or the reason to keep it is recorded
 <!-- AC:END -->
 
 ## Definition of Done
@@ -67,4 +67,6 @@ Out of scope, for the owner: SettingsTree still accepts a whole-valued float (3.
 2026-12-10: adopted Huml.Net 0.2.0-rc.2 (still a prerelease, so AC#1 waits for the stable). rc.2 fixed huml-dotnet #53-#58 with no API change; #59 targets 0.2.1. Code changes for rc.2's new shapes, test-first: LenientEnumConverter and SettingsTree accept an integer above long.MaxValue, which now arrives as a ulong (the converter had overflowed; settings rejected the node). Workarounds reviewed against AC#4: kept, with reasons in their comments — GuidConverter (the built-in error omits the value; filed as #63), the header-only read in ModuleSettingsStore (files rc.1 already wrote; the maintainer's advice in #53), SettingsTree's text form for nan and big ulongs (keeps files loadable by an rc.1 Core), and SettingsTree itself (#58 removed its first reason, but it carries the settings contract; decision-030). The owner's standing rule from now on: file Huml.Net bugs upstream rather than only working around them (the huml-dotnet skill).
 
 2026-12-17, rc.3 adopted (PR #108). Standard verification R25/R26/R27: 0 warnings, 2,303/2,303 headless each (golden corpus included), samples, format, docs strict. In-Revit tier 76/76 on 2025.5, 2026.5, 2027.3. Start-up smoke on all three on rc.3: Core startup complete (21 steps), Module load complete 6/6/4 active with 0 failed, no issue beyond the 50 known missing-icon lines on 2025/2026, clean close. No regression: the only behaviour change is the intended one (a float literal for an integer is refused; HumlValueErrorTests). AC#4: GuidConverter removed (#63 shipped). Remaining for AC#1/AC#2: the stable Huml.Net release, then smoke window 2c on it. Owner question raised (MANUAL-CHECKS item 3): SettingsTree still accepts a whole 3.0 for an integer module setting.
+
+2026-12-17, adopted Huml.Net 0.2.0, the first stable release, the day it reached NuGet (PR #109, 9ed7162). It fixed the four points RAD·kit reported on rc.3 (numbers shown as written; converter exceptions wrapped with key and position; one location format; AOT warning text). HumlValueErrorTests now asserts the literal as written (red on rc.3). Standard verification R25/R26/R27: 0 warnings, 2,303/2,303 headless each; in-Revit 76/76 on 2025.5, 2026.5, 2027.3; start-up smoke on 0.2.0 (deployed Huml.Net confirmed): 21 steps, modules 6/6/4 active, 0 failed, clean close; CI 8/8. AC#1 met. AC#4 met: GuidConverter, the last workaround waiting on a fix (#63), is removed; the others stay for the reasons recorded on 2026-12-10, and #59 is open for 0.2.1. AC#3 (waiver) is moot. Left: AC#2, the golden corpus green on 0.2.0 (it is: it runs in the headless suite) and smoke window 2c run on it, which belongs to the release work.
 <!-- SECTION:NOTES:END -->

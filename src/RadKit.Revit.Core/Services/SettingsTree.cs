@@ -239,8 +239,10 @@ internal static class SettingsTree
         if (node is not (long or ulong or double or decimal or int)) // a ulong above long since Huml.Net 0.2.0-rc.2 (#55)
             throw Mismatch(node, target);
         var integral = target != typeof(float) && target != typeof(double) && target != typeof(decimal);
-        if (integral && node is double d && Math.Floor(d) != d)
-            throw new FormatException($"{d.ToString(CultureInfo.InvariantCulture)} is not a whole number.");
+        // An integer takes an integer literal only, as Huml.Net 0.2.0 and System.Text.Json do (TASK-384): 3.0 and 1e3 read as
+        // doubles, so they are refused with 3.5. The parsed double would print 3.0 as "3", so the reason names the form.
+        if (integral && (node is decimal || node is double d && double.IsFinite(d))) // nan and inf fail as overflow, below
+            throw new FormatException("the number was written with a decimal point or exponent, which an integer cannot take");
         return Convert.ChangeType(node, target, CultureInfo.InvariantCulture);
     }
 

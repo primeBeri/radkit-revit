@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T16:06:48Z'
-updated_date: '2026-12-17T11:40:25Z'
+updated_date: '2026-12-17T19:48:34Z'
 labels:
   - ui
   - should-v1
@@ -68,6 +68,8 @@ Pass 2 (2026-12-17): of three test-only suggestions, two applied (one Hosted() h
 Smoke and captures (2026-12-17, build 864cc8b), on Revit 2025.5, 2026.5 and 2027.3: every converted window rendered dark and light (26 per year, artifacts/task-375/final in the main checkout); start-up logs clean apart from the sample modules' known missing icons; clean close each year. UIA on each year: a modal Select from list (opened as the product does, ShowDialog) with a group selector: ComboBox Expand/Select 'Levels' filtered the rows to Level 1, Level 2, Roof; SelectionItem.Select on 'Level 2'; Invoke OK; ShowDialog returned true with SelectedRows = Level 2. The pyRevit Spy ribbon leg (run35003) no longer dispatches its commands, on master's Core too (A/B on 2026), so not this change: DRAFT-002. A first UIA attempt opened the window with Show(); its OK set DialogResult on a modeless window and Revit ended (test harness only; every product path uses ShowDialog). The Revit test skill now says to use Dispatcher.BeginInvoke(ShowDialog). Indeterminate progress: WPF-UI has no track, and its glow segment pauses 1 s off the edge each 4.8 s cycle (measured: margin -144, then 568); left as WPF-UI draws it, put to the owner in MANUAL-CHECKS item 1 (keep or track), with the Log filter bar's width. Docs: rules wpf.md, wpf-templates.md, ui-service.md; history rules/wpf.md. Learning capture: rule lines in wpf.md (window scope, KeepOwnLook incl. ScrollViewer under ThemeScrollBars, compact check boxes), each with its test; one skill line (ShowDialog from rvt-mcp).
 
 In-Revit tier (2026-12-17, Debug R25/R26/R27): 76/76 on each year, including the three WpfUiIntegrationTests.
+
+2026-12-17, owner (MANUAL-CHECKS item 1): 'WPF-UI looks good'. Taken as keep on both open points: the indeterminate busy bar stays as WPF-UI draws it (no added track), and the Log filter bar keeps its widths.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

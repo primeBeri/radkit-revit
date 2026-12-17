@@ -77,7 +77,8 @@ workaround here; a workaround names its issue in a comment, so it can go when th
   exception a converter throws, wrapped in `HumlDeserializeException` with the original as `InnerException`.
 - An integer property refuses a literal with a decimal point or exponent (`2025.0`, `1e3`), as System.Text.Json
   does: a module's manifest then fails to load, and `config.huml` falls back to every default
-  (`HumlValueErrorTests`). `SettingsTree`, RAD·kit's own module-settings binder, still accepts a whole `3.0`.
+  (`HumlValueErrorTests`). `SettingsTree`, RAD·kit's own module-settings binder, follows
+  the same rule: that one key keeps its default (TASK-384).
 - Date and time types read hand-written ISO 8601 (`2026-12-10T10:00:00Z`); a `DateTimeOffset` needs `Z` or an
   offset.
 - Untyped trees (`Dictionary<string, object?>`): `nan`/`inf` read as `double`, and an integer is a `long`, or a

@@ -51,6 +51,9 @@ public sealed class RoomSyncModule : IRadKitModule
 - **Not saved:** get-only properties, including `public List<string> Recent { get; } = new();`. Give a collection a
   setter.
 - **Nulls** are saved as `null` and load as `null`, not as the property's default.
+- **Integers** load only from a number written without a decimal point or exponent (`3`, not `3.0` or `1e3`), as
+  System.Text.Json does. A file edited by hand to hold one keeps that property's default, with a warning naming the
+  key; `float`, `double` and `decimal` take either form.
 - **Dictionaries** load with an ordinal key comparer, whatever the default's comparer was.
 - **Changing the class later is safe:**
   - an added property takes its default until it is saved;
