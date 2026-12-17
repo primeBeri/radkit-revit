@@ -162,8 +162,8 @@ internal static class UpdateModulesFlow
         App app, UIApplication uiapp, IReadOnlyList<UpdateRow> selection, string stagingRoot, int? year)
     {
         // Records a download refused as another module, so later checks stop offering it (TASK-289). Never fails the
-        // run: unrecorded, the entry is offered again and refused again, as before.
-        static void RememberRefused(UpdateStaging staging, string stagingRoot, RefusedModuleEntry refused)
+        // run, whatever it throws: unrecorded, the entry is offered again and refused again, as before.
+        static bool RememberRefused(UpdateStaging staging, string stagingRoot, RefusedModuleEntry refused)
         {
             try
             {
@@ -172,14 +172,16 @@ internal static class UpdateModulesFlow
                 {
                     Log.Information("Update Modules: another Revit holds the staging folder, so the refused '{ModuleId}' {Version} " +
                                     "is not recorded and will be offered again", refused.Id, refused.Version);
-                    return;
+                    return false;
                 }
                 RefusedModuleEntries.Record(stagingRoot, refused);
+                return true;
             }
-            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            catch (Exception ex)
             {
                 Log.Warning(ex, "Update Modules: could not record the refused '{ModuleId}' {Version}; it will be offered again",
                     refused.Id, refused.Version);
+                return false;
             }
         }
 
@@ -333,9 +335,9 @@ internal static class UpdateModulesFlow
                 {
                     Log.Warning("Update Modules: {Source} offers a different module under the id {ModuleId} (GUID {Declared})",
                         update.Entry.SourceName, update.Id, ex.Declared);
-                    RememberRefused(staging, stagingRoot, new RefusedModuleEntry(
+                    var recorded = RememberRefused(staging, stagingRoot, new RefusedModuleEntry(
                         ex.Expected, ex.Declared, update.Id, update.Entry.Version, update.Entry.AssetRef));
-                    Report(UpdateResults.IdentityConflict(update.Id, update.Entry.SourceName, ex.Declared));
+                    Report(UpdateResults.IdentityConflict(update.Id, update.Entry.SourceName, ex.Declared, recorded));
                 }
                 catch (Exception ex)
                 {

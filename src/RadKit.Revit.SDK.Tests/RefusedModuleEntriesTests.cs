@@ -89,6 +89,17 @@ public sealed class RefusedModuleEntriesTests : IDisposable
     }
 
     [Fact]
+    public void ARecord_WhenTheFileCannotBeRead_Throws_AndKeepsTheEarlierRecords()
+    {
+        // Read is lenient for a check, but a record built on an empty read would replace every earlier one.
+        RefusedModuleEntries.Record(_root, Refused());
+        using (new FileStream(Path.Combine(_root, RefusedModuleEntries.FileName), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.ThrowsAny<IOException>(() => RefusedModuleEntries.Record(_root, Refused(asset: "another.zip")));
+
+        Assert.Equal(Refused(), Assert.Single(RefusedModuleEntries.Read(_root)));
+    }
+
+    [Fact]
     public void AnUnreadableFile_ReadsAsNothing()
     {
         Directory.CreateDirectory(Path.Combine(_root, RefusedModuleEntries.FileName)); // a folder where the file goes
@@ -109,7 +120,38 @@ public sealed class RefusedModuleEntriesTests : IDisposable
         var note = Assert.Single(result.RefusedEntries);
         Assert.Contains("'rad.a' 2.0.0 from github is not offered", note);
         Assert.Contains(Stranger.ToString("D"), note);
-        Assert.Contains(RefusedModuleEntries.FileName, note);
+        Assert.Contains(@"%APPDATA%\RadKit\Revit\2026\Staging\" + RefusedModuleEntries.FileName, note);
+    }
+
+    [Fact]
+    public void ARecordedEntry_NeedingANewerCore_IsNotKeptForAfterTheRestart()
+    {
+        var entry = Entry("2.0.0", GitHubAsset, "github") with { MinCoreVersion = "9.0.0" };
+
+        var result = CatalogueFilter.Partition(new[] { entry }, Year, SemVersion.Parse("1.0.0"), SemVersion.Parse("9.0.0"),
+            new[] { Installed() }, new[] { Refused() });
+
+        Assert.Empty(result.Now);
+        Assert.Empty(result.AfterCoreRestart);
+    }
+
+    [Fact]
+    public void ARecord_ForAnotherId_WithTheSameAssetAndVersion_DropsNothing()
+    {
+        var result = CatalogueFilter.Partition(new[] { Entry("2.0.0", GitHubAsset, "github") }, Year, null, null,
+            new[] { Installed() }, new[] { Refused() with { Id = "rad.b" } });
+
+        Assert.Single(result.Now);
+    }
+
+    [Fact]
+    public void AnInstalledVersionThatDoesNotParse_StillGetsTheNote()
+    {
+        var result = CatalogueFilter.Partition(new[] { Entry("2.0.0", GitHubAsset, "github") }, Year, null, null,
+            new[] { Installed("not a version") }, new[] { Refused() });
+
+        Assert.Empty(result.Now);
+        Assert.Single(result.RefusedEntries);
     }
 
     [Fact]

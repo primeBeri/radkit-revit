@@ -82,7 +82,7 @@ internal static class CatalogueFilter
                 && refused?.FirstOrDefault(r => r.AssetRef == entry.AssetRef && r.Version.Equals(entry.Version)
                     && string.Equals(r.Id, entry.Id, StringComparison.OrdinalIgnoreCase) && r.Installed == installedOwner.Guid) is { } refusal)
             {
-                var note = RefusedModuleEntries.NotOfferedText(entry, refusal);
+                var note = RefusedModuleEntries.NotOfferedText(entry, refusal, runningRevitYear);
                 if (Newer(entry.Version, installedOwner.Version) && !refusedNotes.Contains(note))
                     refusedNotes.Add(note);
                 continue;

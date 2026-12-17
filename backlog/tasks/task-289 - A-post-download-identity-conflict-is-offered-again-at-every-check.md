@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T16:29:55Z'
-updated_date: '2026-12-17T01:06:19Z'
+updated_date: '2026-12-17T01:17:02Z'
 labels:
   - should-v1
 milestone: m-4
@@ -56,4 +56,6 @@ Found while: TASK-173 (Pass 1 O-2). A GitHub entry (no GUID) whose zip is anothe
 Triage (Claude, TASK-173 finish): Ideas, post-v1. TASK-173 AC#2 chose naming the source; remembering failed (source, id, version) and falling back is a product call with UI and state to design, and the trigger (a GitHub repo publishing another module under an installed id) is a misconfiguration the named result already explains.
 
 Owner decision (2026-12-17, working through the decision tasks together): build it for 1.0. Remember a failed (source, id, version) as CoreUpdateHistory does for failed Cores, and fall back to the next-best entry. ACs to write at planning.
+
+Pass 1 (Radberi-ProductionReadiness): no Critical or Important; 7 Minor, taken: a record no longer replaces a file it could not read (strict read in Record); recording catches everything and the result line says when the download was recorded; the note names %APPDATA%\RadKit\Revit\{year}\Staging\module.refused-entries and that deleting it re-offers every refused download; UpdateStaging's layout lists the file; tests for an entry needing a newer Core, another id with the same asset, and an unparseable installed version. Minor 5 (plan said atomic write): the write is a plain WriteAllLines under the staging lock, as CoreUpdateHistory's; a crash mid-write loses records that are refused again at their next download, and a temp file would leave a leftover no sweep removes. These follow-up tests were written before the code but not run red first.
 <!-- SECTION:NOTES:END -->

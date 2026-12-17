@@ -37,21 +37,24 @@ internal static class RefusedModuleEntries
     /// </summary>
     public static IReadOnlyList<RefusedModuleEntry> Read(string stagingRoot)
     {
-        string[] lines;
         try
         {
-            var path = Path.Combine(stagingRoot, FileName);
-            if (!File.Exists(path))
-                return Array.Empty<RefusedModuleEntry>();
-            lines = File.ReadAllLines(path);
+            return ReadOrThrow(stagingRoot);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return Array.Empty<RefusedModuleEntry>();
         }
+    }
 
+    // A missing file is no records; a file that cannot be read throws, so Record never replaces what it could not read.
+    private static List<RefusedModuleEntry> ReadOrThrow(string stagingRoot)
+    {
         var entries = new List<RefusedModuleEntry>();
-        foreach (var line in lines)
+        var path = Path.Combine(stagingRoot, FileName);
+        if (!File.Exists(path))
+            return entries;
+        foreach (var line in File.ReadAllLines(path))
         {
             var fields = line.Split('\t');
             if (fields.Length == 5
@@ -67,19 +70,22 @@ internal static class RefusedModuleEntries
 
     /// <summary>
     /// Adds <paramref name="entry"/>, replacing an earlier record of its asset, and keeps the newest <see cref="Kept"/>.
-    /// The caller holds the staging lock and decides what a failed write costs.
+    /// The caller holds the staging lock and decides what a failed read or write costs: a file that cannot be read
+    /// throws, rather than being replaced by this one record. A crash mid-write can truncate the file; the entries lost
+    /// are refused again at their next download.
     /// </summary>
     public static void Record(string stagingRoot, RefusedModuleEntry entry)
     {
-        var entries = Read(stagingRoot).Where(e => e.AssetRef != entry.AssetRef).Append(entry).TakeLast(Kept);
+        var entries = ReadOrThrow(stagingRoot).Where(e => e.AssetRef != entry.AssetRef).Append(entry).TakeLast(Kept);
         Directory.CreateDirectory(stagingRoot);
         File.WriteAllLines(Path.Combine(stagingRoot, FileName), entries.Select(e => string.Join('\t',
             e.Installed.ToString("D"), e.Declared.ToString("D"), e.Id, e.Version.ToString(), e.AssetRef)));
     }
 
     /// <summary>The note for a dropped entry that would have been offered: what it was, and how to try it again.</summary>
-    public static string NotOfferedText(ModuleCatalogueEntry entry, RefusedModuleEntry refused) =>
+    public static string NotOfferedText(ModuleCatalogueEntry entry, RefusedModuleEntry refused, int? revitYear) =>
         $"'{entry.Id}' {entry.Version} from {entry.SourceName} is not offered: when it was downloaded here, it was another " +
-        $"module (its module.huml declared GUID {refused.Declared:D}). If {entry.SourceName} has fixed it, delete {FileName} " +
-        "in that year's Staging folder to try it again.";
+        $"module (its module.huml declared GUID {refused.Declared:D}). If {entry.SourceName} has fixed it, delete " +
+        (revitYear is { } year ? $@"%APPDATA%\RadKit\Revit\{year}\Staging\{FileName}" : $"{FileName} in that year's Staging folder") +
+        " to try it again (that offers every download refused here again).";
 }
