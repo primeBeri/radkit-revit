@@ -108,8 +108,9 @@ public sealed class SelectFromListWindowTests
         {
             var box = Descendants<TextBox>(w).First(t => !t.IsReadOnly);
             box.Text = "A15";
-            Idle();
-            Assert.Equal(Many, model.VisibleRows().Count); // debounced: nothing yet
+            // Debounced: TextChanged has run, and only started the timer. Asserted before any pump, as a pump that lays out
+            // 2,000 rows can outlast FilterDelay on a slow runner and let the timer fire first (TASK-385).
+            Assert.Equal(Many, model.VisibleRows().Count);
 
             var deadline = DateTime.UtcNow.AddSeconds(2);
             while (model.VisibleRows().Count == Many && DateTime.UtcNow < deadline)
