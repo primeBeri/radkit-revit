@@ -411,7 +411,7 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
 ### Release and documents
 
 #### RC-70 · Anonymous resolution (V1-34)
-*Runs:* owner (anonymous browser) · *Code:* lands with TASK-128, TASK-148 · *Tasks:* TASK-148 AC#2, TASK-128 AC#7, TASK-151 AC#2
+*Runs:* owner (anonymous browser) · *Code:* lands with TASK-128, TASK-148 · *Tasks:* TASK-148 AC#2, TASK-128 AC#7, TASK-151 AC#2, TASK-270
 0. On rc.1, and again on 1.0.0, with `Version` and `docs/release/notes/{Version}.md` on master: run `release.yml`
    on master of the **public** repository with `publish` ticked (decision-021: the private one refuses to publish;
    TASK-128 AC#7; a dry run first is free). **Expect:** guard, checks, package,
@@ -425,6 +425,18 @@ the default config rewritten (RC-03 step 3, `110-B`); the three-year start and s
    - each `PackageProjectUrl` and `RepositoryUrl` in the nupkgs;
    - the `PackageContents.xml` CompanyDetails URL;
    - the issue tracker or stated reporting route.
+2. *Claude*, on 1.0.0 and every later stable release, never on a release candidate: once the tag exists, open the
+   pull request that [Public API › At each stable release](../conventions/compatibility.md#public-api) describes.
+   - In `RadKit.Revit.SDK` and `RadKit.Revit.SDK.Testing`, move `PublicAPI.Unshipped.txt`'s lines into
+     `PublicAPI.Shipped.txt`; drop each `*REMOVED*` line and the Shipped line it names; leave Unshipped holding only
+     `#nullable enable`.
+   - In `Directory.Build.props`, set `RadKitApiBaselineVersion` to the released version, and `Version` to the next
+     patch with a `-dev` tag (after 1.0.0: `1.0.1-dev`).
+
+   **Expect:** CI green on the pull request, including the API version policy and `Test-CiGuards.ps1`. Merge it
+   before any pull request that changes public API: until then the policy still compares with the previous release,
+   so it can't tell that a new addition needs a new minor. If the step is skipped, the build fails as soon as
+   `Version` moves past the release, with an error saying the step after that release was skipped.
 
 #### RC-71 · Clean-VM read-through of the documents (V1-37, V1-39)
 *Runs:* owner, on the clean VM · *Code:* lands with TASK-195, TASK-042 · *Tasks:* TASK-195 AC#6
