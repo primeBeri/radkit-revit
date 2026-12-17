@@ -547,7 +547,7 @@ internal sealed class OutputPane : DockPanel
     // RichTextBox factory
     // -----------------------------------------------------------------------
 
-    private static RichTextBox MakeReadOnlyRichTextBox(bool wrapLines)
+    internal static RichTextBox MakeReadOnlyRichTextBox(bool wrapLines)
     {
         var doc = new FlowDocument
         {
@@ -576,6 +576,7 @@ internal sealed class OutputPane : DockPanel
         };
         rtb.SetResourceReference(RichTextBox.BackgroundProperty, "RadBackgroundBrush");
         rtb.SetResourceReference(RichTextBox.ForegroundProperty, "RadForegroundBrush");
+        DialogChrome.KeepOwnLook(rtb); // a document view, not an input: no WPF-UI input style (TASK-375)
         return rtb;
     }
 

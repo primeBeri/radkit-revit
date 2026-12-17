@@ -22,7 +22,7 @@ public class WpfUiIntegrationTests
         // Whatever start-up did, the window's own set-up must be enough.
         Application.Current.Resources.Remove(WpfUiIconFontSize.Key);
         var window = new Window { Width = 300, Height = 200, ShowInTaskbar = false, ShowActivated = false };
-        ThemeManager.ApplyWpfUiControls(window);
+        WpfUiControls.Apply(window);
         window.Content = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -44,7 +44,7 @@ public class WpfUiIntegrationTests
 
     /// <summary>
     /// TASK-299: plain ComboBox, TextBox and DataGrid controls under WPF-UI's controls dictionary at window scope threw
-    /// XamlParseException on first measure (a tab switch) in Revit, which is why Pattern B (wpf.md) exists. The cause was
+    /// XamlParseException on first measure (a tab switch) in Revit, which kept most Core windows off it until TASK-375. The cause was
     /// WPF-UI's DefaultIconFontSize missing at app scope (TASK-298): without it, this layout threw from SymbolIcon's
     /// constructor ("'' is not a valid value for property 'FontSize'") on 2026; seeded by the window's own set-up, it
     /// lays out on every year.
@@ -54,7 +54,7 @@ public class WpfUiIntegrationTests
     {
         Application.Current.Resources.Remove(WpfUiIconFontSize.Key);
         var window = new Window { Width = 500, Height = 300, ShowInTaskbar = false, ShowActivated = false };
-        ThemeManager.ApplyWpfUiControls(window);
+        WpfUiControls.Apply(window);
         var combo = new ComboBox { ItemsSource = new[] { "One", "Two", "Three" }, SelectedIndex = 0 };
         var text = new TextBox { Text = "Some text" };
         var grid = new DataGrid { ItemsSource = new[] { new { Name = "A", Value = 1 }, new { Name = "B", Value = 2 } } };
@@ -87,13 +87,13 @@ public class WpfUiIntegrationTests
     }
 
     /// <summary>TASK-366: Module Management's Add menu is a ContextMenu with MenuItems, laid out with WPF-UI's templates
-    /// from the window scope only when it opens. Pattern B's failure (a template that throws on first measure in Revit's
+    /// from the window scope only when it opens. TASK-299's failure (a template that throws on first measure in Revit's
     /// host) would end Revit at the first click on Add, so the menu is opened and laid out here.</summary>
     [Test]
     public void ModuleManagementsAddMenu_Opens_AndLaysOut_UnderWpfUiControls()
     {
         var window = new Window { Width = 600, Height = 200, ShowInTaskbar = false, ShowActivated = false };
-        ThemeManager.ApplyWpfUiControls(window);
+        WpfUiControls.Apply(window);
         static void Nothing() { }
         var bar = ModuleManagementTopBar.Build(new ModuleManagementTopBar.Actions(Nothing, Nothing, Nothing, Nothing, Nothing, Nothing));
         window.Content = bar;

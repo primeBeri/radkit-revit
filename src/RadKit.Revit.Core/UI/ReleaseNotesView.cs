@@ -16,8 +16,7 @@ internal static class ReleaseNotesView
     private const string HideNotes = "Hide release notes";
 
     /// <param name="name">The row's name, for the toggle's automation name ("Release notes for {name}").</param>
-    /// <param name="controls">One WPF-UI controls dictionary shared by every toggle in the window (TASK-193).</param>
-    public static FrameworkElement Build(string? notes, string name, ResourceDictionary controls)
+    public static FrameworkElement Build(string? notes, string name)
     {
         var panel = new StackPanel();
         if (notes is null)
@@ -30,7 +29,7 @@ internal static class ReleaseNotesView
         text.TextWrapping = TextWrapping.Wrap;
         text.Margin = new Thickness(0, 4, 0, 0);
         text.Visibility = Visibility.Collapsed;
-        var toggle = DialogChrome.Button(ShowNotes, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 0, controls: controls);
+        var toggle = DialogChrome.Button(ShowNotes, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 0);
         toggle.Padding = new Thickness(8, 2, 8, 2);
         toggle.HorizontalAlignment = HorizontalAlignment.Left;
         AutomationProperties.SetName(toggle, $"Release notes for {name}");

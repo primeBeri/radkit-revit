@@ -86,13 +86,15 @@ public sealed class SelectFromListWindowTests
     }
 
     [StaFact]
-    public void TheRowsLocateButtons_ShareOneWpfUiDictionary()
+    public void TheRowsLocateButtons_ParseNoWpfUiDictionaryOfTheirOwn()
     {
+        // Since TASK-375 the window holds the one dictionary; before that the rows shared one (TASK-193).
         var w = Open(Sheets(50));
         try
         {
-            var dictionaries = LocateButtons(w).Select(b => Assert.Single(b.Resources.MergedDictionaries)).Distinct().Count();
-            Assert.Equal(1, dictionaries);
+            var buttons = LocateButtons(w).ToList();
+            Assert.NotEmpty(buttons);
+            Assert.All(buttons, b => Assert.Empty(b.Resources.MergedDictionaries));
         }
         finally { w.Close(); }
     }

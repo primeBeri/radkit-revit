@@ -329,3 +329,22 @@ a bulk button pressed inside that window applies it first. After: open 222 / 260
 144 / 116 / 130 ms after the last key (2026 / 2025 / 2027). The binding is to Core's own `Row`, never the module's item,
 so it pins no module ALC. The shared dictionary is made in the window's constructor body: as a field initialiser it
 ran before `Window`'s constructor had registered the `pack://` scheme and threw `UriFormatException` headless.
+
+## TASK-375 (2026-12-17): one pattern, WPF-UI at window scope (`wpf.md`, `wpf-templates.md`)
+
+Pattern B (a WPF-UI dictionary merged on each button, code-built ComboBox and TextBox templates elsewhere) existed
+because a window-scope merge crashed plain controls in Revit; TASK-299 found the cause was the missing icon size, not
+the controls. The owner then chose WPF-UI's look for every Core window, from captures in Revit 2026.5: today's look,
+plain WPF-UI, and WPF-UI with compact rows (`artifacts/task-375`, the third column). Retired: `NewControlsDictionary`,
+the shared row and toggle dictionaries (TASK-193's cost is gone, not just shared), `BuildTextBoxTemplate`,
+`BuildComboBoxTemplate` and `BuildComboBoxItemStyle` (described above), `ThemeManager.ApplyWpfUiControls` (now the
+WPF-only `WpfUiControls.Apply`, since `ThemeManager`'s Revit-typed fields keep it out of the headless tests).
+
+Compact rows, measured: WPF-UI's check box is a 20 px box with `MinHeight` 32 and padding 11,5,11,6, so a selection
+row grew from 22 to 38 px. A 16 px box (`CheckBoxWidth`/`CheckBoxHeight`, dynamic resources) with an 11 px tick
+(`CheckBoxIconSize`), and no minimum height, width or padding on the control, gives 22 px again. The first attempt set
+those on the boxes after the window was built: the list rebuilt its rows and they were lost, and its labels (read-only
+TextBoxes) took WPF-UI's input style (`MinHeight` 24, an accent underline), which kept rows at 30 px. The template's
+"no content -> `MinWidth` 30" trigger beats a style setter but not a local value, hence `ListCheckBox()`.
+Read-only views (those labels, the Output `RichTextBox`, the Log `DataGrid`) keep their own look: WPF-UI's implicit
+styles are empty wrappers `BasedOn` the real one, so a test must walk `BasedOn` to tell.

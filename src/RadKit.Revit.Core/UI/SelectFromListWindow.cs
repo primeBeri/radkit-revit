@@ -29,13 +29,6 @@ internal sealed class SelectFromListWindow : Window
     /// <summary>The rows that pass the filter, virtualised: only those in view are built (TASK-193).</summary>
     private readonly RowList _list;
 
-    /// <summary>
-    /// One WPF-UI controls dictionary for every row's Locate button. A dictionary per button, parsed once each, was most
-    /// of the 21 s that 2,000 rows took to open in Revit (TASK-193). Made in the constructor body, not a field
-    /// initialiser: those run before <see cref="Window"/>'s constructor, which registers the <c>pack://</c> scheme.
-    /// </summary>
-    private readonly ResourceDictionary _rowButtonControls;
-
     /// <summary>Applies the typed filter once the typing pauses for <see cref="FilterDelay"/> (TASK-193).</summary>
     private readonly Debouncer _filterDelay;
 
@@ -65,7 +58,7 @@ internal sealed class SelectFromListWindow : Window
     {
         _model = model;
         _multiSelect = multiSelect;
-        _rowButtonControls = DialogChrome.NewControlsDictionary();
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
         _filterDelay = new Debouncer(FilterDelay, ApplyFilter);
         Closed += (_, _) => _filterDelay.Stop();
 
@@ -115,6 +108,7 @@ internal sealed class SelectFromListWindow : Window
         // A single-select row is chosen by a click on its border, which UI Automation cannot make: the list's peer
         // offers the same choice as a SelectionItem (TASK-382).
         _list = new RowList(BuildRow, _multiSelect ? null : Select) { ItemsSource = _model.VisibleRows() };
+        DialogChrome.UseCompactCheckBoxes(_list); // today's 22 px rows under WPF-UI's look (TASK-375)
         var listBorder = new Border { BorderThickness = new Thickness(1), Child = _list };
         listBorder.SetResourceReference(Border.BorderBrushProperty, "RadBorderBrush");
         dock.Children.Add(listBorder);
@@ -294,8 +288,7 @@ internal sealed class SelectFromListWindow : Window
 
         if (_multiSelect)
         {
-            var cb = new CheckBox { VerticalAlignment = VerticalAlignment.Center };
-            cb.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
+            var cb = DialogChrome.ListCheckBox();
             cb.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(Row.Checked)) { Mode = BindingMode.TwoWay });
             // Click fires after IsChecked toggles — handle Shift-click range selection here.
             cb.Click += (_, _) => OnRowCheckClicked(row, cb);
@@ -311,8 +304,7 @@ internal sealed class SelectFromListWindow : Window
         if (row.ElementIdValue is not null)
         {
             var idValue = row.ElementIdValue;
-            var locate = DialogChrome.Button(string.Empty, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 28,
-                controls: _rowButtonControls);
+            var locate = DialogChrome.Button(string.Empty, Wpf.Ui.Controls.ControlAppearance.Secondary, minWidth: 28);
             locate.Content = DialogChrome.Icon(MaterialIconKind.CrosshairsGps, 14);
             locate.Padding = new Thickness(2);
             locate.Margin = new Thickness(6, 0, 0, 0);
@@ -365,6 +357,7 @@ internal sealed class SelectFromListWindow : Window
                 VerticalContentAlignment = VerticalAlignment.Center,
             };
             box.SetResourceReference(Control.ForegroundProperty, "RadForegroundBrush");
+            DialogChrome.KeepOwnLook(box); // a label, not an input: no WPF-UI input style (TASK-375)
             sp.Children.Add(box);
         }
         else
@@ -465,7 +458,7 @@ internal sealed class SelectFromListWindow : Window
 
     /// <summary>
     /// The list: a virtualising <see cref="ItemsControl"/> whose rows the window builds in code as they come into view
-    /// (no XAML template, so the rows keep <see cref="DialogChrome"/>'s buttons and the Pattern B scoping). Only the rows
+    /// (no XAML template, so the rows keep <see cref="DialogChrome"/>'s compact check boxes and plain labels). Only the rows
     /// in view exist: 2,000 rows built up front took 21 s to open (TASK-193).
     /// </summary>
     private sealed class RowList : ItemsControl

@@ -76,9 +76,8 @@ internal sealed class ModuleManagementDialog : Window
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
 
         // Merge WPF-UI ControlsDictionary at window scope before any controls are constructed
-        // so implicit styles are in place when controls enter the visual tree (split-scope pattern).
-        // Safe here because this dialog has no plain ComboBox/TextBox — see .claude/rules/wpf.md.
-        ThemeManager.ApplyWpfUiControls(this);
+        // so implicit styles are in place when controls enter the visual tree (split-scope pattern, wpf.md).
+        WpfUiControls.Apply(this);
 
         // Outer border
         var border = new Border

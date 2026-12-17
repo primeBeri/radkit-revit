@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Threading;
+using RadKit.Revit.Core.UI;
+using RadKit.Revit.Core.Updates;
+using RadKit.Revit.Core.Versioning;
+using RadKit.Revit.SDK.Ui;
+using Xunit;
+
+namespace RadKit.Revit.SDK.Tests;
+
+/// <summary>
+/// TASK-375: every Core window takes WPF-UI's controls dictionary at window scope (the owner chose WPF-UI's look, with
+/// compact list rows, on 2026-12-17). Its plain combo boxes, text boxes and check boxes take WPF-UI's templates; its
+/// buttons no longer merge a dictionary each; the read-only views (a selection list's row labels, the Output pane, the
+/// Log grid) keep their own look.
+/// </summary>
+public sealed class WpfUiWindowScopeTests
+{
+    // ---- Every Core window applies the dictionary ----
+
+    [Fact]
+    public void EveryCoreWindow_AppliesWpfUisControlsAtWindowScope()
+    {
+        var ui = Path.Combine(TestAssets.RepoRoot, "src", "RadKit.Revit.Core");
+        var window = new Regex(@"\bclass\s+\w+\s*:\s*(System\.Windows\.)?Window\b");
+        var windows = Directory.EnumerateFiles(ui, "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
+            .Where(file => window.IsMatch(File.ReadAllText(file)))
+            .ToList();
+        Assert.True(windows.Count >= 9, $"found only {windows.Count} Core windows: the scan has gone wrong");
+
+        var missing = windows.Where(file => !File.ReadAllText(file).Contains("WpfUiControls.Apply(this)", StringComparison.Ordinal))
+            .Select(file => Path.GetFileName(file)).ToList();
+        Assert.True(missing.Count == 0,
+            "Every Core window calls WpfUiControls.Apply(this) before it adds a control, so its controls take WPF-UI's " +
+            "look (TASK-375, .claude/rules/wpf.md). Missing in: " + string.Join(", ", missing));
+    }
+
+    public static TheoryData<string> Dialogs => new()
+    {
+        "Alert", "Confirm", "Ask", "Choose", "Progress", "SelectMany", "SelectOne", "AvailableModules",
+    };
+
+    [StaTheory]
+    [MemberData(nameof(Dialogs))]
+    public void ADialog_MergesTheDictionaryOnce_AtWindowScope_AndNoButtonMergesItsOwn(string dialog)
+    {
+        var w = Open(dialog);
+        try
+        {
+            Assert.Single(w.Resources.MergedDictionaries, d => d.Source?.OriginalString.EndsWith("Wpf.Ui.xaml", StringComparison.Ordinal) == true);
+            var buttons = Visual<Wpf.Ui.Controls.Button>(w).ToList();
+            Assert.NotEmpty(buttons);
+            Assert.All(buttons, b => Assert.Empty(b.Resources.MergedDictionaries));
+        }
+        finally { w.Close(); }
+    }
+
+    [StaTheory]
+    [InlineData("Ask")]
+    [InlineData("SelectMany")]
+    public void AnEditableTextBoxOrComboBox_TakesWpfUisTemplate_NotACodeBuiltOne(string dialog)
+    {
+        var w = Open(dialog);
+        try
+        {
+            var inputs = Visual<Control>(w).Where(c => c is ComboBox || c is TextBox { IsReadOnly: false }).ToList();
+            Assert.NotEmpty(inputs);
+            Assert.All(inputs, c => Assert.Equal(DependencyProperty.UnsetValue, c.ReadLocalValue(Control.TemplateProperty)));
+            Assert.All(inputs, c => Assert.True(SetsATemplate(c.Style), $"{c.GetType().Name}'s template is not WPF-UI's"));
+        }
+        finally { w.Close(); }
+    }
+
+    // ---- Compact rows ----
+
+    [StaFact]
+    public void ATickListsRows_AreCompact_WithA16PixelBox_AndPlainLabels()
+    {
+        var w = Show(List(multiSelect: true, elementIds: false)); // a Locate button makes a row 26 px, today as before
+        try
+        {
+            var rows = Visual<Border>(w).Where(b => b.DataContext is SelectionListModel.Row && b.Padding.Top == 3).ToList();
+            Assert.NotEmpty(rows);
+            // Today's (Aero2) rows were 22 px; WPF-UI's check box alone makes them 38 (its MinHeight is 32).
+            Assert.All(rows, r => Assert.True(r.ActualHeight <= 22, $"a row is {r.ActualHeight} px tall, over today's 22"));
+
+            var box = Visual<CheckBox>(w).First(c => c.DataContext is SelectionListModel.Row);
+            var bullet = Assert.IsAssignableFrom<FrameworkElement>(box.Template.FindName("ControlBorderIconPresenter", box));
+            Assert.Equal(16, bullet.ActualWidth);
+
+            // A row's label is a read-only TextBox (selectable text), not an input: WPF-UI's input style (MinHeight 24,
+            // an accent underline) stays off it.
+            var labels = Visual<TextBox>(w).Where(t => t.IsReadOnly).ToList();
+            Assert.NotEmpty(labels);
+            Assert.All(labels, l => Assert.Null(l.Template.FindName("AccentBorder", l)));
+        }
+        finally { w.Close(); }
+    }
+
+    [StaFact]
+    public void ARowsBoxSitsSixPixelsFromItsLabel()
+    {
+        // WPF-UI's template gives a check box without content MinWidth 30, which would leave a 16 px box in a 30 px slot.
+        var w = Open("SelectMany");
+        try
+        {
+            var box = Visual<CheckBox>(w).First(c => c.DataContext is SelectionListModel.Row);
+            var label = Visual<TextBox>(w).First(t => t.IsReadOnly && t.DataContext == box.DataContext);
+            var boxRight = box.TranslatePoint(new Point(box.ActualWidth, 0), w).X;
+            var labelLeft = label.TranslatePoint(new Point(0, 0), w).X;
+            Assert.InRange(labelLeft - boxRight, 4, 8);
+        }
+        finally { w.Close(); }
+    }
+
+    // ---- Read-only views keep their own look ----
+
+    [StaFact]
+    public void TheLogGrid_TakesNoWpfUiStyle_UnderTheWindowsDictionary()
+    {
+        var host = Host(new LogPane(), out var pane);
+        try
+        {
+            var grid = Visual<DataGrid>(host).Single();
+            Assert.Equal(0, SetterCount(grid.Style));
+            var presenter = Visual<DataGridColumnHeadersPresenter>(host).Single();
+            Assert.Equal(0, SetterCount(presenter.Style));
+        }
+        finally { host.Close(); pane.Detach(); }
+    }
+
+    [StaFact]
+    public void TheOutputPanesText_TakesNoWpfUiStyle_UnderTheWindowsDictionary()
+    {
+        var rich = OutputPane.MakeReadOnlyRichTextBox(wrapLines: true);
+        var host = new Window { Width = 300, Height = 200, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual };
+        WpfUiControls.Apply(host);
+        host.Content = rich;
+        host.Show();
+        Idle();
+        try
+        {
+            Assert.Equal(0, SetterCount(rich.Style));
+            Assert.Equal(0, rich.MinHeight); // WPF-UI's input style sets 34
+        }
+        finally { host.Close(); }
+    }
+
+    // ---- Helpers ----
+
+    /// <summary>Setters in <paramref name="style"/> and every style it is based on: WPF-UI's implicit styles are empty
+    /// wrappers <c>BasedOn</c> the real one.</summary>
+    private static int SetterCount(Style? style)
+    {
+        var count = 0;
+        for (var s = style; s is not null; s = s.BasedOn)
+            count += s.Setters.Count;
+        return count;
+    }
+
+    /// <summary>The control's implicit style, from WPF-UI's dictionary, is what supplies its template.</summary>
+    private static bool SetsATemplate(Style? style)
+    {
+        for (var s = style; s is not null; s = s.BasedOn)
+            if (s.Setters.OfType<Setter>().Any(x => x.Property == Control.TemplateProperty))
+                return true;
+        return false;
+    }
+
+    private static Window Open(string dialog)
+    {
+        Window w = dialog switch
+        {
+            "Alert" => new AlertWindow("Done.", "Test", "OK", cancelText: null),
+            "Confirm" => new AlertWindow("Sure?", "Test", "Yes", "No"),
+            "Ask" => new AskValueWindow("Test", "Name:", DialogChrome.TextBox("Sheet A101")),
+            "Choose" => new ChooseWindow("Test", "Which one?", [new UiChoice("One"), new UiChoice("Two", "detail")]),
+            "Progress" => new ProgressWindow("Working", cancellable: true, indeterminate: false),
+            "SelectMany" => List(multiSelect: true),
+            "SelectOne" => List(multiSelect: false),
+            "AvailableModules" => new AvailableModulesWindow([Module("alpha"), Module("beta", notes: "Fixes.")], "Two modules."),
+            _ => throw new ArgumentOutOfRangeException(nameof(dialog)),
+        };
+        return Show(w);
+    }
+
+    private static Window Show(Window w)
+    {
+        w.ShowActivated = false;
+        w.WindowStartupLocation = WindowStartupLocation.Manual;
+        w.Show();
+        Idle();
+        return w;
+    }
+
+    private static SelectFromListWindow List(bool multiSelect, bool elementIds = true)
+    {
+        var groups = new[] { "Levels", "Doors" };
+        var model = new SelectionListModel(Enumerable.Range(0, 12).Select(i =>
+            new SelectionListModel.Row(i, $"Row {i}", "sub", isChecked: i % 3 == 0, elementIdValue: elementIds ? 100 + i : null, group: groups[i % 2])));
+        return new SelectFromListWindow(model, "Test", "Pick:", "OK", multiSelect, showFilter: true, groupSelectorTitle: "Category")
+        { Width = 540, Height = 580 };
+    }
+
+    private static AvailableModule Module(string id, string? notes = null) => new(new ModuleCatalogueEntry
+    {
+        Id = id,
+        Version = SemVersion.Parse("1.2.0"),
+        RevitYear = 2026,
+        AssetRef = $"{id}-1.2.0-revit2026.zip",
+        SourceName = "Office share",
+        Notes = notes,
+    }, Refusal: null);
+
+    private static Window Host(LogPane pane, out LogPane hosted)
+    {
+        hosted = pane;
+        var host = new Window { Width = 700, Height = 400, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual };
+        WpfUiControls.Apply(host);
+        host.Content = pane;
+        host.Show();
+        Idle();
+        return host;
+    }
+
+    private static void Idle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+
+    private static IEnumerable<T> Visual<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+                yield return match;
+            foreach (var deeper in Visual<T>(child))
+                yield return deeper;
+        }
+    }
+}

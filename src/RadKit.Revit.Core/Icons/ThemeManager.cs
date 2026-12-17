@@ -29,7 +29,6 @@ internal static class ThemeManager
     // WPF-UI split-scope: ThemesDictionary at app scope, ControlsDictionary at window scope.
     // See .claude/rules/wpf.md for the rationale and module opt-in pattern.
     private const string WpfUiThemeBase = "pack://application:,,,/Wpf.Ui;component/Resources/Theme/";
-    private const string WpfUiControlsUri = "pack://application:,,,/Wpf.Ui;component/Resources/Wpf.Ui.xaml";
     private static ResourceDictionary? _wpfUiThemeDict;
 
     /// <summary>
@@ -152,32 +151,6 @@ internal static class ThemeManager
         catch (Exception ex)
         {
             Log.Warning(ex, "ThemeManager: failed to merge WPF-UI theme at app scope");
-        }
-    }
-
-    /// <summary>
-    /// Merges the WPF-UI ControlsDictionary (templates + implicit styles) into a window's own
-    /// <c>Resources.MergedDictionaries</c> at window scope.
-    /// Call in the window constructor before any controls are created so implicit styles
-    /// are in place when templates are resolved.
-    /// The ThemesDictionary (brushes) at app scope is managed by <see cref="MergeInitialWpfUiTheme"/>
-    /// and is already present — this call supplies templates and implicit styles only.
-    /// Core windows call this directly. Module windows use the equivalent one-liner:
-    /// <c>Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Wpf.Ui;component/Resources/Wpf.Ui.xaml") })</c>
-    /// </summary>
-    public static void ApplyWpfUiControls(FrameworkElement window)
-    {
-        try
-        {
-            // Also here, in case the start-up merge failed: without it the window's first scrollbar ends Revit (TASK-298).
-            if (Application.Current is { } app)
-                WpfUiIconFontSize.Ensure(app.Resources);
-            window.Resources.MergedDictionaries.Add(
-                new ResourceDictionary { Source = new Uri(WpfUiControlsUri, UriKind.Absolute) });
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "ThemeManager: failed to apply WPF-UI ControlsDictionary to window");
         }
     }
 

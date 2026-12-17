@@ -21,6 +21,7 @@ internal sealed class ProgressWindow : Window
 
     public ProgressWindow(string title, bool cancellable, bool indeterminate)
     {
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
         Title = title;
         Width = 420;
         SizeToContent = SizeToContent.Height;

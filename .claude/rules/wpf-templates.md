@@ -7,10 +7,9 @@ paths:
 
 # WPF control-template rules — RadKit
 
-Code-only templates that make plain WPF controls theme correctly in Revit's host (Pattern B, see
-`wpf.md`). Revit never updates `SystemColors` on theme toggle, and the Aero2 templates paint from
-`SystemColors`, so setting `Background` alone has no visible effect. Background:
-`.claude/history/rules/wpf.md`.
+Templates for the controls that keep their own look under the window's WPF-UI dictionary (`wpf.md`). Revit never
+updates `SystemColors` on theme toggle, and the Aero2 templates paint from `SystemColors`, so setting `Background`
+alone has no visible effect on them. Background: `.claude/history/rules/wpf.md`.
 
 ## DataGrid
 
@@ -31,30 +30,19 @@ Code-only templates that make plain WPF controls theme correctly in Revit's host
   so it sorts by severity, not badge text.
 - Filter through a `CollectionViewSource` view (`Filter` + `Refresh()`), not by clearing and rebuilding rows.
 
-## ComboBox — `DialogChrome.ApplyComboBoxTheme` / `ThemedComboBox()`
+## ComboBox and TextBox — WPF-UI's templates (TASK-375)
 
-- Theme every plain `ComboBox` through `DialogChrome.ApplyComboBoxTheme(combo)` (or create it with
-  `DialogChrome.ThemedComboBox()`); never rely on `SetResourceReference(BackgroundProperty, …)` alone.
-- The template's transparent `ToggleButton` (`IsChecked` TwoWay → `IsDropDownOpen`, `ClickMode=Press`,
-  `Focusable=false`, above `OuterBorder` in Z-order) is mandatory: without it the ComboBox renders but
-  ignores clicks, because `ComboBox` opens via the template's toggle, not its own mouse handler.
-  `OuterBorder` stays `IsHitTestVisible=false`.
-- The `Popup` must be named `PART_Popup` with `IsOpen` TwoWay → `IsDropDownOpen`.
-- Never name a `DialogChrome` factory `ComboBox()` — it shadows the type and breaks
-  `ComboBox.SelectionBoxItemProperty`-style accesses in the template builder (CS0119).
-
-## TextBox — `DialogChrome.TextBox()` / `BuildTextBoxTemplate`
-
-- Create editable text boxes through `DialogChrome.TextBox()`; its root `Border` `TemplateBinding`s
-  `Background`/`BorderBrush`/`BorderThickness`/`Padding`, so the dark-mode background finally paints.
-- The template's `ScrollViewer` must be named `PART_ContentHost` — without it the box renders but
-  cannot be edited.
-- Don't route borderless transparent read-only label `TextBox`es (e.g.
-  `SelectFromListWindow.BuildLabelPanel`) through `DialogChrome.TextBox()` — the bound `Background`
-  overrides their transparency. Leaving them on Aero2 is safe because they are transparent.
+- Create them with `DialogChrome.ThemedComboBox()` / `ApplyComboBoxTheme` and `DialogChrome.TextBox()`, which set the
+  `Rad*Brush` colours and **no** template: the window's WPF-UI dictionary supplies one that paints them. Don't
+  bring back a code-built template; the old ones are described in `.claude/history/rules/wpf.md`.
+- Never name a `DialogChrome` factory `ComboBox()` or `CheckBox()` — it shadows the type (CS0119).
+- A borderless transparent read-only label `TextBox` (`SelectFromListWindow.BuildLabelPanel`) takes
+  `DialogChrome.KeepOwnLook`, not `DialogChrome.TextBox()`: WPF-UI's input style adds a 24 px minimum height and an
+  accent underline, and the bound `Background` would override its transparency.
 
 ## ScrollBar — `DialogChrome.ThemeScrollBars`
 
-- Call `DialogChrome.ThemeScrollBars(this)` in every Pattern B window that scrolls (Aero2's scrollbar paints from
-  `SystemColors`, so it stays light in the dark theme; TASK-277). Its thumb uses `ScrollThumbBrushKey`, not
-  `RadBorderBrush`, which is under 3:1 on the background (`DialogScrollBarTests`).
+- `SelectFromListWindow` and `ChooseWindow` keep `DialogChrome.ThemeScrollBars(this)`: a key in the window's own
+  resources beats the merged WPF-UI one, so they keep the thin themed bar (`DialogScrollBarTests`). Its thumb uses
+  `ScrollThumbBrushKey`, not `RadBorderBrush`, which is under 3:1 on the background. Other windows take WPF-UI's
+  scrollbar, which follows the theme too.

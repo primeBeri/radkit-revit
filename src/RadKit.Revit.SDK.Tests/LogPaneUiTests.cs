@@ -107,15 +107,16 @@ public class LogPaneUiTests
     }
 
     [StaFact]
-    public void TheFilterBox_UsesTheCodeBuiltTemplate_SoItsBackgroundPaintsInTheDarkTheme()
+    public void TheFilterBarsInputs_LeaveTheirTemplateToTheWindowsWpfUiDictionary()
     {
-        // TASK-200: a plain TextBox keeps Aero2's template, which paints from SystemColors and ignores the Rad brushes.
+        // TASK-375: they take WPF-UI's templates, which paint the Rad brushes they are given. Before, a code-built one
+        // stood in for Aero2's, which paints from SystemColors and stayed light in the dark theme (TASK-200).
         var pane = new LogPane();
         try
         {
-            var editable = Logical<TextBox>(pane).Where(t => !t.IsReadOnly).ToList();
-            Assert.NotEmpty(editable);
-            Assert.All(editable, t => Assert.NotNull(t.Template?.VisualTree)); // code-built (DialogChrome), not XAML
+            var inputs = Logical<Control>(pane).Where(c => c is ComboBox || c is TextBox { IsReadOnly: false }).ToList();
+            Assert.NotEmpty(inputs);
+            Assert.All(inputs, c => Assert.Equal(DependencyProperty.UnsetValue, c.ReadLocalValue(Control.TemplateProperty)));
         }
         finally { pane.Detach(); }
     }

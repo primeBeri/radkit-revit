@@ -39,6 +39,7 @@ internal sealed class ChooseWindow : Window
     public ChooseWindow(string title, string prompt, IReadOnlyList<UiChoice> choices)
     {
         CheckArguments(prompt, choices);
+        WpfUiControls.Apply(this); // WPF-UI's look for every control below (TASK-375)
 
         Title = title;
         Width = 440;
