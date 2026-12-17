@@ -1,10 +1,11 @@
 ---
 id: TASK-350.03
 title: 'pyRevit port: all Spy commands'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-15T12:08:03Z'
-updated_date: '2026-12-15T12:20:31Z'
+updated_date: '2026-12-17T02:48:31Z'
 labels:
   - pyrevit
   - must-v1
@@ -37,3 +38,15 @@ Part of the bundled pyRevit subset. pyRevit › Spy holds simple debugging tools
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Port pyRevit's pyRevit › Spy group (five commands) into radkit-module-pyrevit-tools on a local branch stacked on the Wipe branch (both edit module.huml; never pushed, owner decision 2026-12-17), as a Spy panel in the Project module (the single 'pyRevit for RAD·kit' panel is TASK-350 AC#1). Each listing is built from plain records into SpyLines (text, header, link, separator) with headless tests, red first; the commands only collect from Revit and render through IOutputChannel, WriteElementLink where pyRevit links. Gap analysis: a Spy section. Complex: ProductionReadiness Pass 1. Revit: load and run on 2025 and 2026 (no 2027 configuration until TASK-129).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17 overnight (Claude): all five Spy commands are ported on branch feat/task-350.03-spy-ports of the local radkit-module-pyrevit-tools repository (3 commits, not pushed): List Elements (pyRevit's 32 listings), Find All Loaded Assemblies, Open Journals Folder, Open Current Session Journal, Open Current Project Central Log. 122 headless tests in the module (25 for Spy), red first; 2025 and 2026 warning-clean. Fixes over a straight port: Data Schema Entities reads values (pyRevit's removed DisplayUnitType prints None), External Services marks built-ins by GUID, Fill Grids reads foreground and background patterns (FillPatternId was removed in 2019), 64-bit Notepad++ is found. ProductionReadiness Pass 1: 0 Critical, 4 Important (family document traceback; the Output window's 5,000-line cap cut listings silently; Graphic Styles listed hundreds more styles than pyRevit, since pyRevit's hash test is an id test, checked in Revit 2026 on 1568 styles; a failed editor start was a traceback), 7 Minor; all fixed; re-review PASS. Revit: on 2025 and 2026 the module loads with the Spy panel and no warnings besides the known missing icons; on 2026 Find All Loaded Assemblies ran through Core's proxy (434 assemblies, 2.6 s) and List Elements opened its dialog. No listing has run in Revit: the dialog's rows cannot be selected through UI Automation (TASK-382). Gaps found: TASK-380 (name module load contexts), TASK-381 (Output emphasis, post-1.0), TASK-382. Owed for AC#2: a listing run on every year (after TASK-382), and 2027 after TASK-129.
+<!-- SECTION:NOTES:END -->
