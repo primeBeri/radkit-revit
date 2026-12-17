@@ -70,6 +70,7 @@ public interface IRadKitServiceProvider
     /// </summary>
     /// <param name="settings">The settings object; see <see cref="GetSettings{T}()"/> for the supported property
     /// types. A <see langword="null"/> value is saved as null, and loads as null.</param>
+    /// <exception cref="System.ArgumentNullException"><paramref name="settings"/> is null. Nothing is written.</exception>
     /// <exception cref="System.NotSupportedException">A property's type is not supported, two properties would share a
     /// key, or the object contains itself; the message names the property. Nothing is written.</exception>
     /// <exception cref="System.IO.IOException">The file could not be written. A save waits, on the calling thread, up to
@@ -110,7 +111,8 @@ public interface IRadKitServiceProvider
     /// override this keeps no settings and does not check <paramref name="name"/>: the call does nothing.</remarks>
     /// <param name="settings">The settings object, as for <see cref="SaveSettings{T}(T)"/>.</param>
     /// <param name="name">The file's name, as for <see cref="GetSettings{T}(string)"/>.</param>
-    /// <exception cref="System.ArgumentNullException"><paramref name="name"/> is null.</exception>
+    /// <exception cref="System.ArgumentNullException"><paramref name="name"/> or <paramref name="settings"/> is null;
+    /// the name is checked first. Nothing is written.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="name"/> is not a valid name. Nothing is written.</exception>
     /// <exception cref="System.NotSupportedException">As for <see cref="SaveSettings{T}(T)"/>.</exception>
     /// <exception cref="System.IO.IOException">As for <see cref="SaveSettings{T}(T)"/>.</exception>

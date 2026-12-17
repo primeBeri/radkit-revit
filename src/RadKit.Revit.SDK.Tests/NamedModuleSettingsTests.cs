@@ -190,6 +190,21 @@ public sealed class NamedModuleSettingsTests : IDisposable
         }
     }
 
+    [Fact]
+    public void ANullSettingsObject_IsRejected_ByCoreAndTheFake_AndNothingIsStored()
+    {
+        // TASK-379: the fake threw NullReferenceException where Core throws ArgumentNullException, so a module's test of
+        // its own null guard passed against the fake and failed in Revit.
+        foreach (var services in new IRadKitServiceProvider[] { Core(), new FakeRadKitServiceProvider() })
+        {
+            Assert.Equal("settings", Assert.Throws<ArgumentNullException>(() => services.SaveSettings<Layout>(null!)).ParamName);
+            Assert.Equal("settings", Assert.Throws<ArgumentNullException>(() => services.SaveSettings<Layout>(null!, "v2")).ParamName);
+            Assert.Equal("mm", services.GetSettings<Layout>().Units);
+            Assert.Equal("mm", services.GetSettings<Layout>("v2").Units);
+        }
+        Assert.Empty(Directory.Exists(DataDirectory) ? Directory.GetFileSystemEntries(DataDirectory) : []);
+    }
+
     [Theory]
     [InlineData("v2")]
     [InlineData("revit-2025")]

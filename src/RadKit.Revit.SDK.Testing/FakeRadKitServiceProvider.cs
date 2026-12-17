@@ -69,12 +69,14 @@ public sealed class FakeRadKitServiceProvider : IRadKitServiceProvider
 
     /// <summary>
     /// Overlays <paramref name="settings"/>' properties on the saved values, keeping the values other settings classes
-    /// saved, as RAD·kit's settings file does. Held in memory: no file.
+    /// saved, as RAD·kit's settings file does. Held in memory: no file. A null <paramref name="settings"/> throws
+    /// <see cref="System.ArgumentNullException"/>, as RAD·kit does.
     /// </summary>
     public void SaveSettings<T>(T settings) where T : class => Overlay(_settings, settings);
 
     private static void Overlay<T>(JsonObject target, T settings)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         var saved = JsonSerializer.SerializeToNode(settings, SettingsJson)!.AsObject();
         foreach (var (name, value) in saved.ToList())
         {
@@ -98,11 +100,13 @@ public sealed class FakeRadKitServiceProvider : IRadKitServiceProvider
     /// <summary>
     /// Overlays <paramref name="settings"/>' properties on the values saved under <paramref name="name"/>, as
     /// <see cref="SaveSettings{T}(T)"/> does for the unnamed ones; other names are untouched. Held in memory: no file.
-    /// A name RAD·kit rejects throws here too.
+    /// A name RAD·kit rejects throws here too, and so does a null <paramref name="settings"/>, as in RAD·kit; neither
+    /// stores anything.
     /// </summary>
     public void SaveSettings<T>(T settings, string name) where T : class
     {
         CheckName(name);
+        ArgumentNullException.ThrowIfNull(settings);
         if (!_named.TryGetValue(name, out var saved))
             _named[name] = saved = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
         Overlay(saved, settings);
