@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using RadKit.Revit.Core.Config;
 using RadKit.Revit.Core.Loader;
@@ -54,11 +55,26 @@ internal sealed class RadKitServiceProvider : IRadKitServiceProvider
 
     private readonly ModuleSettingsStore _settings;
 
+    // One store per named file (TASK-279); names that differ only in case are one file on Windows, so one store.
+    private readonly ConcurrentDictionary<string, ModuleSettingsStore> _named = new(StringComparer.OrdinalIgnoreCase);
+
     /// <inheritdoc/>
     public T GetSettings<T>() where T : class, new() => _settings.Load<T>();
 
     /// <inheritdoc/>
     public void SaveSettings<T>(T settings) where T : class => _settings.Save(settings);
+
+    /// <inheritdoc/>
+    public T GetSettings<T>(string name) where T : class, new() => Named(name).Load<T>();
+
+    /// <inheritdoc/>
+    public void SaveSettings<T>(T settings, string name) where T : class => Named(name).Save(settings);
+
+    private ModuleSettingsStore Named(string name)
+    {
+        var fileName = ModuleSettingsName.FileFor(name); // throws before any file is touched
+        return _named.GetOrAdd(name, _ => new ModuleSettingsStore(_dataDirectory, _logger, fileName));
+    }
 
     public IRadKitLogger GetLogger() => _logger;
     /// <summary>A snapshot of the module's manifest: changing it changes nothing in RAD·kit (TASK-186).</summary>

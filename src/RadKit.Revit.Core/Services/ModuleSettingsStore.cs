@@ -11,8 +11,8 @@ using RadKit.Revit.SDK;
 namespace RadKit.Revit.Core.Services;
 
 /// <summary>
-/// A module's <c>settings.huml</c> in its data directory: what <see cref="IRadKitServiceProvider.GetSettings{T}"/> and
-/// <see cref="IRadKitServiceProvider.SaveSettings{T}"/> read and write (TASK-086).
+/// A module's <c>settings.huml</c> in its data directory: what <see cref="IRadKitServiceProvider.GetSettings{T}()"/> and
+/// <see cref="IRadKitServiceProvider.SaveSettings{T}(T)"/> read and write (TASK-086).
 /// </summary>
 /// <remarks>
 /// Huml.Net only ever sees BCL shapes here; <see cref="SettingsTree"/> maps them to the module's type, so no module
@@ -34,11 +34,15 @@ internal sealed class ModuleSettingsStore
 
     private readonly string _directory;
     private readonly IRadKitLogger _log;
+    private readonly string _fileName;
 
-    public ModuleSettingsStore(string directory, IRadKitLogger log)
+    /// <param name="fileName"><see cref="FileName"/>, or a named file's <c>settings.{name}.huml</c>
+    /// (<see cref="ModuleSettingsName"/>, TASK-279): the unreadable copies and temporary files go by the same name.</param>
+    public ModuleSettingsStore(string directory, IRadKitLogger log, string fileName = FileName)
     {
         _directory = directory;
-        FilePath = Path.Combine(directory, FileName);
+        _fileName = fileName;
+        FilePath = Path.Combine(directory, fileName);
         _log = log;
     }
 
@@ -186,7 +190,7 @@ internal sealed class ModuleSettingsStore
     {
         try
         {
-            foreach (var earlier in Directory.EnumerateFiles(_directory, FileName + ".unreadable-*"))
+            foreach (var earlier in Directory.EnumerateFiles(_directory, _fileName + ".unreadable-*"))
                 if (File.ReadAllText(earlier) == text)
                     return earlier;
             var copy = $"{FilePath}.unreadable-{DateTimeOffset.Now:yyyyMMdd-HHmmss-fff}";
@@ -244,7 +248,7 @@ internal sealed class ModuleSettingsStore
     {
         try
         {
-            foreach (var stale in Directory.EnumerateFiles(_directory, FileName + ".*.tmp"))
+            foreach (var stale in Directory.EnumerateFiles(_directory, _fileName + ".*.tmp"))
                 if (File.GetLastWriteTimeUtc(stale) < DateTime.UtcNow.AddHours(-1))
                     File.Delete(stale);
         }

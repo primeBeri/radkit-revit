@@ -3,10 +3,11 @@ id: TASK-279
 title: >-
   Module settings: an opt-in separate settings file, for a breaking change in a
   module's settings shape
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-10T10:52:58Z'
-updated_date: '2026-12-17T00:26:35Z'
+updated_date: '2026-12-17T00:55:53Z'
 labels:
   - should-v1
 milestone: m-13
@@ -37,6 +38,12 @@ Owner question (MANUAL-CHECKS §2 item 5, 2026-12-10): should each module versio
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Self-approved under the owner's delegation (decision 2026-12-17: build for 1.0). Complex (SDK public surface, frozen at 1.0). Task 1 (TDD): IRadKitServiceProvider gains T GetSettings<T>(string name) and void SaveSettings<T>(T settings, string name) as default interface members answering as the unnamed ones do (defaults; a save does nothing). A name is 1-64 ASCII letters, digits, '-' or '_' (no dot, so never a path, '..' or an extension); null throws ArgumentNullException, any other bad name ArgumentException naming the rule, nothing read or written. Task 2: Core: ModuleSettingsStore takes its file name; RadKitServiceProvider validates and opens settings.{name}.huml beside settings.huml, one store per name. Task 3: SDK.Testing fake keeps one in-memory file per name, the unnamed one apart, and rejects what Core rejects (one Theory runs both). PublicAPI.Unshipped for SDK and SDK.Testing. Task 4: module-settings.md: when to use a named file (a breaking change in a class's shape, keyed by schema version or by Revit year) and when not. Verify: three years, format, docs; consumer-module check unaffected (additive DIMs). Review: Radberi-ProductionReadiness Pass 1.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

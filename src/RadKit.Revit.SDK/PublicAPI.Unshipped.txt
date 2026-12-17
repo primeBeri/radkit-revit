@@ -54,3 +54,5 @@ RadKit.Revit.SDK.CommandModifierKeys.None = 0 -> RadKit.Revit.SDK.CommandModifie
 RadKit.Revit.SDK.CommandModifierKeys.Shift = 4 -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.IRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.NullRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys
+RadKit.Revit.SDK.IRadKitServiceProvider.GetSettings<T>(string! name) -> T!
+RadKit.Revit.SDK.IRadKitServiceProvider.SaveSettings<T>(T! settings, string! name) -> void

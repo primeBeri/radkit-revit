@@ -73,7 +73,7 @@ public sealed class RoomSyncModule : IRadKitModule
     in Revit 2027 changed its type, an older version still serving Revit 2025 (say, one capped by
     `max-revit-version`) would read the new value as unreadable, fall back to its default, and write its own shape
     back on the next save. The two versions would then undo each other's value on every save. Removing a key is
-    safe: it stays in the file for the versions that still use it.
+    safe: it stays in the file for the versions that still use it. If a new key cannot do it, use a named file (below).
 - **Each call to `GetSettings` reads the file again**, so read once, keep the object, and save when it changes.
 - **It is plain text** in the roaming profile: keep no secrets in it.
 - **Saves are atomic.** A temporary file is written beside the old one and then moved over it, so a reader never
@@ -87,11 +87,35 @@ public sealed class RoomSyncModule : IRadKitModule
   - a value that can't be set keeps that property's default, with a warning naming its key. That covers a value of
     the wrong type, and one that your property's setter rejects.
 
+## A named file, for a clean break
+
+`GetSettings<T>(name)` and `SaveSettings<T>(settings, name)` read and write `settings.{name}.huml` beside
+`settings.huml`, with the same rules as the unnamed file: atomic saves, defaults on a missing or unreadable file, and
+the top-level keys of other classes kept. Each name is a file of its own; the unnamed file and other names are
+untouched.
+
+- **When:** a settings class must change shape in a way old and new versions cannot share, and an older version of
+  the module still serves another Revit year (one capped by `max-revit-version`). Give the new shape its own file,
+  named by its version (`"v2"`) or by the Revit year (`"revit2027"`), and the two versions stop undoing each other.
+  Copy the old values across once, the first time the new file is missing, if users would miss them.
+- **When not:** everything else. A named file is not shared with the module's other versions, so a value saved in
+  one year is not seen in another. Prefer a new key in the shared file.
+- **A name** is 1 to 64 characters, each an ASCII letter, a digit, `-` or `_`: never a path, a dot or an extension.
+  Anything else throws `ArgumentException` (null throws `ArgumentNullException`) before a file is touched. Names that
+  differ only in case are the same file.
+
+```csharp
+var layout = services.GetSettings<LayoutV2>("v2");   // settings.v2.huml, services as given to OnLoad
+layout.Columns = 3;
+services.SaveSettings(layout, "v2");
+```
+
 ## Tests and test doubles
 
 - **`FakeRadKitServiceProvider`** (SDK.Testing) keeps settings in memory, one set of keys for the module as the
   real file does: `GetSettings` returns a copy with the saved values. Seed it with `WithSettings(...)`. It copies
-  with System.Text.Json, so it does not reject the types Core rejects: keep to the list above.
+  with System.Text.Json, so it does not reject the types Core rejects: keep to the list above. It keeps each named
+  file apart (`WithSettings(settings, name)` seeds one) and rejects the names Core rejects, with the same message.
 - **An `IRadKitServiceProvider` you implement yourself** inherits defaults that keep nothing: `GetSettings`
   returns a new object and `SaveSettings` does nothing.
 

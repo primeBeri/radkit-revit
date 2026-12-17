@@ -44,7 +44,7 @@ public sealed class FakeRadKitServiceProvider : IRadKitServiceProvider
     private static readonly JsonSerializerOptions SettingsJson = new() { PropertyNameCaseInsensitive = true };
 
     /// <summary>
-    /// Seeds the settings <see cref="GetSettings{T}"/> returns, as if the module had saved them. Returns this provider
+    /// Seeds the settings <see cref="GetSettings{T}()"/> returns, as if the module had saved them. Returns this provider
     /// for chaining.
     /// </summary>
     public FakeRadKitServiceProvider WithSettings<T>(T settings) where T : class
@@ -60,7 +60,7 @@ public sealed class FakeRadKitServiceProvider : IRadKitServiceProvider
     /// <remarks>
     /// The copy is made with System.Text.Json, so this fake does not check RAD·kit's rules for a settings class: a
     /// property type RAD·kit rejects on save (an <see cref="object"/>, a <c>HashSet</c>) passes here. Keep to the
-    /// supported types listed on <see cref="IRadKitServiceProvider.GetSettings{T}"/>. And where two settings classes
+    /// supported types listed on <see cref="IRadKitServiceProvider.GetSettings{T}()"/>. And where two settings classes
     /// share a property name with different types, this throws <see cref="JsonException"/>; RAD·kit keeps that
     /// property's default and logs a warning.
     /// </remarks>
@@ -71,14 +71,62 @@ public sealed class FakeRadKitServiceProvider : IRadKitServiceProvider
     /// Overlays <paramref name="settings"/>' properties on the saved values, keeping the values other settings classes
     /// saved, as RAD·kit's settings file does. Held in memory: no file.
     /// </summary>
-    public void SaveSettings<T>(T settings) where T : class
+    public void SaveSettings<T>(T settings) where T : class => Overlay(_settings, settings);
+
+    private static void Overlay<T>(JsonObject target, T settings)
     {
         var saved = JsonSerializer.SerializeToNode(settings, SettingsJson)!.AsObject();
         foreach (var (name, value) in saved.ToList())
         {
             saved.Remove(name); // a node has one parent: detach it before it joins the saved set
-            _settings[name] = value;
+            target[name] = value;
         }
+    }
+
+    // The named files (settings.{name}.huml), each its own set of keys; names that differ only in case are one file.
+    private readonly Dictionary<string, JsonObject> _named = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The settings saved or seeded under <paramref name="name"/>, as <see cref="GetSettings{T}()"/> gives the unnamed
+    /// ones: a copy, with defaults for the rest. Held in memory: no file. A name RAD·kit rejects throws here too.
+    /// </summary>
+    public T GetSettings<T>(string name) where T : class, new()
+        => _named.TryGetValue(CheckName(name), out var saved) && saved.Count > 0
+            ? saved.Deserialize<T>(SettingsJson)!
+            : new T();
+
+    /// <summary>
+    /// Overlays <paramref name="settings"/>' properties on the values saved under <paramref name="name"/>, as
+    /// <see cref="SaveSettings{T}(T)"/> does for the unnamed ones; other names are untouched. Held in memory: no file.
+    /// A name RAD·kit rejects throws here too.
+    /// </summary>
+    public void SaveSettings<T>(T settings, string name) where T : class
+    {
+        CheckName(name);
+        if (!_named.TryGetValue(name, out var saved))
+            _named[name] = saved = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+        Overlay(saved, settings);
+    }
+
+    /// <summary>RAD·kit's rule for a settings file name, with its message: 1 to 64 ASCII letters, digits, '-' or '_'.</summary>
+    private static string CheckName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (name.Length is 0 or > 64 || !name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
+            throw new ArgumentException(
+                $"A settings file name is 1 to 64 characters, each an ASCII letter, a digit, '-' or '_'; '{name}' is not.",
+                nameof(name));
+        return name;
+    }
+
+    /// <summary>
+    /// Seeds the settings <see cref="GetSettings{T}(string)"/> returns for <paramref name="name"/>, as if the module had
+    /// saved them there. Returns this provider for chaining.
+    /// </summary>
+    public FakeRadKitServiceProvider WithSettings<T>(T settings, string name) where T : class
+    {
+        SaveSettings(settings, name);
+        return this;
     }
 
     /// <summary>Registers <paramref name="implementation"/> so <see cref="GetService{T}"/> returns it. Returns this provider for chaining.</summary>
