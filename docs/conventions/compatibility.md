@@ -71,6 +71,8 @@ that name gets CS0108 on its next build (an error under warnings-as-errors): nam
 a default that forwards to it (TASK-186): an implementer built against 0.9 must implement the `long` overload.
 1.0 adds `GetSettings<T>`/`SaveSettings<T>` to `IRadKitServiceProvider` as default members (TASK-086): an
 implementer that does not override them keeps no settings.
+1.0 adds `GetSettings<T>(string)`/`SaveSettings<T>(T, string)` to `IRadKitServiceProvider` as default members
+(TASK-279): an implementer that does not override them keeps no named settings and does not check the name.
 1.0 adds `ModifierKeys` to `IRevitCommandContext` as a default member returning `None` (TASK-351): a test double that
 does not override it reports a plain click.
 
@@ -95,7 +97,9 @@ policy is `off`), because an administrator's policy is meant to restrict
 older 1.x Cores: add one only if that is acceptable, else in a major.
 A module's `settings.huml` (TASK-086) holds the module's own keys, so the module owns its schema; RAD·kit promises
 the mapping: kebab-case keys, unknown keys ignored, a wrong-typed value keeping its default
-(`docs/conventions/module-settings.md`).
+(`docs/conventions/module-settings.md`). The same holds for a named file, `settings.{name}.huml` beside it (TASK-279):
+its path and the name rule (1 to 64 ASCII letters, digits, `-` or `_`, case-insensitive) are frozen. A 1.x Core may
+accept more names, never fewer, and never moves the files.
 In 1.x a key may be **added**, as optional with a default that keeps today's behaviour. A key is never removed or
 renamed, never changes type, and never changes its default. An unknown enum value keeps falling back as it does
 today (the lenient converters, `.claude/rules/huml-schema.md`), and a file that parses today keeps parsing to the same result.

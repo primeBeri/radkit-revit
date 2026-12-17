@@ -60,6 +60,16 @@ internal sealed class RadKitServiceProvider : IRadKitServiceProvider
     /// <inheritdoc/>
     public void SaveSettings<T>(T settings) where T : class => _settings.Save(settings);
 
+    /// <inheritdoc/>
+    public T GetSettings<T>(string name) where T : class, new() => Named(name).Load<T>();
+
+    /// <inheritdoc/>
+    public void SaveSettings<T>(T settings, string name) where T : class => Named(name).Save(settings);
+
+    // A named file (TASK-279). A store holds only paths, so one per call costs nothing; the name is checked first.
+    private ModuleSettingsStore Named(string name)
+        => new(_dataDirectory, _logger, ModuleSettingsName.FileFor(name));
+
     public IRadKitLogger GetLogger() => _logger;
     /// <summary>A snapshot of the module's manifest: changing it changes nothing in RAD·kit (TASK-186).</summary>
     public ModuleManifest GetManifest() => ManifestSnapshot.Of(_manifest);

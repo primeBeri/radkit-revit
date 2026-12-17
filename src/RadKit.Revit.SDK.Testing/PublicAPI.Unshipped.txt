@@ -56,3 +56,6 @@ RadKit.Revit.SDK.Testing.RevitSaveGuard.RefusedSaves.get -> System.Collections.G
 static RadKit.Revit.SDK.Testing.RevitSaveGuard.Install(Autodesk.Revit.UI.UIApplication! uiApplication) -> RadKit.Revit.SDK.Testing.RevitSaveGuard!
 RadKit.Revit.SDK.Testing.FakeRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.Testing.FakeRevitCommandContext.ModifierKeys.set -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.GetSettings<T>(string! name) -> T!
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.SaveSettings<T>(T! settings, string! name) -> void
+RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider.WithSettings<T>(T! settings, string! name) -> RadKit.Revit.SDK.Testing.FakeRadKitServiceProvider!

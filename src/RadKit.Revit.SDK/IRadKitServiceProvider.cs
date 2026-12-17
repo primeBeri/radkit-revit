@@ -22,8 +22,8 @@ public interface IRadKitServiceProvider
 
     /// <summary>
     /// Gets the module's data directory path, in the roaming profile (e.g., <c>%APPDATA%\RadKit\Revit\Data\{moduleId}\</c>).
-    /// Use this directory to persist module-specific files; for settings, <see cref="GetSettings{T}"/> and
-    /// <see cref="SaveSettings{T}"/> need no path.
+    /// Use this directory to persist module-specific files; for settings, <see cref="GetSettings{T}()"/> and
+    /// <see cref="SaveSettings{T}(T)"/> need no path.
     /// The directory is guaranteed to exist when this method is called.
     /// </summary>
     /// <remarks>
@@ -68,7 +68,7 @@ public interface IRadKitServiceProvider
     /// classes, or to its newer version in another Revit year. A nested class's keys are written whole. The write is
     /// atomic: a reader sees the old file or the new one, never a partial one.
     /// </summary>
-    /// <param name="settings">The settings object; see <see cref="GetSettings{T}"/> for the supported property
+    /// <param name="settings">The settings object; see <see cref="GetSettings{T}()"/> for the supported property
     /// types. A <see langword="null"/> value is saved as null, and loads as null.</param>
     /// <exception cref="System.NotSupportedException">A property's type is not supported, two properties would share a
     /// key, or the object contains itself; the message names the property. Nothing is written.</exception>
@@ -78,6 +78,44 @@ public interface IRadKitServiceProvider
     /// <exception cref="System.UnauthorizedAccessException">The file or its folder may not be written.</exception>
     /// <remarks>An implementer that does not override this keeps no settings: the call does nothing.</remarks>
     void SaveSettings<T>(T settings) where T : class { }
+
+    /// <summary>
+    /// Reads the module's settings from a named file, <c>settings.{name}.huml</c>, beside <c>settings.huml</c> in its
+    /// data directory. It behaves as <see cref="GetSettings{T}()"/> does, on a file of its own.
+    /// </summary>
+    /// <remarks>
+    /// <para>Use a named file only for a clean break: when a settings class must change a key's type or meaning, and
+    /// an older version of the module, still serving another Revit year, keeps the old shape. Name the file by the
+    /// shape's version (<c>"v2"</c>) or by the Revit year. The two versions then keep their own values instead of undoing
+    /// each other's on every save. For anything else keep to <see cref="GetSettings{T}()"/>: one file, shared by every
+    /// version and every Revit year.</para>
+    /// <para>An implementer that does not override this keeps no settings and does not check
+    /// <paramref name="name"/>: it returns a new <typeparamref name="T"/>.</para>
+    /// </remarks>
+    /// <typeparam name="T">The settings class, as for <see cref="GetSettings{T}()"/>.</typeparam>
+    /// <param name="name">The file's name: 1 to 64 characters, each an ASCII letter, a digit, <c>-</c> or <c>_</c>.
+    /// Names that differ only in case name the same file.</param>
+    /// <returns>The saved settings, or a new <typeparamref name="T"/> with its defaults, as for
+    /// <see cref="GetSettings{T}()"/>.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="name"/> is null.</exception>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is not a valid name. Nothing is read.</exception>
+    T GetSettings<T>(string name) where T : class, new() => new T();
+
+    /// <summary>
+    /// Saves <paramref name="settings"/> to a named file, <c>settings.{name}.huml</c>, beside <c>settings.huml</c> in
+    /// the module's data directory. It behaves as <see cref="SaveSettings{T}(T)"/> does, on a file of its own: the
+    /// unnamed file and other names are untouched.
+    /// </summary>
+    /// <remarks>See <see cref="GetSettings{T}(string)"/> for when to use a named file. An implementer that does not
+    /// override this keeps no settings and does not check <paramref name="name"/>: the call does nothing.</remarks>
+    /// <param name="settings">The settings object, as for <see cref="SaveSettings{T}(T)"/>.</param>
+    /// <param name="name">The file's name, as for <see cref="GetSettings{T}(string)"/>.</param>
+    /// <exception cref="System.ArgumentNullException"><paramref name="name"/> is null.</exception>
+    /// <exception cref="System.ArgumentException"><paramref name="name"/> is not a valid name. Nothing is written.</exception>
+    /// <exception cref="System.NotSupportedException">As for <see cref="SaveSettings{T}(T)"/>.</exception>
+    /// <exception cref="System.IO.IOException">As for <see cref="SaveSettings{T}(T)"/>.</exception>
+    /// <exception cref="System.UnauthorizedAccessException">As for <see cref="SaveSettings{T}(T)"/>.</exception>
+    void SaveSettings<T>(T settings, string name) where T : class { }
 
     /// <summary>
     /// Gets an output channel scoped to this module and the given command name.
