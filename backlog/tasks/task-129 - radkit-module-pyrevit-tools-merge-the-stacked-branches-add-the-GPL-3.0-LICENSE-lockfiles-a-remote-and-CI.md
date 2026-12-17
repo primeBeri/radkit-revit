@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-08T20:35:00Z'
-updated_date: '2026-12-15T12:08:34Z'
+updated_date: '2026-12-17T19:48:43Z'
 labels:
   - dx
   - module-family
@@ -59,6 +59,8 @@ Dependency found: AC#3 (lockfiles), AC#4 (CI) and AC#5 (onto the template, whose
 Owner answers (MANUAL-CHECKS, 2026-12-13): 1 B, a public repository as the GitHub-channel test module, seeded fresh (the nine existing commits carry the real address); 2 A, rename to the owner's author name with a family naming its origin, e.g. Radberi.Modules.PyRevitPorts.* / radberi.pyrevit-ports.*, tab 'pyRevit Ports', attribution kept in the README. Both happen with AC#5 (template move) after rc.1 publishes the SDK.
 
 2026-12-15, owner's v1 action: the module is to ship in the RAD·kit bundle (TASK-350, decision: bundled under its own GPL v3 licence). Its panel is 'pyRevit for RAD·kit' on the RAD·kit tab, which replaces the 'pyRevit Ports' tab from answer 2. The rename of its namespaces and ids to the owner's author name still stands. TASK-350.06 (bundling) depends on this task.
+
+2026-12-17, owner decision (MANUAL-CHECKS item 2, answer B): move early, locally. TASK-129's template move (.NET 10, the Radberi rename, 2027) goes ahead now against a local SDK pack, 0.9.1-local.1 in %LOCALAPPDATA%\RadKit\local-feed (nothing published), so TASK-350.02 (Pick) and TASK-350.05 (Tab Colouring) can be ported; the version switches to the real rc.1 when it exists. The pyRevit repository is committed locally only, never pushed (owner works locally; Claude publishes).
 <!-- SECTION:NOTES:END -->
 
 ## Comments

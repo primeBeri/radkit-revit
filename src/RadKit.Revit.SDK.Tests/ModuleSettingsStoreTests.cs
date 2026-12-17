@@ -294,6 +294,49 @@ public sealed class ModuleSettingsStoreTests : IDisposable
         AssertWarnedWith("big");
     }
 
+    /// <summary>
+    /// TASK-384 (owner, 2026-12-17): an integer setting takes an integer literal only, as Huml.Net 0.2.0 and
+    /// System.Text.Json do, so a hand-written 3.0 or 1e3 is not rounded into it. SaveSettings never writes one.
+    /// </summary>
+    [Theory]
+    [InlineData("count", "3.0")]
+    [InlineData("count", "1e3")]
+    [InlineData("count", "3.5")]
+    [InlineData("maybe-count", "3.0")]
+    [InlineData("big", "-0.0")]
+    public void AFloatLiteralForAnIntegerSetting_KeepsThatDefault_WithAWarning_AndTheRestLoads(string key, string literal)
+    {
+        File.WriteAllText(FilePath, $"""
+            {key}: {literal}
+            ratio: 2.5
+
+            """);
+
+        var loaded = Store().Load<Everything>();
+
+        Assert.Equal(0, loaded.Count);
+        Assert.Null(loaded.MaybeCount);
+        Assert.Equal(0L, loaded.Big);
+        Assert.Equal(2.5, loaded.Ratio);
+        AssertWarnedWith(key);
+    }
+
+    [Fact]
+    public void AWholeFloatLiteral_StillLoadsIntoAFloatingPointOrDecimalSetting()
+    {
+        File.WriteAllText(FilePath, """
+            ratio: 3.0
+            money: 1e3
+
+            """);
+
+        var loaded = Store().Load<Everything>();
+
+        Assert.Equal(3.0, loaded.Ratio);
+        Assert.Equal(1000m, loaded.Money);
+        AssertNoWarnings();
+    }
+
     [Fact]
     public void HandWrittenNanAndInf_Load_AndInfForAnInteger_KeepsThatDefault_WithAWarning()
     {
