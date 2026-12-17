@@ -4,13 +4,13 @@ title: Warn when re-staging a module version that crashed Revit
 status: To Do
 assignee: []
 created_date: '2026-12-10T17:06:10Z'
-updated_date: '2026-12-10T17:06:25Z'
+updated_date: '2026-12-17T00:26:37Z'
 labels:
-  - post-v1
-milestone: m-21
+  - should-v1
+milestone: m-4
 dependencies: []
 priority: low
-ordinal: 90170
+ordinal: 41800
 ---
 
 ## Description
@@ -32,4 +32,6 @@ Found while: TASK-178 (Pass 1 review). After a start-up rollback away from a ver
 
 <!-- SECTION:NOTES:BEGIN -->
 Triage (TASK-178 finish): Ideas, post-v1, low. Re-staging a crashed version needs a deliberate user action, and the next start keeps it out again only if its marker survived.
+
+Owner decision (2026-12-17, working through the decision tasks together): build it for 1.0. First establish how long the crash marker lives after a start-up rollback; ACs to write at planning.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T04:35:59Z'
-updated_date: '2026-12-10T04:44:57Z'
+updated_date: '2026-12-17T00:26:38Z'
 labels:
   - should-v1
 milestone: m-18
@@ -36,3 +36,9 @@ Found while: TASK-128 (review, out of scope). TASK-131's implementation notes na
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decision (2026-12-17, working through the decision tasks together): a written step in the RC checklist after RC-70 step 0, not automation in release.yml.
+<!-- SECTION:NOTES:END -->

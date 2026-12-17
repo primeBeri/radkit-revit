@@ -4,13 +4,13 @@ title: A post-download identity conflict is offered again at every check
 status: To Do
 assignee: []
 created_date: '2026-12-10T16:29:55Z'
-updated_date: '2026-12-10T16:32:23Z'
+updated_date: '2026-12-17T00:26:36Z'
 labels:
-  - post-v1
-milestone: m-21
+  - should-v1
+milestone: m-4
 dependencies: []
 priority: low
-ordinal: 90160
+ordinal: 41700
 ---
 
 ## Description
@@ -32,4 +32,6 @@ Found while: TASK-173 (Pass 1 O-2). A GitHub entry (no GUID) whose zip is anothe
 
 <!-- SECTION:NOTES:BEGIN -->
 Triage (Claude, TASK-173 finish): Ideas, post-v1. TASK-173 AC#2 chose naming the source; remembering failed (source, id, version) and falling back is a product call with UI and state to design, and the trigger (a GitHub repo publishing another module under an installed id) is a misconfiguration the named result already explains.
+
+Owner decision (2026-12-17, working through the decision tasks together): build it for 1.0. Remember a failed (source, id, version) as CoreUpdateHistory does for failed Cores, and fall back to the next-best entry. ACs to write at planning.
 <!-- SECTION:NOTES:END -->

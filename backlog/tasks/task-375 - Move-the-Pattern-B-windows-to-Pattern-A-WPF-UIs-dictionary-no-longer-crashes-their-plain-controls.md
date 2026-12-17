@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T16:06:48Z'
+updated_date: '2026-12-17T00:26:37Z'
 labels:
   - ui
   - post-v1
@@ -29,3 +30,9 @@ Found while: TASK-299 (2026-12-16). Pattern B (wpf.md) existed because a window-
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decision (2026-12-17, working through the decision tasks together): run the spike first. Capture one Pattern B dialog both ways (as is, and with ApplyWpfUiControls) in both themes on Revit 2026, for the owner to judge before any change lands.
+<!-- SECTION:NOTES:END -->

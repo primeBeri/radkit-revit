@@ -6,14 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T10:52:58Z'
-updated_date: '2026-12-11T14:19:28Z'
+updated_date: '2026-12-17T00:26:35Z'
 labels:
-  - post-v1
-milestone: m-21
+  - should-v1
+milestone: m-13
 dependencies: []
 priority: low
 type: feature
-ordinal: 94300
+ordinal: 41600
 ---
 
 ## Description
@@ -37,3 +37,9 @@ Owner question (MANUAL-CHECKS §2 item 5, 2026-12-10): should each module versio
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decision (2026-12-17, working through the decision tasks together): build it for 1.0. The named overloads join the public SDK surface frozen at 1.0 (TASK-131's baseline).
+<!-- SECTION:NOTES:END -->
