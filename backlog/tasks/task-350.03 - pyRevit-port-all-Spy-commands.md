@@ -1,11 +1,11 @@
 ---
 id: TASK-350.03
 title: 'pyRevit port: all Spy commands'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:08:03Z'
-updated_date: '2026-12-17T22:45:00Z'
+updated_date: '2026-12-17T23:47:25Z'
 labels:
   - pyrevit
   - must-v1
@@ -25,18 +25,18 @@ Part of the bundled pyRevit subset. pyRevit › Spy holds simple debugging tools
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every command in pyRevit's pyRevit › Spy group exists in the module, writing to RAD·kit's Output window with element links where pyRevit links elements
-- [ ] #2 Headless tests cover their formatting logic; a smoke on every year runs each
-- [ ] #3 The gap analysis lists each command and any gap it exposed
+- [x] #1 Every command in pyRevit's pyRevit › Spy group exists in the module, writing to RAD·kit's Output window with element links where pyRevit links elements
+- [x] #2 Headless tests cover their formatting logic; a smoke on every year runs each
+- [x] #3 The gap analysis lists each command and any gap it exposed
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -55,4 +55,12 @@ Listing run (Claude, 2026-12-17, with TASK-382's fix): List Elements chose 'Leve
 2027 leg (Claude, 2026-12-17, after TASK-129's template move; module now radberi.pyrevit-ports.tools on the RAD·kit tab, panel 'pyRevit for RAD·kit'): on Revit 2027.3, Find All Loaded Assemblies listed 602 assemblies (3179 ms) and List Elements chose 'Levels' through UI Automation (2 lines: Level 0 id 311 elevation 0, Level 1 id 694 elevation 13.12 ft, matching the model; 654 ms). Both commands were started with rvt-mcp PostCommand, as on 2025 and 2026. Re-run on the moved module: 2026.5 (429 assemblies; Levels, 2 lines), 2025.5 (423; Levels, 2 lines). No issue beyond the missing icons; each Revit closed cleanly. AC#2's smoke on every year is now met.
 
 Correction (Claude, 2026-12-17): the line above saying AC#2's smoke is met is wrong. AC#2 asks for a run of each command on every year; only List Elements and Find All Loaded Assemblies have run (on 2025.5, 2026.5 and 2027.3). Still owed: Open Journals Folder, Open Current Session Journal and Open Current Project Central Log on each year. They start Explorer or an editor, and the central log needs a workshared model. AC#2 stays unchecked.
+
+Opener leg (Claude, 2026-12-17 23:38-23:48): Open Journals Folder, Open Current Session Journal and Open Current Project Central Log run from the ribbon (rvt-mcp PostCommand) on Revit 2027.3, 2026.5 and 2025.5. Each year: Journals Folder opened the year's Journals folder in the default file manager (Output 'Opened …\Autodesk Revit {year}\Journals'); Session Journal opened the running journal (journal.0401 / 0965 / 0432) in Notepad++; Central Log on the non-workshared smoke model said 'Model is not workshared.' (Cancelled). With worksharing enabled on the scratch copy (2027, 2026), Revit returns an EMPTY central path until the model is saved as central, and the command printed 'The central model () is not a file on disk'. Fixed in the module (13fa0b2: an empty path is no central model); on 2026 it now says the model has no central model. R25/R26/R27 0 warnings, 149/149 tests each, format clean. Not reached in Revit: the found-a-.slog branch, because rvt-mcp refuses Save As central without a user; the .slog path is headless-tested (SpyPlanTests), and opening a real central is a step for the owner in MANUAL-CHECKS. The 2027 and 2026 Revits were killed at the save prompt their worksharing change raised (scratch copies only); 2025 closed cleanly. Startup each year: 5 modules active, 21 steps, 58 issues, all missing icons.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Ports pyRevit's five pyRevit › Spy commands into the local radberi.pyrevit-ports.tools module (radkit-module-pyrevit-tools, local commits only): List Elements (pyRevit's 32 listings, with element links), Find All Loaded Assemblies, Open Journals Folder, Open Current Session Journal and Open Current Project Central Log. Listings are built from plain records into SpyLines with headless tests (red first); the commands collect from Revit and render through IOutputChannel. Fixes over a straight port: Data Schema Entities values, built-in External Services by GUID, Fill Grids' foreground and background patterns, 64-bit Notepad++, a family-document guard, the Output cap, Graphic Styles' id test, an editor-start failure, and an empty central path. Verified: R25/R26/R27 warning-clean with 149 tests each; ProductionReadiness Pass 1 PASS after fixes; every command run on Revit 2025.5, 2026.5 and 2027.3. Owed to the owner: Open Current Project Central Log on a real workshared central (the .slog-found branch). Gaps logged: TASK-380, TASK-381, TASK-382 (done).
+<!-- SECTION:FINAL_SUMMARY:END -->
