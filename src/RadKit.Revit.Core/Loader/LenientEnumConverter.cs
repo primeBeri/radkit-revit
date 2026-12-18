@@ -187,7 +187,8 @@ internal sealed class LenientEnumConverterFactory : HumlConverterFactory
     public override bool CanConvert(Type typeToConvert) =>
         typeToConvert == typeof(SDK.ModuleStatus) ||
         typeToConvert == typeof(SDK.Config.ModuleHighlightMode) ||
-        typeToConvert == typeof(SDK.RadKitLogLevel?);
+        typeToConvert == typeof(SDK.RadKitLogLevel?) ||
+        typeToConvert == typeof(SDK.Config.OutputPresentation?);
 
     /// <inheritdoc />
     public override HumlConverter? CreateConverter(Type typeToConvert, HumlOptions options)
@@ -203,6 +204,10 @@ internal sealed class LenientEnumConverterFactory : HumlConverterFactory
         // to a fixed member, which the non-nullable LenientEnumConverter<T> cannot express.
         if (typeToConvert == typeof(SDK.RadKitLogLevel?))
             return new LenientNullableEnumConverter<SDK.RadKitLogLevel>("log-level");
+
+        // TASK-394: likewise absent on a typo, so a button inherits its module's output and a module Core's default.
+        if (typeToConvert == typeof(SDK.Config.OutputPresentation?))
+            return new LenientNullableEnumConverter<SDK.Config.OutputPresentation>("output");
 
         return null;
     }

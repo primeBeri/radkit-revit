@@ -80,6 +80,15 @@ internal static class UpdateResults
         return parts.Count == 0 ? "Nothing was applied" : string.Join(", ", parts);
     }
 
+    /// <summary>
+    /// How the run's Output block ends (TASK-394): Failed, which opens the window, when an item was rolled back, not
+    /// applied or failed; otherwise a toast.
+    /// </summary>
+    public static Output.CommandEnd EndOf(IReadOnlyList<UpdateItemResult> results)
+        => results.Any(r => r.Outcome is UpdateItemOutcome.RolledBack or UpdateItemOutcome.NotApplied or UpdateItemOutcome.Failed)
+            ? Output.CommandEnd.Failed
+            : Output.CommandEnd.Succeeded;
+
     public static string LabelOf(UpdateItemOutcome outcome) => outcome switch
     {
         UpdateItemOutcome.Updated => "Updated",

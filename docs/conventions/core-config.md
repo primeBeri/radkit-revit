@@ -19,6 +19,7 @@ see [`.claude/rules/huml.md`](https://github.com/primeBeri/radkit-revit/blob/mas
 | `log-to-file` | bool | `true` | Writes structured Serilog output to a rolling file sink. |
 | `log-directory` | string (path) | `%APPDATA%\RadKit\Revit\Logs` | Directory for log files. Environment variables and the `{year}` token are expanded after parse. |
 | `output-history-size` | int | `20` | Number of command blocks kept in the Output window's history ring. Values outside **[1, 1000]** are clamped by `OutputHistory` (not a validation error). Output written outside a command (from an event handler or `OnRevitStartup`) is kept apart, in up to 5 more blocks, so it never pushes out a command. |
+| `always-open-output` | bool | `false` | Opens the Output window for every command that writes output, whatever its module's `output:` key says. Off, a command whose module (or button) asks for `toast` shows a small notice on Revit's frame instead, which opens the window at that output when clicked. A command that throws, or ends failed having written output, opens the window either way. |
 
 ## The `{year}` token & side-by-side Revit versions (MV-03, TASK-081)
 
@@ -163,4 +164,5 @@ log-buffer-size: 10000
 log-to-file: true
 log-directory: "%APPDATA%\\RadKit\\Revit\\Logs"
 output-history-size: 50
+always-open-output: false
 ```

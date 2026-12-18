@@ -76,8 +76,10 @@ internal sealed class RadKitServiceProvider : IRadKitServiceProvider
     public string GetDataDirectory() => _dataDirectory;
 
     /// <inheritdoc/>
+    /// <remarks>Presents as the module's <c>output</c> says (TASK-394); the proxy sets a command's own value on the channel
+    /// it gets for each run.</remarks>
     public IOutputChannel GetOutputChannel(string commandName)
-        => new CoreOutputChannel(_manifest.Id, commandName);
+        => new CoreOutputChannel(_manifest.Id, commandName) { OpensWindow = OutputPresentationPolicy.OpensWindow(null, _manifest.Output) };
 
     /// <inheritdoc/>
     public T? GetService<T>() where T : class => CoreServices.Get<T>();

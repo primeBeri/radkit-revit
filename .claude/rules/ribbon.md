@@ -112,7 +112,7 @@ Exhausted placeholders resolve through `ResolveLeafProxyName`, so the diff can h
   Plan nothing for what is never built: a report claims a change. A top-level separator has no name or API item
   (`AddSeparator` returns nothing), so it can never be hidden: one removed in session stays until a restart.
 - Never present from the ribbon layer and never show per-button dialogs. Publish through
-  `RibbonSyncNotice.Publish(reports)`: one coalesced, non-modal Output-window block per batch, nothing
+  `RibbonSyncNotice.Publish(reports)`: one coalesced Output block per batch, shown as a toast (TASK-394), nothing
   when all outcomes are `Applied`.
 - A batch caller must pass `publishNotice: false` to `App.ReloadModuleAt`, aggregate the reports and
   publish once (as `DevReloadHandler` does), or a multi-module reload spams N notices.

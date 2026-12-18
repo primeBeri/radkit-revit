@@ -89,4 +89,12 @@ public class PulldownItem
     /// <see cref="ModuleHighlightMode.None"/> — indistinguishable from an explicit <c>"none"</c>.</para>
     /// </summary>
     public ModuleHighlightMode? Highlight { get; set; }
+
+    /// <summary>
+    /// Optional per-command output presentation for a <see cref="ButtonType.Push"/> item. <c>null</c>
+    /// (omitted) inherits the module-level <see cref="RadKit.Revit.SDK.ModuleManifest.Output"/>, not the pulldown's.
+    /// HUML key: <c>output</c>.
+    /// <para><b>Failure mode: soft-fail (same as <see cref="ButtonConfig.Output"/>).</b></para>
+    /// </summary>
+    public OutputPresentation? Output { get; set; }
 }

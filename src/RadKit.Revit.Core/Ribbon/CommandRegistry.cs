@@ -24,7 +24,7 @@ namespace RadKit.Revit.Core.Ribbon;
 /// </summary>
 internal static class CommandRegistry
 {
-    private const string ProxyKey = "RadKit.CommandRegistry.ProxyEntries.v3";
+    private const string ProxyKey = "RadKit.CommandRegistry.ProxyEntries.v4";
     private const string UrlKey = "RadKit.CommandRegistry.UrlEntries.v2";
     private const string AvailabilityKey = "RadKit.CommandRegistry.AvailabilityEntries.v2";
     private const string ModuleKey = "RadKit.CommandRegistry.ModuleAlcs.v2";
@@ -33,8 +33,8 @@ internal static class CommandRegistry
 
     // ---- AppDomain-backed accessors ----
 
-    private static ConcurrentDictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName)> ProxyEntries
-        => GetOrCreate<ConcurrentDictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName)>>(ProxyKey);
+    private static ConcurrentDictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName, bool OutputOpensWindow)> ProxyEntries
+        => GetOrCreate<ConcurrentDictionary<string, (Guid ModuleGuid, string CommandClass, string ButtonName, bool OutputOpensWindow)>>(ProxyKey);
 
     private static ConcurrentDictionary<string, string> UrlEntries
         => GetOrCreate<ConcurrentDictionary<string, string>>(UrlKey);
@@ -67,11 +67,14 @@ internal static class CommandRegistry
 
     // ---- Proxy (command) entries ----
 
-    public static void RegisterProxy(string proxyTypeName, Guid moduleGuid, string commandClass, string buttonName)
-        => ProxyEntries[proxyTypeName] = (moduleGuid, commandClass, buttonName);
+    /// <param name="outputOpensWindow">The command's <c>output</c>, resolved through its module's to Core's default: whether its
+    /// writes open the Output window (TASK-394).</param>
+    public static void RegisterProxy(string proxyTypeName, Guid moduleGuid, string commandClass, string buttonName,
+        bool outputOpensWindow)
+        => ProxyEntries[proxyTypeName] = (moduleGuid, commandClass, buttonName, outputOpensWindow);
 
     public static bool TryGetEntry(string proxyTypeName,
-        out (Guid ModuleGuid, string CommandClass, string ButtonName) entry)
+        out (Guid ModuleGuid, string CommandClass, string ButtonName, bool OutputOpensWindow) entry)
         => ProxyEntries.TryGetValue(proxyTypeName, out entry);
 
     // ---- URL (resource-link) entries ----

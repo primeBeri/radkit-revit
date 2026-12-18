@@ -358,7 +358,7 @@ internal static class UpdateModulesFlow
         {
             foreach (var download in downloads)
                 download.Content?.Dispose();
-            channel.EndCommand(UpdateResults.Summary(results));
+            channel.EndCommand(UpdateResults.Summary(results), UpdateResults.EndOf(results));
             try
             {
                 // ONE coalesced ribbon advisory for the whole batch (TASK-106).

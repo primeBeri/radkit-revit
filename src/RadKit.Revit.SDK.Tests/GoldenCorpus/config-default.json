@@ -8,6 +8,7 @@
     "DeveloperMode": false,
     "LogBufferSize": 10000,
     "OutputHistorySize": 20,
+    "AlwaysOpenOutput": false,
     "LogToFile": true,
     "LogDirectory": "%APPDATA%\\RadKit\\Revit\\Logs"
   },

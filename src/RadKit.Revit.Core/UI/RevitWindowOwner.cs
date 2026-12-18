@@ -34,6 +34,16 @@ internal static class RevitWindowOwner
         return byTitle != IntPtr.Zero ? byTitle : Process.GetCurrentProcess().MainWindowHandle;
     }
 
+    /// <summary>
+    /// Revit's frame from the API or by its title, else <see cref="IntPtr.Zero"/>: never the process's main window, which
+    /// at start-up can be the splash, and a window it owns would close with it (TASK-394's toast waits instead).
+    /// </summary>
+    internal static IntPtr FrameOrZero()
+    {
+        var fromApi = FromApi(App.Current?.LastUiApplication ?? Ribbon.CommandRegistry.CurrentUiApplication);
+        return fromApi != IntPtr.Zero ? fromApi : FindFrameByTitle();
+    }
+
     /// <summary>Gives <paramref name="window"/> Revit's frame as its owner; see <see cref="Handle"/>.</summary>
     internal static void Apply(Window window, UIApplication? app = null)
         => new WindowInteropHelper(window).Owner = Handle(app);

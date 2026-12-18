@@ -15,7 +15,8 @@
     "EntryType": "RadKit.Fixtures.ThrowingFixtureModule.ThrowingEntry",
     "Ribbon": [],
     "LogLevel": null,
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }

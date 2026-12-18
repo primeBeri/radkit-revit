@@ -33,6 +33,7 @@
                 "HelpUrl": "https://github.com/primeBeri/radkit-revit",
                 "Availability": null,
                 "Highlight": "Updated",
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -48,6 +49,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -63,6 +65,7 @@
                 "HelpUrl": null,
                 "Availability": "document-open",
                 "Highlight": null,
+                "Output": "Window",
                 "Items": [],
                 "Stacked": []
               },
@@ -78,6 +81,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -93,6 +97,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": "Updated",
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -108,6 +113,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -123,6 +129,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -138,6 +145,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [
                   {
                     "Type": "Push",
@@ -149,7 +157,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   },
                   {
                     "Type": "Separator",
@@ -161,7 +170,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   },
                   {
                     "Type": "Push",
@@ -173,7 +183,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   }
                 ],
                 "Stacked": []
@@ -190,6 +201,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [
                   {
                     "Type": "Push",
@@ -201,7 +213,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   },
                   {
                     "Type": "Push",
@@ -213,7 +226,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": "document-open",
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   }
                 ],
                 "Stacked": []
@@ -230,6 +244,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": [
                   {
@@ -244,6 +259,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": null,
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   },
@@ -259,6 +275,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": null,
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   }
@@ -276,6 +293,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": [
                   {
@@ -290,6 +308,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": null,
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   },
@@ -305,6 +324,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": null,
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   },
@@ -320,6 +340,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": "Updated",
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   }
@@ -337,6 +358,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -352,6 +374,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -367,6 +390,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -382,6 +406,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -397,6 +422,7 @@
                 "HelpUrl": null,
                 "Availability": "document-open",
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -412,6 +438,7 @@
                 "HelpUrl": null,
                 "Availability": "always",
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               }
@@ -421,7 +448,8 @@
       }
     ],
     "LogLevel": null,
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }

@@ -24,6 +24,12 @@ internal static class StartupUpdateReport
             .Select(g => $"{g.Count()} {Label(g.Key).ToLowerInvariant()}"));
 
     /// <summary>
+    /// How the block ends (TASK-394): Failed, which opens the window, unless every update applied; otherwise a toast.
+    /// </summary>
+    public static Output.CommandEnd EndOf(IEnumerable<StagedUpdateResult> results)
+        => results.All(r => r.Outcome == StagedUpdateOutcome.Applied) ? Output.CommandEnd.Succeeded : Output.CommandEnd.Failed;
+
+    /// <summary>
     /// The updates still pending when the report is written: a start-up step they needed failed, so they
     /// were neither kept nor rolled back. Their journals stay, and the next start rolls them back.
     /// </summary>

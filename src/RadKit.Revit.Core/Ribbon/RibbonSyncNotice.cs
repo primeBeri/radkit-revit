@@ -26,6 +26,6 @@ internal static class RibbonSyncNotice
         channel.WriteHeader("Ribbon changes");
         foreach (var line in lines)
             channel.WriteLine(line);
-        channel.EndCommand("see details above");
+        channel.EndCommand("see details above", CommandEnd.Succeeded); // a notice: a toast (TASK-394)
     }
 }

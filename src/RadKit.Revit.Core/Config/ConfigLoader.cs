@@ -273,7 +273,9 @@ public static class ConfigLoader
             "log-to-file: true\n" +
             $"log-directory: \"{logDir}\"\n" +
             "# Output window: number of command blocks kept in history (1–1000).\n" +
-            "output-history-size: 20\n";
+            "output-history-size: 20\n" +
+            "# Output window: open it for every command's output, not only for errors and the commands that ask for it.\n" +
+            "always-open-output: false\n";
 
         File.WriteAllText(configPath, defaultContent);
     }

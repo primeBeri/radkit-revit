@@ -15,7 +15,8 @@
     "EntryType": "TestModule.TestModule",
     "Ribbon": [],
     "LogLevel": "Debug",
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }

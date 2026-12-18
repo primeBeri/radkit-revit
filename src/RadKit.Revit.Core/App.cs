@@ -123,7 +123,8 @@ public class App : ExternalApplication, ICoreStartupHost
         var channel = new CoreOutputChannel("Core", "Module Reload");
         channel.BeginCommand("Module reload");
         channel.WriteLine(warning);
-        channel.EndCommand(reloaded ? "reloaded; restart Revit when convenient" : "not reloaded: restart Revit");
+        channel.EndCommand(reloaded ? "reloaded; restart Revit when convenient" : "not reloaded: restart Revit",
+            reloaded ? Output.CommandEnd.Succeeded : Output.CommandEnd.Failed); // a refusal opens the window (TASK-394)
     }
 
     /// <summary>Disables a module by GUID (persists across restarts). Callable from management commands.</summary>
@@ -224,7 +225,7 @@ public class App : ExternalApplication, ICoreStartupHost
             var channel = new CoreOutputChannel("Core", "Module Enable");
             channel.BeginCommand("Module enable");
             channel.WriteLine(warning);
-            channel.EndCommand("not enabled: restart Revit");
+            channel.EndCommand("not enabled: restart Revit", Output.CommandEnd.Failed);
         }
         if (report is not null)
             RibbonSyncNotice.Publish(new[] { report });
@@ -292,6 +293,7 @@ public class App : ExternalApplication, ICoreStartupHost
                 ModuleLoader.UseConfig(_config);
                 // Size the Output history ring before any output is produced (History is created lazily).
                 OutputState.Instance.ConfigureHistorySize(_config.OutputHistorySize);
+                OutputPresenter.Default.AlwaysOpenOutput = _config.AlwaysOpenOutput; // TASK-394
                 break;
 
             case StartupStep.InitializeLogging:
@@ -545,7 +547,8 @@ public class App : ExternalApplication, ICoreStartupHost
                 channel.WriteLine(outcome.Text);
             }
         }
-        channel.EndCommand(warnings == 0 ? "Core update: done" : $"Core update: {warnings} warning(s); see bootstrap.log");
+        channel.EndCommand(warnings == 0 ? "Core update: done" : $"Core update: {warnings} warning(s); see bootstrap.log",
+            warnings == 0 ? Output.CommandEnd.Succeeded : Output.CommandEnd.Failed);
     }
 
     /// <summary>
@@ -560,7 +563,7 @@ public class App : ExternalApplication, ICoreStartupHost
         channel.BeginCommand(Updates.StartupUpdateReport.Title);
         foreach (var line in Updates.StartupUpdateReport.ComposeLines(results))
             channel.WriteLine(line);
-        channel.EndCommand(Updates.StartupUpdateReport.Summary(results));
+        channel.EndCommand(Updates.StartupUpdateReport.Summary(results), Updates.StartupUpdateReport.EndOf(results));
     }
 
     /// <summary>
@@ -575,11 +578,12 @@ public class App : ExternalApplication, ICoreStartupHost
         foreach (var marker in keptOut)
             Log.Information("{ModuleId} {Version} was kept out: Revit stopped while it was loading ({Phase}; crash marker {Marker})",
                 marker.ModuleId, marker.Version, marker.Phase?.ToString() ?? "unknown phase", marker.Path);
-        var channel = new Output.CoreOutputChannel("Core", "Module Loading");
+        // A module kept out of the session is an error the user must see: the window, not a toast (TASK-394).
+        var channel = new Output.CoreOutputChannel("Core", "Module Loading") { OpensWindow = true };
         channel.BeginCommand(Loader.CrashMarkerReport.Title);
         foreach (var line in Loader.CrashMarkerReport.Lines(keptOut))
             channel.WriteLine(line);
-        channel.EndCommand($"{keptOut.Count} module(s) not loaded.");
+        channel.EndCommand($"{keptOut.Count} module(s) not loaded.", Output.CommandEnd.Succeeded);
     }
 
     /// <summary>Logs every failed or skipped startup step, then one summary line.</summary>
@@ -671,9 +675,9 @@ public class App : ExternalApplication, ICoreStartupHost
                 else
                     Log.Information("Update check: {Summary}", summary);
 
-                // A notice opens the Output window, so it is written only when there is something to install
+                // A notice shows a toast (TASK-394), and is written only when there is something to install
                 // (naming any failed source). A failure alone stays in the log: an unreachable share writes no
-                // stamp, and the window would otherwise open at every start.
+                // stamp, and the notice would otherwise come at every start.
                 if (plan.Rows.Count == 0)
                     return;
                 var dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -708,7 +712,7 @@ public class App : ExternalApplication, ICoreStartupHost
             channel.WriteLine(failed);
         foreach (var line in Updates.UpdatePolicyText.NoticeClosingLines(policy, awaitingCore: plan.AwaitingCore.Count > 0))
             channel.WriteLine(line);
-        channel.EndCommand(summary);
+        channel.EndCommand(summary, Output.CommandEnd.Succeeded); // a notice: a toast (TASK-394)
     }
 
     public override void OnShutdown()

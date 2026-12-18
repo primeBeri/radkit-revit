@@ -17,3 +17,4 @@ log-buffer-size: 5000
 log-to-file: false
 log-directory: "D:\\Logs\\RadKit"
 output-history-size: 50
+always-open-output: true

@@ -33,6 +33,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": "None",
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               }
@@ -42,7 +43,8 @@
       }
     ],
     "LogLevel": null,
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }

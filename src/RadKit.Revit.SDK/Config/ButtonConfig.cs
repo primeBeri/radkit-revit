@@ -116,6 +116,16 @@ public class ButtonConfig
     public ModuleHighlightMode? Highlight { get; set; }
 
     /// <summary>
+    /// Optional per-command output presentation. <c>null</c> (omitted) inherits the module-level
+    /// <see cref="RadKit.Revit.SDK.ModuleManifest.Output"/>. HUML key: <c>output</c>. Applies to
+    /// <see cref="ButtonType.Push"/> buttons, top-level or stacked; a dropdown item sets its own on
+    /// <see cref="PulldownItem.Output"/>.
+    /// <para><b>Failure mode: soft-fail.</b> An unrecognised value logs a warning and reads as absent, so the button
+    /// inherits the module's value.</para>
+    /// </summary>
+    public OutputPresentation? Output { get; set; }
+
+    /// <summary>
     /// Nested items for pulldown and split buttons. Applies to <see cref="ButtonType.Pulldown"/>
     /// and <see cref="ButtonType.SplitButton"/> only; either needs at least one, or
     /// <see cref="RadKit.Revit.SDK.ModuleManifest.ValidateRibbon"/> warns.

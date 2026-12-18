@@ -134,8 +134,17 @@ internal sealed class OutputState
     /// Closes the running command's block in <see cref="History"/>, recording its outcome and elapsed
     /// time. A no-op for a silent command. Marshals to the UI dispatcher.
     /// </summary>
-    public void EndCommand(string outcome, DateTimeOffset endedAt) =>
-        InvokeChangingTheOpenBlock(() => History.EndCommand(outcome, endedAt));
+    /// <param name="ended">Called on the UI thread with the block closed (<see langword="null"/> for a silent command), in
+    /// the same step, so it sees the block as the end left it (TASK-394).</param>
+    public void EndCommand(string outcome, DateTimeOffset endedAt, Action<OutputCommandBlock?>? ended = null) =>
+        InvokeChangingTheOpenBlock(() =>
+        {
+            var block = History.EndCommand(outcome, endedAt);
+            ended?.Invoke(block);
+        });
+
+    /// <summary>Runs <paramref name="action"/> on the UI thread behind input, after the writes already queued (TASK-394).</summary>
+    public void PostBehindInput(Action action) => _ui.Post(action, behindInput: true);
 
     // -----------------------------------------------------------------------
     // Writes to a full command block (TASK-338)

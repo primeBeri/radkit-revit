@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using System.Text;
-using RadKit.Revit.Core.UI;
 using RadKit.Revit.SDK;
 
 namespace RadKit.Revit.Core.Output;
@@ -61,6 +60,12 @@ public sealed class CoreOutputChannel : IOutputChannel
         _commandName = commandName;
     }
 
+    /// <summary>
+    /// Whether this channel's writes open the Output window at once (TASK-394). The proxy sets it to the command's own
+    /// <c>output</c> value on the fresh channel it gets for each run.
+    /// </summary>
+    internal bool OpensWindow { get; set; }
+
     // -----------------------------------------------------------------------
     // IOutputChannel
     // -----------------------------------------------------------------------
@@ -70,7 +75,7 @@ public sealed class CoreOutputChannel : IOutputChannel
     {
         OutputState.Instance.AppendOutput(
             new OutputEntry(_moduleId, _commandName, message, OutputEntryKind.Line));
-        OutputWindow.EnsureVisibleForOutput();
+        OutputPresenter.Default.Written(OpensWindow);
     }
 
     /// <inheritdoc/>
@@ -85,7 +90,7 @@ public sealed class CoreOutputChannel : IOutputChannel
     {
         OutputState.Instance.AppendOutput(
             new OutputEntry(_moduleId, _commandName, title, OutputEntryKind.Header));
-        OutputWindow.EnsureVisibleForOutput();
+        OutputPresenter.Default.Written(OpensWindow);
     }
 
     /// <inheritdoc/>
@@ -94,7 +99,7 @@ public sealed class CoreOutputChannel : IOutputChannel
         var text = string.IsNullOrEmpty(label) ? id.ToString(CultureInfo.InvariantCulture) : label;
         OutputState.Instance.AppendOutput(
             new OutputEntry(_moduleId, _commandName, text, OutputEntryKind.ElementLink) { ElementIdValue = id });
-        OutputWindow.EnsureVisibleForOutput();
+        OutputPresenter.Default.Written(OpensWindow);
     }
 
     /// <inheritdoc/>
@@ -162,6 +167,10 @@ public sealed class CoreOutputChannel : IOutputChannel
     /// block's metadata at display time: the history derives elapsed from the block's start to this end
     /// timestamp, so no caller-supplied duration is needed.
     /// </summary>
-    internal void EndCommand(string outcome) =>
-        OutputState.Instance.EndCommand(outcome, DateTimeOffset.Now);
+    /// <param name="outcome">The footer's phrase.</param>
+    /// <param name="end">How the command ended: a failure opens the Output window whatever the channel's presentation
+    /// (TASK-394); otherwise the block shows as <see cref="OpensWindow"/> says.</param>
+    internal void EndCommand(string outcome, CommandEnd end) =>
+        OutputState.Instance.EndCommand(outcome, DateTimeOffset.Now,
+            block => OutputPresenter.Default.CommandEnded(block, OpensWindow, end));
 }

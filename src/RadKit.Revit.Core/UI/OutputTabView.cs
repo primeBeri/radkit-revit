@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using RadKit.Revit.Core.Output;
@@ -95,6 +96,18 @@ internal sealed class OutputTabView : Grid
     {
         _selection.Select(mode);
         _pane.ShowView(mode, OutputState.Instance.History);
+    }
+
+    /// <summary>
+    /// Pins the view to the block with <paramref name="sequence"/>, as if its row were clicked (TASK-394: a toast's
+    /// click). A block since evicted falls back to the last command.
+    /// </summary>
+    public void ShowBlock(long sequence)
+    {
+        var history = OutputState.Instance.History;
+        var mode = history.Blocks.Any(b => b.Sequence == sequence) ? OutputViewMode.Pinned(sequence) : OutputViewMode.LastCommand;
+        _list.SetSelectedMode(mode);
+        OnUserSelected(mode);
     }
 
     // -----------------------------------------------------------------------

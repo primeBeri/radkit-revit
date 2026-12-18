@@ -8,6 +8,7 @@ using Autodesk.Revit.UI;
 using RadKit.Revit.Core.Commands;
 using RadKit.Revit.Core.Icons;
 using RadKit.Revit.Core.Loader;
+using RadKit.Revit.Core.Output;
 using RadKit.Revit.SDK.Config;
 using Serilog;
 
@@ -410,7 +411,7 @@ internal static class RibbonBuilder
             {
                 if (ribbonState.PanelFor(action.Panel) is not { } panel) continue;
                 var ctx = new ButtonBuildContext(
-                    action.Panel.Panel, moduleGuid, assemblyPath, isDark, moduleIconDir, ribbonState);
+                    action.Panel.Panel, moduleGuid, assemblyPath, isDark, moduleIconDir, ribbonState, manifest.Output);
                 Guard(action.Panel.Panel, action.Button.Name,
                     () => ApplyButtonAction(action, panel, ctx, newIconsByProxyName, panelsWithNewItems, report));
             }
@@ -1104,7 +1105,8 @@ internal static class RibbonBuilder
                     if (proxyType is null)
                         return BuildExhaustedPlaceholder("command", button.Name, button.Text, button.Icon, ctx, small);
 
-                    CommandRegistry.RegisterProxy(proxyType.FullName!, ctx.ModuleGuid, button.Command, button.Name);
+                    CommandRegistry.RegisterProxy(proxyType.FullName!, ctx.ModuleGuid, button.Command, button.Name,
+                        OutputPresentationPolicy.OpensWindow(button.Output, ctx.ModuleOutput));
 
                     var data = new PushButtonData(proxyType.FullName!, button.Text ?? button.Name, ctx.AssemblyPath, proxyType.FullName!)
                     {
@@ -1419,7 +1421,8 @@ internal static class RibbonBuilder
                         break;
                     }
 
-                    CommandRegistry.RegisterProxy(proxyType.FullName!, ctx.ModuleGuid, item.Command, item.Name);
+                    CommandRegistry.RegisterProxy(proxyType.FullName!, ctx.ModuleGuid, item.Command, item.Name,
+                        OutputPresentationPolicy.OpensWindow(item.Output, ctx.ModuleOutput));
 
                     var childData = new PushButtonData(
                         proxyType.FullName!,
@@ -1521,7 +1524,8 @@ internal static class RibbonBuilder
                         // and owns no proxy slot — nothing to re-register (TASK-036).
                         var proxyType = ProxyTypePool.AssignCommandSlot(moduleGuid, leaf.PanelName, leaf.Name);
                         if (proxyType is null) break;
-                        CommandRegistry.RegisterProxy(proxyType.FullName!, moduleGuid, leaf.Command!, leaf.Name);
+                        CommandRegistry.RegisterProxy(proxyType.FullName!, moduleGuid, leaf.Command!, leaf.Name,
+                            OutputPresentationPolicy.OpensWindow(leaf.Output, record.Manifest.Output));
                         // Re-register availability — AvailabilityEntries are not cleared by UnregisterModule
                         // (slot names carry no GUID), so this overwrites with the same value; harmless.
                         _ = ResolveAvailability(leaf.Availability, moduleGuid, leaf.PanelName, leaf.Name);

@@ -56,3 +56,12 @@ RadKit.Revit.SDK.IRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.Comma
 RadKit.Revit.SDK.NullRevitCommandContext.ModifierKeys.get -> RadKit.Revit.SDK.CommandModifierKeys
 RadKit.Revit.SDK.IRadKitServiceProvider.GetSettings<T>(string! name) -> T!
 RadKit.Revit.SDK.IRadKitServiceProvider.SaveSettings<T>(T! settings, string! name) -> void
+RadKit.Revit.SDK.Config.ButtonConfig.Output.get -> RadKit.Revit.SDK.Config.OutputPresentation?
+RadKit.Revit.SDK.Config.ButtonConfig.Output.set -> void
+RadKit.Revit.SDK.Config.OutputPresentation
+RadKit.Revit.SDK.Config.OutputPresentation.Toast = 0 -> RadKit.Revit.SDK.Config.OutputPresentation
+RadKit.Revit.SDK.Config.OutputPresentation.Window = 1 -> RadKit.Revit.SDK.Config.OutputPresentation
+RadKit.Revit.SDK.Config.PulldownItem.Output.get -> RadKit.Revit.SDK.Config.OutputPresentation?
+RadKit.Revit.SDK.Config.PulldownItem.Output.set -> void
+RadKit.Revit.SDK.ModuleManifest.Output.get -> RadKit.Revit.SDK.Config.OutputPresentation?
+RadKit.Revit.SDK.ModuleManifest.Output.set -> void

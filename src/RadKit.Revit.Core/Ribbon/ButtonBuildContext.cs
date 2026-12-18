@@ -18,7 +18,8 @@ internal readonly record struct ButtonBuildContext(
     string AssemblyPath,
     bool IsDark,
     string ModuleIconDir,
-    ModuleRibbonState RibbonState)
+    ModuleRibbonState RibbonState,
+    SDK.Config.OutputPresentation? ModuleOutput)
 {
     /// <summary>
     /// Derives the context for one panel of <paramref name="record"/>'s ribbon — the same
@@ -32,5 +33,6 @@ internal readonly record struct ButtonBuildContext(
             assemblyPath,
             UIThemeManager.CurrentTheme == UITheme.Dark,
             Path.Combine(record.DirectoryPath, "icons"),
-            ModuleRibbonRegistry.GetOrCreate(record));
+            ModuleRibbonRegistry.GetOrCreate(record),
+            record.Manifest.Output);
 }

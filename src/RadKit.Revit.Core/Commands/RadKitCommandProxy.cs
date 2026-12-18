@@ -95,7 +95,7 @@ public class RadKitCommandProxy : IExternalCommand
                 var result = instance.Execute(commandData, ref message, elements);
 
                 sw.Stop();
-                radkitChannel?.EndCommand(OutcomePhrase(result));
+                radkitChannel?.EndCommand(OutcomePhrase(result), EndOf(result));
                 switch (result)
                 {
                     case Result.Succeeded:
@@ -120,9 +120,9 @@ public class RadKitCommandProxy : IExternalCommand
                 if (radkitChannel is not null)
                 {
                     // RadKitCommandBase command — write a structured traceback to the Output pane
-                    // and auto-open the window on the Output tab (TASK-2.2, AC #1-#3, #5).
+                    // and auto-open the window on the Output tab (TASK-2.2, AC #1-#3, #5), whatever its output value.
                     radkitChannel.WriteError(ex);
-                    radkitChannel.EndCommand("failed");
+                    radkitChannel.EndCommand("failed", CommandEnd.Threw);
                     OutputWindow.ShowOrActivate(showOutputTab: true);
                     message = "[RadKit] Command failed — see the Output window for details.";
                 }
@@ -156,7 +156,7 @@ public class RadKitCommandProxy : IExternalCommand
     /// A <see cref="RadKitCommandBase"/> command's module has no registered services, so it could not be initialised.
     /// </exception>
     internal static IExternalCommand ResolveAndInitialize(
-        (Guid ModuleGuid, string CommandClass, string ButtonName) entry,
+        (Guid ModuleGuid, string CommandClass, string ButtonName, bool OutputOpensWindow) entry,
         (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile) moduleInfo,
         UIApplication app,
         CommandModifierKeys modifierKeys,
@@ -195,12 +195,22 @@ public class RadKitCommandProxy : IExternalCommand
 
             var channel = services.GetOutputChannel(entry.ButtonName);
             radkitChannel = channel as CoreOutputChannel;
+            if (radkitChannel is not null)
+                radkitChannel.OpensWindow = entry.OutputOpensWindow; // the command's own output value (TASK-394)
             var context = new RevitCommandContext(app, modifierKeys);
             initializer.Initialize(channel, services.GetLogger(), services, context);
         }
 
         return instance;
     }
+
+    /// <summary>Maps a command <see cref="Result"/> to how it ended, for the output presentation (TASK-394).</summary>
+    private static CommandEnd EndOf(Result result) => result switch
+    {
+        Result.Succeeded => CommandEnd.Succeeded,
+        Result.Cancelled => CommandEnd.Cancelled,
+        _ => CommandEnd.Failed,
+    };
 
     /// <summary>Maps a command <see cref="Result"/> to the phrase used in the output-block footer.</summary>
     private static string OutcomePhrase(Result result) => result switch

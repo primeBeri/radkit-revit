@@ -490,7 +490,7 @@ internal sealed class ModuleManagementDialog : Window
         var channel = new Output.CoreOutputChannel("Core", ModuleRemovalText.Title);
         channel.BeginCommand(ModuleRemovalText.Title);
         channel.WriteLine(ModuleRemovalText.Result(model.Title, result, deleteData, dataProblem, dataDirectory));
-        channel.EndCommand(refused ? "Not removed." : "Removed.");
+        channel.EndCommand(refused ? "Not removed." : "Removed.", refused ? Output.CommandEnd.Failed : Output.CommandEnd.Succeeded);
 
         if (!refused)
             _modules.Remove(record);

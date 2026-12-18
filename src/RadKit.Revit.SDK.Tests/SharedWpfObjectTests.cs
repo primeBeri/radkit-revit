@@ -20,6 +20,10 @@ public sealed class SharedWpfObjectTests
     {
         ["RadKit.Revit.Core.UI.OutputWindow._instance"] =
             "Revit's one Output window, opened by ShowOrActivate and EnsureVisible on Revit's UI thread; no headless test opens it",
+        ["RadKit.Revit.Core.UI.OutputToast._current"] =
+            "The toast up, set only by OutputToast.Show on Revit's UI thread; the headless tests build their own toasts",
+        ["RadKit.Revit.Core.UI.OutputToast._waitForFrame"] =
+            "Waits for Revit's frame at start-up, made only by OutputToast.Show on Revit's UI thread; no headless test calls it",
     };
 
     [StaFact]

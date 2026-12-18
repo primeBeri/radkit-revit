@@ -15,7 +15,8 @@
     "EntryType": "RadKit.Fixtures.PrivateDepFixtureModule.PrivateDepEntry",
     "Ribbon": [],
     "LogLevel": null,
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }
