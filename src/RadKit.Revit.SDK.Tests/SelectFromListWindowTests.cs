@@ -142,6 +142,29 @@ public sealed class SelectFromListWindowTests
     }
 
     [StaFact]
+    public void TickedRows_FilteredOut_LeaveTheListWithoutAnError()
+    {
+        // TASK-392: WPF-UI's check box holds an animation on its tick's Tag. A ticked row the list removed (the filter
+        // gives it a new ItemsSource; in Revit, scrolling a row out of view did the same) left the window, and with it the
+        // window's WPF-UI style: the box dropped its template, the animation read Tag's default (null) and threw, on
+        // Revit's dispatcher, which ended Revit.
+        var model = new SelectionListModel(Enumerable.Range(0, 300).Select(i =>
+            new SelectionListModel.Row(i, $"Category {i}", subLabel: null, isChecked: true, elementIdValue: null)));
+        var w = Open(model);
+        try
+        {
+            var first = Descendants<CheckBox>(w).First();
+            Descendants<TextBox>(w).First(t => !t.IsReadOnly).Text = "Category 29";
+            var deadline = DateTime.UtcNow.AddSeconds(10); // bounds a hang only (testing.md)
+            while (Window.GetWindow(first) is not null && DateTime.UtcNow < deadline)
+                Idle();
+            Assert.Null(Window.GetWindow(first));
+            Assert.True(first.IsChecked);
+        }
+        finally { w.Close(); }
+    }
+
+    [StaFact]
     public void CheckingARowsModel_ChecksItsRealisedCheckBox()
     {
         var model = Sheets(20);

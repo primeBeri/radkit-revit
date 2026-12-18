@@ -50,9 +50,12 @@ TASK-298 seeds `DefaultIconFontSize`, `WpfUiIntegrationTests`).
 - Keep out with `DialogChrome.KeepOwnLook` (an explicit empty style) what WPF-UI would draw as an input: a selectable
   label `TextBox`, the Output `RichTextBox`, the Log `DataGrid` (and its header presenter); and a `ScrollViewer` under
   `ThemeScrollBars`, since WPF-UI lays the bar over the content and ours is opaque (`AScrollingDialogsContent_…`).
-- A list's check box: `DialogChrome.ListCheckBox()` in a scope with `DialogChrome.UseCompactCheckBoxes`, or WPF-UI's
-  32 px minimum height makes each row 38 px. Its size keys are dynamic resources; set the minimums **on the control**,
-  since a rebuilt row loses values set later and the template's no-content trigger (`MinWidth` 30) beats a style setter.
+- A list's check box: `DialogChrome.ListCheckBox(window)` in a scope with `DialogChrome.UseCompactCheckBoxes`, or WPF-UI's
+  32 px minimum height makes each row 38 px. Its size keys are dynamic resources; set the minimums **on the control**
+  (the template's no-content trigger, `MinWidth` 30, beats a style setter).
+- Give a WPF-UI `CheckBox` that can leave its window while it is open (a virtualised row, a cleared panel) the window's
+  style as a local `Style`: implicitly styled, it drops the template on the way out and the tick's held `Tag` animation
+  throws, which ends Revit (TASK-392).
 - Never use WPF-UI `FluentWindow`/`TitleBar`: `OutputWindow`'s custom title bar is `WindowStyle=None` +
   `WindowChrome`, with every caption control `WindowChrome.SetIsHitTestVisibleInChrome(true)`; custom non-client
   chrome in Revit's owned-window host needs manual verification (fallback: default OS chrome + tab-strip pin).

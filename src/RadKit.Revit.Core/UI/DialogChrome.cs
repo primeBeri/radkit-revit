@@ -354,11 +354,16 @@ internal static class DialogChrome
     /// A check box for a list row, with no content of its own (the row's label sits beside it): no minimum height or
     /// width and no padding, so the row keeps its own height, and 6 px to the label. Set here, on the control: a local
     /// value outranks the template's trigger that gives a content-less check box a 30 px minimum width.
+    /// <para>It takes <paramref name="window"/>'s WPF-UI style as a local value (TASK-392): a box a list removes leaves the
+    /// window, and with only the implicit style it would drop WPF-UI's template on the way out, whose held tick animation
+    /// on <c>Tag</c> then throws and, on Revit's dispatcher, ends Revit. Null when the window's merge failed: Aero2's
+    /// template has no animation.</para>
     /// </summary>
-    internal static CheckBox ListCheckBox()
+    internal static CheckBox ListCheckBox(FrameworkElement window)
     {
         var check = new CheckBox
         {
+            Style = window.TryFindResource(typeof(CheckBox)) as Style,
             MinHeight = 0,
             MinWidth = 0,
             Padding = new Thickness(0),

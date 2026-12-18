@@ -345,6 +345,21 @@ row grew from 22 to 38 px. A 16 px box (`CheckBoxWidth`/`CheckBoxHeight`, dynami
 (`CheckBoxIconSize`), and no minimum height, width or padding on the control, gives 22 px again. The first attempt set
 those on the boxes after the window was built: the list rebuilt its rows and they were lost, and its labels (read-only
 TextBoxes) took WPF-UI's input style (`MinHeight` 24, an accent underline), which kept rows at 30 px. The template's
-"no content -> `MinWidth` 30" trigger beats a style setter but not a local value, hence `ListCheckBox()`.
+"no content -> `MinWidth` 30" trigger beats a style setter but not a local value, hence `ListCheckBox()`, and a rebuilt row loses values set later.
 Read-only views (those labels, the Output `RichTextBox`, the Log `DataGrid`) keep their own look: WPF-UI's implicit
 styles are empty wrappers `BasedOn` the real one, so a test must walk `BasedOn` to tell.
+
+## TASK-392 (2026-12-18): a ticked WPF-UI check box that leaves its window ends Revit (`wpf.md`)
+
+Shift-click Pick (the pyRevit port's favourites, a `SelectFromList` with ticked rows) ended Revit 2026.5. WPF-UI 4.3.0's
+check box template begins a `SlideIn` storyboard when `IsChecked` turns true: a `DoubleAnimation` on the tick
+`SymbolIcon`'s `Tag` (an `object` property, default null), held at its end. A row the virtualising list removes leaves
+the window; the window-scoped dictionary's implicit style no longer applies, so the box takes Aero2's template, and
+clearing the old one re-evaluates the animated `Tag` against its null base value: `ArgumentNullException
+'defaultDestinationValue'` out of `VirtualizingStackPanel.OnCleanUp`. The first one escaped `ShowDialog` (the command
+failed); the window stayed up, and the next cleanup threw on Revit's own dispatcher under the error dialog: fatal. The
+Updates window met the same exception the same morning when its results view cleared the ticked rows (logged, as
+"Update failed", by Modules). The headless reproduction is the filter (a new `ItemsSource`): the panel's delayed
+cleanup after a scroll never ran headless. Fix: `ListCheckBox(window)` takes the window's style as a local value, which
+a tree change does not touch. Rejected: recycling containers (the panel still removes them), stopping the animation
+(the template's, not ours).
