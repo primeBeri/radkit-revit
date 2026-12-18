@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T11:41:01Z'
-updated_date: '2026-12-18T13:28:02Z'
+updated_date: '2026-12-18T14:03:05Z'
 labels:
   - ui
   - output
@@ -27,22 +27,22 @@ Owner notes, 2026-12-18 (1.0, should-v1, at the owner's choice): the Output wind
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 module.huml can set the presentation at module level and per command (button and pulldown item), at least: open the window, or a toast; an unset value inherits the module's, then Core's default, which the owner settles before the 1.0 baseline
-- [ ] #2 A command that throws, or ends Failed with output, opens the window whatever the setting
-- [ ] #3 A toast never takes focus from Revit, sits on Revit's frame, names the command and its first line, goes away by itself, and clicking it opens the Output window at that command's output
-- [ ] #4 Core's settings have a user option to always open the window, which overrides every module
-- [ ] #5 Headless tests cover the decision (setting x module value x command value x outcome) and the manifest parsing, including a misspelt value (a load warning, then the default)
-- [ ] #6 The manifest reference, the authoring docs and the samples show the key; the pyRevit Tools module sets it for its commands
+- [x] #1 module.huml can set the presentation at module level and per command (button and pulldown item), at least: open the window, or a toast; an unset value inherits the module's, then Core's default, which the owner settles before the 1.0 baseline
+- [x] #2 A command that throws, or ends Failed with output, opens the window whatever the setting
+- [x] #3 A toast never takes focus from Revit, sits on Revit's frame, names the command and its first line, goes away by itself, and clicking it opens the Output window at that command's output
+- [x] #4 Core's settings have a user option to always open the window, which overrides every module
+- [x] #5 Headless tests cover the decision (setting x module value x command value x outcome) and the manifest parsing, including a misspelt value (a load warning, then the default)
+- [x] #6 The manifest reference, the authoring docs and the samples show the key; the pyRevit Tools module sets it for its commands
 - [ ] #7 Revit smoke on every year (a toast, a click through to the output, an error opening the window), and the owner approves the toast's look on one monitor
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -119,4 +119,16 @@ Smoke 2026-12-18 (branch head 64cd74a + docs, Debug R2x deployed), run by Claude
 - Deviation from the plan, Task 1: a misspelt value reads as unset and inherits (module's, then Core's), not straight as Toast; still 'a load warning, then the default' (AC#5). Decision-034 records the defaults.
 - pyRevit Tools (local repo, branch feat/task-394-output-keys, a664dda, not pushed): module output: toast; List Elements and Find All Loaded Assemblies output: window; 237/237 headless on R26.
 - Owed: the owner's look check on one monitor (MANUAL-CHECKS.md).
+
+Review (Radberi-ProductionReadiness): Pass 1 found 0 Critical, 4 Important, 10 Minor. Fixed: I1 (guarded dispatcher entry points, fall back to the window), I2 (owner only Revit's frame from the API or by title, never the splash; smoked on all three years with a staged update), I3 (Core's refusals and failures end Failed, so they open the window, by the owner's rule; informational notices toast), I4 (placement in device pixels, again on every size or DPI change), M1-M5, M7-M9. Left: M6 (a Failed end does not switch from the Log tab; that was already true of every write) and M10 (UIA Invoke on the toast body). Re-check: all resolved; leftovers F1 (a reused toast follows a moved frame) and F2 (Trace in the drain) fixed. Pass 2: applied P1-P5 and P7, skipped P6 (two uses only). Re-smoke 2026: a reused toast (same window) moved into the new frame's bottom right; click-through pins its block. Out of scope: TASK-398 (Core-wide dispatcher guard, Bug Fixes, should-v1).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A module chooses how a command's output is shown: `output: toast | window` in module.huml, at module level, on a push button or on a dropdown item. An unset value inherits the module's, then Core's default, toast; a misspelt value warns and inherits. A command that throws, or ends Failed having written output, opens the Output window whatever is set; config.huml's `always-open-output` opens it for every command. Writes outside a command follow the module's value; Core's own errors open the window and its notices toast (decision-034).
+
+The toast is a code-built, non-activating window owned by Revit's frame, in its bottom right. It names the command and its first line, as the Output window composes it, and says how many more lines there are. It goes after 6 s (paused on hover); clicking it opens the Output window pinned to that block. One window is reused for each new block. Before the frame is up, as at start-up, a notice waits for it. Every dispatcher entry point is guarded, and a failed toast opens the window instead.
+
+Tests: policy table (21), presenter (10), toast StaFacts (6), toast text (7), manifest parsing incl. a typo, converter, config defaults, Core notice ends. Fast loop 2,375/2,375; R25/R26/R27 0 warnings; format clean. Revit smoke on 2025.5, 2026.5 and 2027.3: toast, no focus, placement, self-dismiss, click-through, Throw and output: window open the window, always-open-output, start-up notice owned by the frame. Owed: the owner's look check on one monitor (AC#7; MANUAL-CHECKS.md). pyRevit Tools sets the key (local commit a664dda).
+<!-- SECTION:FINAL_SUMMARY:END -->
