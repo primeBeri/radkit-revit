@@ -11,6 +11,9 @@ min-core-version: "RADKIT_MIN_CORE_VERSION"
 min-revit-version: RADKIT_MIN_REVIT
 assembly: "TemplateAuthor.Modules.TemplateModule.dll"
 entry-type: "TemplateAuthor.Modules.TemplateModule.TemplateSubModuleEntry"
+# How a successful command's output is shown: "toast" (the default; a click opens the Output window) or
+# "window" (opens it). A button can set its own. Errors always open the window.
+# output: "window"
 
 ribbon::
   - ::

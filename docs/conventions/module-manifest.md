@@ -77,6 +77,7 @@ A value of the wrong native type (text where a number is expected) is a hard-fai
 | `entry-type` | string | `""` | yes | hard-fail: blank. Fully qualified name of the `IRadKitModule` class. |
 | `log-level` | `verbose`, `debug`, `information`, `warning`, `error`, `fatal` | none (global level) | no | soft-fail: an unknown value warns and becomes absent. |
 | `highlight` | `none`, `new`, `updated` | `none` | no | soft-fail: an unknown value warns and becomes `none`. Badge on every ribbon button of the module (top-level, stacked and dropdown items) that sets no `highlight` of its own; a `pulldown` or `split-button` face always shows this one. `update-available` was the old name of `updated`; it now only warns. |
+| `output` | `toast`, `window` | none (Core's default, `toast`) | no | soft-fail: an unknown value warns and becomes absent. How a command's output is shown when it succeeds: `toast` shows a small notice on Revit's frame naming the command and its first line, which opens the Output window at that output when clicked; `window` opens the Output window as the command writes. Inherited by every command button and dropdown item that sets no `output` of its own, and used for the module's writes outside a command. A command that throws, or ends `Failed` having written output, opens the window whatever is set, and the user's `always-open-output` in `config.huml` opens it for every command. |
 | `ribbon` | list of tabs | empty | no | hard-fail when the list or an entry is `null`. Otherwise see below. |
 
 ## `ribbon:` tab
@@ -113,6 +114,7 @@ is read as `push`.
 | `help-url` | string | none | all | soft-fail-the-element: not an absolute `http` or `https` URL warns and the help link is dropped. |
 | `availability` | preset | `document-open` | `push`, `resource-link`, in every position | soft-fail: an unknown value warns and becomes `document-open`. Values below. |
 | `highlight` | `none`, `new`, `updated` | none (inherit the module's) | `push`, `resource-link` | soft-fail: an unknown value warns and acts as `none`, so it hides the badge rather than inheriting. |
+| `output` | `toast`, `window` | none (inherit the module's) | `push`, top-level or stacked | soft-fail: an unknown value warns and acts as unset, so the button inherits. Set `window` on a command whose output the user needs to read or act on (a report, element links). |
 | `items` | list of dropdown items | empty | `pulldown`, `split-button` | a warning for a `pulldown` or `split-button` with no items, top-level or stacked. Hard-fail when `null`. |
 | `stacked` | list of buttons | empty | `stack` | soft-fail-the-element: a `stack` without 2 or 3 children. Hard-fail when `null`. |
 
@@ -148,6 +150,7 @@ An item in a `pulldown` or `split-button`. `type` takes `push`, `resource-link` 
 | `help-url` | string | none | soft-fail-the-element: as for buttons. |
 | `availability` | preset | `document-open` | soft-fail: as for buttons. |
 | `highlight` | `none`, `new`, `updated` | none (inherit) | soft-fail: as for buttons. A dropdown's own face cannot be overridden, only its items. |
+| `output` | `toast`, `window` | none (inherit the module's, not the dropdown's) | soft-fail: as for buttons. |
 
 ## Compatibility gates
 
@@ -169,7 +172,7 @@ allows both years. They also run before an update is staged or applied.
 
 - **Module does not load:** `guid`, `id`, `assembly`, `entry-type`; a blank `tab` or panel `name`; a duplicate button
   name in a panel; a bad `type`, `order` or native type; a `null` list; any compatibility gate.
-- **Module loads, a warning:** `version`, `status`, `log-level` and `highlight` typos; an unknown `availability`.
+- **Module loads, a warning:** `version`, `status`, `log-level`, `highlight` and `output` typos; an unknown `availability`.
 - **One button or item is skipped, a warning:** a missing `command` or `url`; a `stack` with fewer than 2 or more than 3
   children (the whole stack). A bad `help-url` only drops the help link.
 - **A warning only:** a `pulldown` or `split-button` with no items, and a second `slideout` marker.

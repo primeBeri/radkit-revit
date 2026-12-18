@@ -42,6 +42,8 @@ ribbon::
             tooltip: "Creates a few model lines and writes clickable element links to the Output window"
             icon: "sync"
             availability: "document-open"
+            # Element links to click: open the Output window rather than a toast.
+            output: "window"
           - ::
             # TASK-345: no icon, so the button shows the RAD·kit mark.
             type: "push"

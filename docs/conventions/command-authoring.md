@@ -138,6 +138,12 @@ The pure core and its headless test ship as a worked example in the test project
   commits on success, and on an exception rolls back and re-throws so the framework can route the
   traceback to the Output window. Never swallow that exception, and never leave edits outside a
   transaction.
+- **Choose how your output is shown with `output:` in `module.huml`**, not in code. By default a command that
+  succeeds shows a toast: a small notice on Revit's frame with its first line, which opens the Output window
+  at that output when clicked. Set `output: "window"` on the module, or on one button or dropdown item, when
+  the user must read or act on the output (a report, element links to click). A command that throws, or
+  returns `Result.Failed` after writing, always opens the window, and the user can turn toasts off with
+  `always-open-output` in `config.huml` ([manifest reference](module-manifest.md#top-level-fields)).
 - **Never transact from inside a dialog callback.** Gather the user's choice, close the dialog, *then*
   run the transaction (see the `IRadKitUiService` notes in `.claude/rules/ui-service.md`).
 - **Keep `Document`/`Element` out of your core.** Project to `long`/`double`/`string`/records in the
