@@ -141,6 +141,16 @@ public class ModuleManifest
     public Config.ModuleHighlightMode Highlight { get; set; }
 
     /// <summary>
+    /// Optional module-level output presentation (TASK-394), inherited by every command button and dropdown item that
+    /// sets no <c>output</c> of its own, and by the module's writes outside a command. HUML field: <c>output: window</c>.
+    /// Null when absent: Core's default, <see cref="Config.OutputPresentation.Toast"/>.
+    /// <para><b>Failure mode: soft-fail.</b> An unrecognised value logs a warning and reads as absent (null) via
+    /// <c>LenientNullableEnumConverter&lt;OutputPresentation&gt;</c> (<c>RadKit.Revit.Core.Loader</c>), rather than
+    /// aborting the module's load.</para>
+    /// </summary>
+    public Config.OutputPresentation? Output { get; set; }
+
+    /// <summary>
     /// Validates that the required manifest fields are present and that the
     /// <see cref="Assembly"/> filename is a bare filename (no path separators or
     /// traversal) so it cannot escape the module's shadow-copy directory.

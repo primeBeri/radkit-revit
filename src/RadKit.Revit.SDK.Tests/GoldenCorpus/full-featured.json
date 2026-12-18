@@ -33,6 +33,7 @@
                 "HelpUrl": "https://example.com/docs/sync-rooms",
                 "Availability": "document-open",
                 "Highlight": "New",
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -48,6 +49,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [
                   {
                     "Type": "ResourceLink",
@@ -59,7 +61,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": "None"
+                    "Highlight": "None",
+                    "Output": null
                   }
                 ],
                 "Stacked": []
@@ -82,6 +85,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [
                   {
                     "Type": "Push",
@@ -93,7 +97,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": "New"
+                    "Highlight": "New",
+                    "Output": null
                   },
                   {
                     "Type": "Push",
@@ -105,7 +110,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   }
                 ],
                 "Stacked": []
@@ -122,6 +128,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": [
                   {
@@ -136,6 +143,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": null,
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   },
@@ -151,6 +159,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": "Updated",
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   }
@@ -168,6 +177,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -183,6 +193,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               }
@@ -192,7 +203,8 @@
       }
     ],
     "LogLevel": null,
-    "Highlight": "New"
+    "Highlight": "New",
+    "Output": null
   },
   "Problems": []
 }

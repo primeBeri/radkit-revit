@@ -15,7 +15,8 @@
     "EntryType": "RadKit.Fixtures.HappyFixtureModule.HappyEntry",
     "Ribbon": [],
     "LogLevel": null,
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }

@@ -15,7 +15,8 @@
     "EntryType": "RadKit.Test.Alpha.AlphaModule",
     "Ribbon": [],
     "LogLevel": null,
-    "Highlight": "None"
+    "Highlight": "None",
+    "Output": null
   },
   "Problems": []
 }

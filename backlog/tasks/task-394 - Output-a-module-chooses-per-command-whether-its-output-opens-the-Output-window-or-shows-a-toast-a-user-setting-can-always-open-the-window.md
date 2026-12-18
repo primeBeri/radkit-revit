@@ -3,9 +3,11 @@ id: TASK-394
 title: >-
   Output: a module chooses per command whether its output opens the Output
   window or shows a toast; a user setting can always open the window
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T11:41:01Z'
+updated_date: '2026-12-18T12:34:57Z'
 labels:
   - ui
   - output
@@ -42,3 +44,71 @@ Owner notes, 2026-12-18 (1.0, should-v1, at the owner's choice): the Output wind
 - [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
 - [ ] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+**Task 1:** Manifest key `output` (SDK)
+**Complexity:** Complex (SDK contract, frozen at 1.0)
+**Skills:** Radberi-TDD, huml-dotnet
+**Description:** `OutputPresentation` enum in `RadKit.Revit.SDK.Config` (`Toast = 0`, `Window`), so the lenient
+converter's fallback is Core's default. Nullable `Output` on `ModuleManifest` (module level), `ButtonConfig` and
+`PulldownItem`, mirroring `highlight` (inherit when null). Failure-mode doc comments as the neighbours have them.
+`ManifestSnapshot` copies it. Rules: huml.md, huml-schema.md, loader.md; docs/conventions/compatibility.md.
+**Acceptance Criteria:**
+- Headless tests: module/button/pulldown-item values parse; unset is null; a misspelt value logs a load warning and
+  reads as Toast; an older-shaped manifest without the key loads unchanged.
+
+**Task 2:** The decision, pure and headless
+**Complexity:** Standard
+**Skills:** Radberi-TDD
+**Description:** `OutputPresentationPolicy` in Core/Output: (alwaysOpenWindow, module value, command value, outcome,
+wrote anything) → None | Toast | Window. Failed / threw → Window always; nothing written → None. Resolve a
+command's value from the manifest by button name (push, stacked child, pulldown/split item).
+**Acceptance Criteria:**
+- Table test over setting × module × command × outcome (AC#5).
+
+**Task 3:** Channels present by the decision
+**Complexity:** Complex (Output model, proxy)
+**Skills:** Radberi-TDD
+**Description:** `CoreOutputChannel` gets a presentation; a Window channel keeps today's EnsureVisibleForOutput on
+write; a Toast channel does not open the window on write. The proxy decides at EndCommand (toast for a success or
+cancel with output, window for Failed / exception). Ad hoc writes (module service channel, Core's channel): one toast
+per ad hoc block, debounced. Core's crash marker and error notices pass Window. `config.huml` key
+`always-open-output: false` in CoreConfig (AC#4). Rules: output-window.md, commands.md.
+**Acceptance Criteria:**
+- Headless: a toast-mode command's write does not open the window; Failed with output and an exception open it;
+  the setting forces the window; an ad hoc write from a toast module raises one toast request.
+
+**Task 4:** The toast window
+**Complexity:** Complex (new WPF surface on Revit's frame)
+**Skills:** Radberi-TDD
+**Description:** `OutputToast`, code-built WPF window (wpf.md): no activation (ShowActivated false, WS_EX_NOACTIVATE,
+tool window), owned by Revit, bottom-right of Revit's frame inside its monitor's work area; command title + first line;
+closes itself after ~6 s, paused while hovered; one at a time (a new one replaces). Click → OutputWindow opens on the
+Output tab pinned to that block (OutputViewSelection's pinned mode). Theme brushes from RadKitTheme.
+**Acceptance Criteria:**
+- StaFact: content, no activation, closes on its timer, click opens the window at the block (seam for the opener).
+
+**Task 5:** Docs, samples, pyRevit Tools
+**Complexity:** Standard
+**Skills:** None
+**Description:** Manifest reference + authoring docs (output key, inheritance, errors always open the window);
+config.huml reference (always-open-output); AlphaModule sets `output: "window"` on CreateDemo (element links) and
+leaves Hello as the default; templates' module.huml gain a commented example. Decision record via the backlog CLI.
+pyRevit Tools (local repo, commit only): Tab Colouring and the Wipe/Pick commands keep the toast default; report-style
+commands set window.
+**Acceptance Criteria:** AC#6.
+
+**Task 6:** Validation — fast loop; R25/R27 builds; format; CI. Revit smoke on 2025/2026/2027 via UIA + rvt-mcp
+reads: a toast after AlphaModule Hello, click-through opens Output at its block, Throw Test opens the window,
+always-open-output forces it. MANUAL-CHECKS: the owner judges the toast's look on one monitor (AC#7).
+**Task 7:** End-of-plan review — Complex tasks, so Radberi-ProductionReadiness Pass 1; Pass 2 if > 200 lines.
+**Task 8:** Learning capture (may be empty), with the sweep.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Owner decisions, 2026-12-18 (AskUserQuestion): a module or button that does not set output: shows a toast for a successful command (errors and Failed open the window whatever is set); writes outside a command follow the module's value; Core's own notices toast, except a crash marker or an error, which open the window. Core has no settings window yet (TASK-203), so AC#4's user option is a config.huml key, always-open-output.
+<!-- SECTION:NOTES:END -->

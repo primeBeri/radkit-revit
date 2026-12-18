@@ -33,6 +33,7 @@
                 "HelpUrl": "https://example.com/help/push",
                 "Availability": "active-view",
                 "Highlight": "New",
+                "Output": "Toast",
                 "Items": [],
                 "Stacked": []
               },
@@ -48,6 +49,7 @@
                 "HelpUrl": "https://example.com/help/link",
                 "Availability": null,
                 "Highlight": "None",
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               },
@@ -63,6 +65,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": "Updated",
+                "Output": null,
                 "Items": [
                   {
                     "Type": "Push",
@@ -74,7 +77,8 @@
                     "Tooltip": "Item tooltip",
                     "HelpUrl": "https://example.com/help/item",
                     "Availability": "always",
-                    "Highlight": "New"
+                    "Highlight": "New",
+                    "Output": "Window"
                   },
                   {
                     "Type": "ResourceLink",
@@ -86,7 +90,8 @@
                     "Tooltip": "Item link tooltip",
                     "HelpUrl": "https://example.com/help/item-link",
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   }
                 ],
                 "Stacked": []
@@ -103,6 +108,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [
                   {
                     "Type": "Push",
@@ -114,7 +120,8 @@
                     "Tooltip": null,
                     "HelpUrl": null,
                     "Availability": null,
-                    "Highlight": null
+                    "Highlight": null,
+                    "Output": null
                   }
                 ],
                 "Stacked": []
@@ -131,6 +138,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": [
                   {
@@ -145,6 +153,7 @@
                     "HelpUrl": "https://example.com/help/stacked",
                     "Availability": "document-open",
                     "Highlight": "Updated",
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   },
@@ -160,6 +169,7 @@
                     "HelpUrl": null,
                     "Availability": null,
                     "Highlight": null,
+                    "Output": null,
                     "Items": [],
                     "Stacked": []
                   }
@@ -177,6 +187,7 @@
                 "HelpUrl": null,
                 "Availability": null,
                 "Highlight": null,
+                "Output": null,
                 "Items": [],
                 "Stacked": []
               }
@@ -186,7 +197,8 @@
       }
     ],
     "LogLevel": "Warning",
-    "Highlight": "Updated"
+    "Highlight": "Updated",
+    "Output": "Window"
   },
   "Problems": []
 }
