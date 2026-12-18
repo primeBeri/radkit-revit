@@ -119,6 +119,9 @@ pwsh tools\smoke\Save-RibbonImage.ps1 -Year 2026 -Tab 'RAD·kit Test' -OutDirect
 - **A module's WPF window** (a Settings window, its colour picker) is not a top-level UIA child of the Revit process:
   find it as a `Descendants` element of `ControlType.Window` and its title. UIA `Invoke` ignores modality, so close a
   child dialog before invoking its parent's buttons, or the parent acts under it (TASK-350.10).
+- **While Revit is busy** (a command's long loop on the UI thread), a UIA `FindAll` can throw "Unrecognized error":
+  treat it as "not there yet" and poll again, or the leg ends with a modal dialog left open and Revit will not close
+  (TASK-403).
 - **Result.** Each theme's line reads OK when all three hold, and the exit code is 1 otherwise:
   - the image was saved;
   - the tab has panels;
