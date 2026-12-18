@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:08:07Z'
-updated_date: '2026-12-18T02:00:01Z'
+updated_date: '2026-12-18T11:32:29Z'
 labels:
   - pyrevit
   - must-v1
@@ -63,6 +63,8 @@ Blocked (Claude, 2026-12-17): decision-033's storage, GetSettings<T>/SaveSetting
 2026-12-18 (local module repo, branch feat/task-350.05-tab-colouring, f99bc34..a363ed7): pure core (TabColouringPlan: pyRevit's 9 styles, 10 colours, HSL maths with its truncating casts, slots, compiled title filters, state key), TabStyles (WPF: pyRevit's CreateStyle with triggers, marker resource so styles never stack, tab reading by type name/reflection), TabRestyler (Revit-free layout pass), TabColourer (Revit shell: LayoutUpdated + document events; failure guard), toggle + Tab Colouring Settings… commands in a Toggles pulldown. Pass 1: 0 Critical, 4 Important (toggle stuck on after a failure; original style captured once — theme switch; Stop not exception-safe / unsubscribing from a layout pass; core loop untested), 11 Minor — all fixed or documented (M10 kept) in a363ed7. Headless 236/236 on R25/R26/R27, 0 warnings, format clean. In-Revit: 21/21 on 2025, 2026 and 2027 before the fixes (the activated document's real tab coloured and restored, native identities); after the fixes the TabColouring fixture 3/3 on 2026, incl. a failed layout pass logging once and restoring the real tabs. Deviation: off until first clicked (pyRevit starts on).
 
 2026-12-18, b8679ba (Pass 2 and re-check follow-ups): headless 237/237 on R25/R26/R27, 0 warnings, format clean; in-Revit 22/22 on 2025, 2026 and 2027. Smoke, every year (2025.5, 2026.5, 2027.3). Session A (rvt-mcp, scratch copies): the ribbon toggle says on and saves enabled: true; two documents take #F39C12 and #2C3E50 in tab order, style depth 2 (no stacking); a live Dark to Light switch keeps both coloured with Revit idle (1.7-3.6 % of one core over 10 s: no layout loop, R5); closing the first document frees slot 0 while the other keeps slot 1; the second click says off, restores Revit's style (thickness 0) and saves enabled: false; Background Fill previewed on 2026 in both themes (legible). Captures in the session scratchpad. Session B (no rvt-mcp, enabled seeded): task-346 leg (Reload all) PASS on each year; the log says Tab Colouring is on at start-up and again after the reload, the module unloads (no 'did not unload'), no non-icon WRN/ERR. The settings file was removed afterwards, as before. Human-only checks (hover and fill legibility, the Settings… flow, Shift-click) are in MANUAL-CHECKS item 5. Kept pyRevit's palette though #2C3E50 barely shows as a top bar on Dark (fidelity; Settings… changes it). Learning capture: nothing passes the admission test (the compiler catches UseWPF dropping System.IO at once).
+
+2026-12-18, owner (MANUAL-CHECKS item 4): Pass on Revit 2026 with a real mouse: top bar colours per model, hover and selected states, Background Fill with readable text in Dark and Light, Border - Medium, a title filter added and removed, List Document Colours, and off restores Revit's tabs. The default palette (pyRevit's ten, the second barely showing as a top bar on Dark) was not questioned, so it stays.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

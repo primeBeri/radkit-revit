@@ -1,11 +1,11 @@
 ---
 id: TASK-350.02
 title: 'pyRevit port: all Pick commands'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:08:01Z'
-updated_date: '2026-12-18T01:04:14Z'
+updated_date: '2026-12-18T11:32:21Z'
 labels:
   - pyrevit
   - must-v1
@@ -28,17 +28,17 @@ Part of the bundled pyRevit subset. Selection › Pick holds simple, useful sele
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Every command in pyRevit's Selection › Pick group exists in the module, with its Shift-click behaviour
-- [ ] #2 Selection logic has headless tests; a smoke on every year covers a plain click and a Shift-click
+- [x] #2 Selection logic has headless tests; a smoke on every year covers a plain click and a Shift-click
 - [x] #3 The gap analysis lists each command and any gap it exposed
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -79,4 +79,12 @@ Review (Claude, 2026-12-17): ProductionReadiness Pass 1 found 0 Critical, 1 Impo
 Deferred here from TASK-350.01 (2026-12-18): the reload/unload leg for the pyRevit module, run in a Revit session where rvt-mcp has run no script (TASK-154), covers the Wipe commands too.
 
 Unload leg (Claude, 2026-12-18 ~01:00): smoke leg 346-1 (Module Management's Reload all, driven through Revit's UI; no rvt-mcp in the session, per TASK-154) PASS on 2025.5, 2026.5 and 2027.3, 17 checks each. The pyRevit module was deployed in every year's Modules folder, so Reload all reloaded it too: each log has 'pyRevit for RAD·kit unloaded', then 'Module loaded: radberi.pyrevit-ports.tools v0.1.0'. After the start, the only warnings are the known missing icons: no unload timeout, no Error, no 'restart Revit', so the module's ALC was released. This covers the Pick and Wipe commands' unload (TASK-350.01's deferred leg).
+
+2026-12-18, owner (MANUAL-CHECKS item 2): Pass on Revit 2026 with a real mouse, every step: Pick Model Elements, Pick Detail Elements, Pick with Walls, Shift-click Pick's favourites (Doors only, then Pick shows only Doors), Pick by Parameter Value plain and Shift-click (type and base level). The run restarted from step 1 after TASK-392 (PR #122) fixed the Core crash its first run hit at step 5. AC#2: headless rules tests (149/149 on R25/R26/R27), Claude's plain-click smoke on 2025.5/2026.5/2027.3, Shift-click detection on every year (TASK-351) and the owner's real Shift-click on 2026.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Ports pyRevit's Selection › Pick group to the pyRevit for RAD·kit module (local repository, branch feat/task-350.02-pick, stacked under TASK-129's template move; never pushed): Pick (category list, Shift-click edits the favourite categories), Pick Model Elements, Pick Detail Elements, and Pick by Parameter Value (Shift-click matches every chosen parameter). Pick's rules are pure and tested headless (25 tests, red then green). Review: ProductionReadiness Pass 1 (0 Critical, 1 Important fixed: null favourites), Pass 2 applied where a test pins it. Verified: 149/149 headless on R25/R26/R27, 0 warnings, format clean; Revit smoke on 2025.5, 2026.5 and 2027.3 (each command reaches Revit's rectangle pick, Esc leaves the selection alone); unload via smoke leg 346-1 on every year; the owner's real-mouse run on 2026 passed every step. Found on the way: TASK-392 (Core: a ticked list check box ended Revit when filtered out; fixed in PR #122). Gaps are in the module's gap analysis.
+<!-- SECTION:FINAL_SUMMARY:END -->
