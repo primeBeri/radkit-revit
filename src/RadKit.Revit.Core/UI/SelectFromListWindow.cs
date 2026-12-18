@@ -288,7 +288,7 @@ internal sealed class SelectFromListWindow : Window
 
         if (_multiSelect)
         {
-            var cb = DialogChrome.ListCheckBox();
+            var cb = DialogChrome.ListCheckBox(this);
             cb.SetBinding(ToggleButton.IsCheckedProperty, new Binding(nameof(Row.Checked)) { Mode = BindingMode.TwoWay });
             // Click fires after IsChecked toggles — handle Shift-click range selection here.
             cb.Click += (_, _) => OnRowCheckClicked(row, cb);

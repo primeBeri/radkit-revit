@@ -266,6 +266,24 @@ public sealed class WpfUiWindowScopeTests
         return Show(w);
     }
 
+    [StaFact]
+    public void TheUpdatesResults_ReplaceTickedRowsWithoutAnError()
+    {
+        // TASK-392: the results view clears the ticked check boxes out of the window. They lost the window's WPF-UI style
+        // on the way out, and the tick's held animation threw ('defaultDestinationValue'): logged as "Update failed".
+        var w = (UpdatesWindow)Open("Updates");
+        try
+        {
+            var boxes = Visual<CheckBox>(w).ToList();
+            Assert.Contains(boxes, box => box.IsChecked == true);
+            var update = Visual<Wpf.Ui.Controls.Button>(w).Single(b => b.Content as string == "Update");
+            update.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Idle();
+            Assert.DoesNotContain(Visual<CheckBox>(w), boxes.Contains); // the results replaced the rows
+        }
+        finally { w.Close(); }
+    }
+
     private static Window Show(Window w)
     {
         w.ShowActivated = false;

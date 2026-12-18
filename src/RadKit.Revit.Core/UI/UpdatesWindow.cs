@@ -85,7 +85,7 @@ internal sealed class UpdatesWindow : Window
         var grid = NewGrid("", "Item", "Installed → new", "Source", "State", "When");
         foreach (var item in _selection.Items)
         {
-            var check = DialogChrome.ListCheckBox();
+            var check = DialogChrome.ListCheckBox(this);
             check.IsChecked = item.Checked;
             check.IsEnabled = item.Checkable;
             check.Margin = new Thickness(0, 0, 8, 0);
