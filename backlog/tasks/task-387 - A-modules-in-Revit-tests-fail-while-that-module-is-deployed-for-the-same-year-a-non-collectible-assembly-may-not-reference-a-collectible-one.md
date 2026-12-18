@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T22:37:50Z'
-updated_date: '2026-12-18T12:16:28Z'
+updated_date: '2026-12-18T12:17:11Z'
 labels:
   - bug
   - should-v1
@@ -34,10 +34,10 @@ Found while: TASK-129 (template move of the pyRevit family, local SDK 0.9.1-loca
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
-- [ ] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
-- [ ] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
-- [ ] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
-- [ ] #5 Final summary written (PR-ready)
+- [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
+- [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
+- [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
+- [x] #5 Final summary written (PR-ready)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -71,3 +71,23 @@ The owner decides the route in MANUAL-CHECKS (2026-12-17):
 - pyRevit family: the same file and a README note, local commit 75db1a4 on fix/task-387-deployed-module-binding (not pushed).
 - Test-ModuleTemplate -Years 2026: every check passed, including the family's warning-free build with the file and dotnet format.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A template family's in-Revit tests now run while its module is deployed for the same year. Before, every test failed at once with 'A non-collectible assembly may not reference a collectible assembly'.
+
+Cause: RAD·kit loads a deployed module into a collectible context at Revit start-up, and ricaun.NUnit's AssemblyResolveService.ReadExistingAssembly hands that copy to the non-collectible test assembly. Route A (owner): issue ricaun-io/ricaun.NUnit#40 with a Revit-free repro and the one-line fix, proven on ricaun.NUnit built from source.
+
+The template side needs no Core seam and adds no SDK surface. The template's RevitTests project gets DeployedModuleBinding.cs, a module initializer that loads the test folder's own copy of each assembly loaded only as collectible into the test assembly's load context, which a bind checks first. Authors delete it once ricaun ships the fix. Answering the context's Resolving event, tried first, works outside Revit but not in it (measured).
+
+Docs: integration-testing.md and the template README, including that the deployed copy's start-up code still runs beside the test's copy.
+
+Verified:
+- A fresh template family on 2026: red without the file, green with it.
+- The pyRevit family: 22/22 on 2025, 2026 and 2027 with its module deployed. Two Tab Colouring tests fail only while its saved settings have colouring on; that is now a TASK-350.11 AC.
+- Test-ModuleTemplate -Years 2026: all checks passed.
+- Fast loop: 2,311/2,311.
+
+Follow-ups: drop the file from the template when a ricaun.RevitTest release includes #40. Fall back to B only if that does not land before rc.1 and the workaround fails.
+<!-- SECTION:FINAL_SUMMARY:END -->
