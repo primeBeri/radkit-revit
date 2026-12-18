@@ -8,9 +8,11 @@ namespace TemplateAuthor.Modules.TemplateModule.RevitTests;
 // Lets these tests run while the module is deployed for the same Revit year.
 //
 // The problem: at start-up, RAD·kit loads every deployed module into a collectible (unloadable) context. When a test
-// first uses a module type, ricaun.NUnit's resolver returns that already-loaded copy. This test assembly is not
+// first uses a module type, an AppDomain.AssemblyResolve handler returns that already-loaded copy. On Revit 2025 and
+// 2026, add-ins that ship with Revit (Macro Manager, P&ID Modeler, Fabrication Part Browser) do so before any other
+// handler is asked; ricaun.NUnit before 1.6.2 did too (ricaun-io/ricaun.NUnit#40). This test assembly is not
 // collectible, so .NET refuses the link, and every test fails at once with a FileLoadException: "A non-collectible
-// assembly may not reference a collectible assembly" (ricaun-io/ricaun.NUnit#40).
+// assembly may not reference a collectible assembly".
 //
 // The fix here: before the first test runs, load this folder's own copy of each such assembly into this test
 // assembly's context. A context finds its own assemblies first, so the module's types then bind to that copy. Only an
@@ -18,7 +20,8 @@ namespace TemplateAuthor.Modules.TemplateModule.RevitTests;
 // resolves as before. (Answering the context's Resolving event instead is not enough in Revit: measured, it is never
 // raised for the module.)
 //
-// When your ricaun.RevitTest includes the fix for that issue, delete this file.
+// Keep this file whatever ricaun.RevitTest version you use: a newer ricaun cannot stop Revit's own add-ins answering
+// first.
 internal static class DeployedModuleBinding
 {
     [ModuleInitializer]

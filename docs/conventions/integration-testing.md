@@ -337,8 +337,11 @@ differences from a real run:
 - **A module deployed for the year under test** (a plain build deploys it: `RadKitDeployModule`) is loaded by the
   installed RAD·kit at Revit start-up, into a collectible context. Without the template's `DeployedModuleBinding.cs`,
   every test then fails at once with a `FileLoadException`: "A non-collectible assembly may not reference a
-  collectible assembly". ricaun.NUnit's resolver hands that copy to your test assembly (ricaun-io/ricaun.NUnit#40).
-  The file loads your test folder's own copy first. A family made from an older template needs a copy of the file.
+  collectible assembly". An `AppDomain.AssemblyResolve` handler hands that copy to your test assembly: on Revit 2025
+  and 2026, add-ins that ship with Revit (Macro Manager, P&ID Modeler, Fabrication Part Browser) answer before any
+  other handler is asked, and ricaun.NUnit before 1.6.2 did the same (ricaun-io/ricaun.NUnit#40; measured in
+  TASK-407). The file loads your test folder's own copy first. Keep it whatever ricaun version you use. A family made
+  from an older template needs a copy of the file.
   The deployed copy's start-up code still runs beside your copy, so a test of something it does at start-up can see
   both: pyRevit Tools' Tab Colouring tests fail while its saved setting has colouring on. To test without the
   deployed copy, move `%APPDATA%\RadKit\Revit\{year}\Modules\{module}` aside, and run `dotnet test` with
