@@ -35,8 +35,10 @@ is WPF-UI at window scope, with compact list check boxes (`wpf.md`). Background:
 
 ## Behaviour
 
-- Show every dialog modally (`ShowDialog()`) owned by Revit's main window handle. Gather the result,
-  close the dialog, **then** transact — never run a Revit transaction from a dialog handler.
+- Show every dialog modally through `DialogChrome.ShowModal`, never bare `ShowDialog()`, owned by Revit's main window
+  handle. `ShowModal` closes a window whose frame faulted; left open, it throws again on Revit's dispatcher and ends
+  Revit (TASK-393; `DialogChromeModalTests` enforces it). Gather the result, close the dialog, **then** transact —
+  never run a Revit transaction from a dialog handler.
 - Show a `Microsoft.Win32` file or folder dialog through `RevitWindowOwner.ShowModal`, never bare `ShowDialog()`:
   a common dialog disables only its owner, so `ShowModal` disables every window on the thread, as WPF does.
 - Pass a picker's start folder through `PickerFolder.Usable`: Windows throws for some unusable folders.

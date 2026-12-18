@@ -19,6 +19,37 @@ namespace RadKit.Revit.Core.UI;
 internal static class DialogChrome
 {
     /// <summary>
+    /// Shows <paramref name="window"/> modally: every Core dialog opens through here (TASK-393). A fault inside the
+    /// dialog's frame escapes <c>ShowDialog</c> but leaves the window open, where its next layout pass can throw again
+    /// on Revit's dispatcher with no handler, which ends Revit (TASK-392). So the window is closed first, and the fault
+    /// goes on to the command, which reports it.
+    /// </summary>
+    internal static bool? ShowModal(Window window)
+    {
+        try
+        {
+            return window.ShowDialog();
+        }
+        catch
+        {
+            CloseAfterFault(window);
+            throw;
+        }
+    }
+
+    private static void CloseAfterFault(Window window)
+    {
+        try
+        {
+            window.Close();
+        }
+        catch (InvalidOperationException)
+        {
+            // Already closing: the dialog's own fault is the one the command reports.
+        }
+    }
+
+    /// <summary>
     /// Creates a WPF-UI button. It takes its template from its window's WPF-UI dictionary: a dictionary per button was
     /// most of the 21 s that 2,000 selection rows took to open (TASK-193).
     /// </summary>
