@@ -4,7 +4,7 @@ title: Bundle the pyRevit for RAD·kit module in the RAD·kit bundle
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:08:09Z'
-updated_date: '2026-12-15T12:20:33Z'
+updated_date: '2026-12-18T00:42:16Z'
 labels:
   - pyrevit
   - release
@@ -34,6 +34,7 @@ Owner decision: bundled, under its own licence. The module stays GPL v3 and Core
 - [ ] #3 The bundle carries the module's GPL v3 licence beside it, THIRD-PARTY-NOTICES.txt names it with its source repository at the bundled version, and docs/installation.md says the bundle includes it and how to remove it
 - [ ] #4 The module's own update source is configured, so later module releases arrive through Update Modules without a new Core
 - [ ] #5 The bundle checks in pack-bundle.ps1 cover the module's payload, and RC-10/11/12 on the clean VM pass with it
+- [ ] #6 Wipe Collab Cache is checked with a cloud model and a cloud link open (needs an ACC project): their cache files are left out by model GUID (deferred from TASK-350.01)
 <!-- AC:END -->
 
 ## Definition of Done
