@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T11:41:01Z'
-updated_date: '2026-12-18T12:34:57Z'
+updated_date: '2026-12-18T13:28:02Z'
 labels:
   - ui
   - output
@@ -111,4 +111,12 @@ always-open-output forces it. MANUAL-CHECKS: the owner judges the toast's look o
 
 <!-- SECTION:NOTES:BEGIN -->
 Owner decisions, 2026-12-18 (AskUserQuestion): a module or button that does not set output: shows a toast for a successful command (errors and Failed open the window whatever is set); writes outside a command follow the module's value; Core's own notices toast, except a crash marker or an error, which open the window. Core has no settings window yet (TASK-203), so AC#4's user option is a config.huml key, always-open-output.
+
+Smoke 2026-12-18 (branch head 64cd74a + docs, Debug R2x deployed), run by Claude with UIA/PrintWindow and one rvt-mcp script per year:
+- 2025.5, 2026.5, 2027.3, each: Alpha Hello (nothing written) shows neither toast nor window; Beta 'Just say hello' shows a toast titled 'RAD·kit — BetaBtn', not foreground, WS_EX_NOACTIVATE + WS_EX_TOOLWINDOW, inside Revit's frame bottom-right (2025 on a non-maximised frame); it goes by itself within 8 s, twice; Throw Test opens the window and no toast; CreateDemo (output: window) opens the window and no toast; log has no RAD·kit warnings or errors.
+- Click-through, each year: the toast's own MouseLeftButtonUp raised in-process on the live toast (rvt-mcp; WPF ignores posted mouse messages, real input needs the owner's OK) closes it, opens the Output window, IsShowingOutput true, view pinned to the toast's block (Pinned, seq 4); screenshot on 2026 shows the BetaBtn block selected.
+- always-open-output: true (2026; config.huml restored byte for byte, hash checked): Beta shows no toast and opens the window.
+- Deviation from the plan, Task 1: a misspelt value reads as unset and inherits (module's, then Core's), not straight as Toast; still 'a load warning, then the default' (AC#5). Decision-034 records the defaults.
+- pyRevit Tools (local repo, branch feat/task-394-output-keys, a664dda, not pushed): module output: toast; List Elements and Find All Loaded Assemblies output: window; 237/237 headless on R26.
+- Owed: the owner's look check on one monitor (MANUAL-CHECKS.md).
 <!-- SECTION:NOTES:END -->
