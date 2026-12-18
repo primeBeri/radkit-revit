@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T22:37:50Z'
-updated_date: '2026-12-18T12:25:29Z'
+updated_date: '2026-12-18T20:13:15Z'
 labels:
   - bug
   - should-v1
@@ -70,6 +70,8 @@ The owner decides the route in MANUAL-CHECKS (2026-12-17):
 - Red then green, module deployed: a fresh template family (Test-ModuleTemplate -Years 2026 -Keep, Acme.Modules.Survey.Main) failed 1/1 with 'A non-collectible assembly may not reference a collectible assembly' without the file, and passed 1/1 with it, on 2026. The pyRevit family failed 22/22 without it on 2026 (FindLoadedAssemblies shown red first). With it, 22/22 on 2025, 2026 and 2027 with Tab Colouring saved off. With colouring saved on (the owner's state), 20/22: the two tab-style tests see the deployed copy colouring the tabs beside the test's copy. That is module behaviour, recorded as a TASK-350.11 AC. The owner's settings.huml was restored byte for byte after each run.
 - pyRevit family: the same file and a README note, local commit 75db1a4 on fix/task-387-deployed-module-binding (not pushed).
 - Test-ModuleTemplate -Years 2026: every check passed, including the family's warning-free build with the file and dotnet format.
+
+2026-12-18: ricaun fixed #40 in ricaun.NUnit 1.6.2 (it skips loaded assemblies outside the Default and LoadFile contexts, which is broader than the proposed IsCollectible check). Not yet in any ricaun.RevitTest release. Follow-up: TASK-407.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -61,8 +61,9 @@ button's `command`. A misspelt one would otherwise build cleanly and only fail i
 
 The in-Revit tests (if generated) also run while the module is deployed for that year, which a plain build does.
 - **Without `DeployedModuleBinding.cs`,** every test would fail at once with "A non-collectible assembly may not
-  reference a collectible assembly" (ricaun-io/ricaun.NUnit#40). That file binds the tests to their own copy of the
-  module.
+  reference a collectible assembly": on Revit 2025 and 2026, add-ins that ship with Revit hand the tests the
+  deployed copy. That file binds the tests to their own copy of the module. Keep it, whatever ricaun.RevitTest
+  version you use.
 - **The deployed copy's start-up code still runs,** so a test of what the module does at start-up can see that copy
   at work too. To test without it, move `%APPDATA%\RadKit\Revit\{year}\Modules\TemplateAuthor.Modules.TemplateModule`
   aside, and run `dotnet test` with `-p:RadKitDeployModule=false`.
