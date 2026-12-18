@@ -376,3 +376,14 @@ hour. Rejected: a creation-time window alone (the old sweep), which is what fail
   found), a blocking post (stalled at 15000 of 20000).
 - **Rejected:** longer budgets. They move the flake rather than remove it, and a debounce test with a long wait passes
   an undebounced filter.
+
+## TASK-388 (2026-12-18): "cannot be closed" applies only to an activated document
+
+- **Correction:** the integration-testing rule said the opened document cannot be closed from the API, so leave it
+  open. That was measured on the availability test, which opens its model with `OpenAndActivateDocument`. A document
+  opened with `Application.OpenDocumentFile` is never active and closes with `Close(false)`: the pyRevit module's
+  Wipe tests (TASK-350.01) open and close one per test on 2025, 2026 and 2027. Read as written, the rule steered
+  module authors into leaving modified documents open across tests; it now names the activated case only.
+- **Added** to `docs/conventions/integration-testing.md`: restore a session-wide setting a test changes, and assert
+  the restore. `Application.SharedParametersFilename` reaches the user's `Revit.ini` on exit (TASK-350.01's
+  project-parameter test).

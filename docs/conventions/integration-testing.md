@@ -166,9 +166,11 @@ helper and a new `RibbonFixtureModule` (a ribbon manifest + a `PingCommand`). Ha
   saves for the years that have one, which the build picks for its year). On open, a `DialogBoxShowing` handler
   auto-dismisses the *unresolved external references* prompt (`OverrideResult(CommandLink1)`); a
   link-free model avoids it entirely and opens much faster.
-- **The opened document cannot be closed** — Revit throws *"the active document may not be closed from
-  the API"*. The test therefore asserts no-document presets **first**, then opens the model and leaves
-  it open for the rest of the session (harmless — no later test needs a doc-less state).
+- **The activated document cannot be closed.** The test opens the model with `OpenAndActivateDocument`,
+  and closing it throws *"the active document may not be closed from the API"*. The test therefore asserts
+  no-document presets **first**, then opens the model and leaves it open for the rest of the session
+  (harmless — no later test needs a doc-less state). This applies only to a document Revit made active: one
+  opened with `Application.OpenDocumentFile` closes normally, so close it in `finally`, as the other tests do.
 
 ## Writing a test
 
@@ -317,6 +319,9 @@ differences from a real run:
 - `SampleModels.Basic` is a small model: in your Revit year's format where SDK.Testing has a save for it (2026 and
   2027 today), so it opens without an upgrade, otherwise in the oldest supported year's format, which every year
   opens. Close what you open; a model Revit made the active document can't be closed from the API.
+- **Restore any session-wide setting a test changes**, in `finally`, and assert that the restore took.
+  `Application.SharedParametersFilename`, for one, is written to the user's `Revit.ini` when Revit exits, so a
+  missed restore outlives the test run.
 - **Test against a RAD·kit at least as new as your SDK package.** With RAD·kit installed, your tests bind
   the *installed* SDK, not the package you compiled against (the spike's binding finding). A member added
   in a later 1.x SDK is missing at run time on an older RAD·kit.
