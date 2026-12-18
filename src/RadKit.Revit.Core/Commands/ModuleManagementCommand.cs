@@ -31,7 +31,7 @@ public class ModuleManagementCommand : ExternalCommand
         // ShowDialog() keeps execution on the Revit API thread for the full dialog lifetime
         // (G-09). Using Show() would require ExternalEvent for lifecycle callbacks and
         // introduces concurrency risk — do NOT change to Show().
-        dialog.ShowDialog();
+        DialogChrome.ShowModal(dialog);
 
         Result = Autodesk.Revit.UI.Result.Succeeded;
     }

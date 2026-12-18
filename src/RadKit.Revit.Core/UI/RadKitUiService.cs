@@ -60,7 +60,7 @@ internal sealed class RadKitUiService : IRadKitUiService
         var window = new SelectFromListWindow(request.Model, request.Title, request.Prompt, request.ButtonText,
             request.MultiSelect, request.ShowFilter, request.GroupSelectorTitle, request.DefaultGroup);
         SetOwner(window);
-        return window.ShowDialog() == true ? window.SelectedRows : null;
+        return DialogChrome.ShowModal(window) == true ? window.SelectedRows : null;
     }
 
     /// <inheritdoc/>
@@ -68,7 +68,7 @@ internal sealed class RadKitUiService : IRadKitUiService
     {
         var window = new AlertWindow(message, title, okText, cancelText);
         SetOwner(window);
-        return window.ShowDialog() == true;
+        return DialogChrome.ShowModal(window) == true;
     }
 
     /// <inheritdoc/>
@@ -76,7 +76,7 @@ internal sealed class RadKitUiService : IRadKitUiService
     {
         var window = new AlertWindow(message, title, "OK", cancelText: null);
         SetOwner(window);
-        window.ShowDialog();
+        DialogChrome.ShowModal(window);
     }
 
     /// <inheritdoc/>
@@ -85,7 +85,7 @@ internal sealed class RadKitUiService : IRadKitUiService
         var box = DialogChrome.TextBox(initial);
         var window = new AskValueWindow(title, prompt, box);
         SetOwner(window);
-        return window.ShowDialog() == true ? box.Text : null;
+        return DialogChrome.ShowModal(window) == true ? box.Text : null;
     }
 
     /// <inheritdoc/>
@@ -188,7 +188,7 @@ internal sealed class RadKitUiService : IRadKitUiService
 
         var window = new AskValueWindow(title, prompt ?? "Choose a value:", panel);
         SetOwner(window);
-        return window.ShowDialog() == true ? slider.Value : null;
+        return DialogChrome.ShowModal(window) == true ? slider.Value : null;
     }
 
     /// <inheritdoc/>
@@ -196,7 +196,7 @@ internal sealed class RadKitUiService : IRadKitUiService
     {
         var window = new ChooseWindow(title, prompt, choices); // checks its arguments before building anything
         SetOwner(window);
-        return window.ShowDialog() == true ? window.ChosenIndex : null;
+        return DialogChrome.ShowModal(window) == true ? window.ChosenIndex : null;
     }
 
     // The Windows file dialogs are not themed; RevitWindowOwner.ShowModal makes them modal to Revit's frame, and

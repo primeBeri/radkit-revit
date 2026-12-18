@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.Revit.UI;
 using RadKit.Revit.Core.Loader;
 using RadKit.Revit.Core.Output;
+using RadKit.Revit.Core.UI;
 using RadKit.Revit.Core.Updates;
 using Serilog;
 
@@ -143,7 +144,7 @@ internal static class UpdateModulesFlow
         var window = new UI.UpdatesWindow(new UpdateSelection(plan, onlyModule), header,
             selected => ApplyUpdates(app, uiapp, selected, stagingRoot, year));
         UI.RevitWindowOwner.Apply(window, uiapp);
-        window.ShowDialog();
+        DialogChrome.ShowModal(window);
         if (window.Results is null)
             return Autodesk.Revit.UI.Result.Cancelled;
 
