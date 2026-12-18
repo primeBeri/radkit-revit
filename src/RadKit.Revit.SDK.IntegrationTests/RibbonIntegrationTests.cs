@@ -747,6 +747,42 @@ public class RibbonIntegrationTests
     }
 
     [Test]
+    public void Dispatch_WithTheModulesServicesMissing_FailsInsteadOfRunningSilently()
+    {
+        // TASK-389: without its module's services a RadKitCommandBase command would run uninitialised, writing to a null
+        // Output with a null context ("No active document." to nowhere, then Cancelled): a click that does nothing.
+        var dir = BuildModulesDir("RibbonFixtureModule");
+        var loader = new ModuleLoader();
+        const string proxyKey = "RadKit.Revit.Core.Commands.RadKitProxy_Test0389";
+        const string plainKey = "RadKit.Revit.Core.Commands.RadKitProxy_Test0390";
+        try
+        {
+            loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
+            Assert.That(loader.SnapshotModules().Single().State, Is.EqualTo(ModuleState.Active));
+            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, "RadKit.Fixtures.RibbonFixtureModule.KeysProbeCommand", "KeysProbe");
+            CommandRegistry.RegisterProxy(plainKey, RibbonGuid, CommandClass, Button);
+            CommandRegistry.RegisterModuleServices(RibbonGuid, null!);
+            Assert.That(CommandRegistry.TryGetEntry(proxyKey, out var entry), Is.True);
+            Assert.That(CommandRegistry.TryGetEntry(plainKey, out var plainEntry), Is.True);
+            Assert.That(CommandRegistry.TryGetModuleAlc(RibbonGuid, out var moduleInfo), Is.True);
+
+            var ex = Assert.Throws<InvalidOperationException>(() =>
+                RadKitCommandProxy.ResolveAndInitialize(entry, moduleInfo, _uiapp, CommandModifierKeys.None, out _));
+            Assert.That(ex!.Message, Does.Contain("KeysProbe").And.Contain("services"),
+                "the message the proxy shows must name the button and the cause");
+
+            // A plain IExternalCommand needs no services and still runs.
+            var plain = RadKitCommandProxy.ResolveAndInitialize(plainEntry, moduleInfo, _uiapp, CommandModifierKeys.None, out _);
+            Assert.That(plain.GetType().FullName, Is.EqualTo(CommandClass));
+        }
+        finally
+        {
+            CommandRegistry.UnregisterModule(RibbonGuid);
+            CleanUp(loader, dir);
+        }
+    }
+
+    [Test]
     public void Dispatch_HandsTheKeysReadAtTheClick_ToTheCommandsContext()
     {
         // TASK-351: the keys Execute reads go through ResolveAndInitialize into Context.ModifierKeys; a refactor that

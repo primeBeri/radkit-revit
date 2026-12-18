@@ -152,6 +152,9 @@ public class RadKitCommandProxy : IExternalCommand
     /// </para>
     /// <para><paramref name="modifierKeys"/> is what <see cref="Execute"/> read at the click; tests pass their own.</para>
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// A <see cref="RadKitCommandBase"/> command's module has no registered services, so it could not be initialised.
+    /// </exception>
     internal static IExternalCommand ResolveAndInitialize(
         (Guid ModuleGuid, string CommandClass, string ButtonName) entry,
         (AssemblyLoadContext Alc, string ShadowCopyPath, string AssemblyFile) moduleInfo,
@@ -182,10 +185,14 @@ public class RadKitCommandProxy : IExternalCommand
         // Plain IExternalCommand implementations fail the cast and run unchanged.
         // Capture radkitChannel so the caller's catch block can route a traceback on failure (TASK-2.2).
         radkitChannel = null;
-        if (instance is IRadKitCommandInitializer initializer
-            && CommandRegistry.TryGetModuleServices(entry.ModuleGuid, out var services)
-            && services is not null)
+        if (instance is IRadKitCommandInitializer initializer)
         {
+            // Uninitialised, the command would write to a null Output with a null context: a click that does nothing
+            // (TASK-389). Execute's catch turns this into a failed dispatch Revit shows, and logs it.
+            if (!CommandRegistry.TryGetModuleServices(entry.ModuleGuid, out var services) || services is null)
+                throw new InvalidOperationException(
+                    $"The command '{entry.ButtonName}' cannot run: its module's services are not registered. Reload the module or restart Revit.");
+
             var channel = services.GetOutputChannel(entry.ButtonName);
             radkitChannel = channel as CoreOutputChannel;
             var context = new RevitCommandContext(app, modifierKeys);
