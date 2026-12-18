@@ -113,6 +113,9 @@ pwsh tools\smoke\Save-RibbonImage.ps1 -Year 2026 -Tab 'RAD·kit Test' -OutDirect
 - **Capture.** No real input is used: the tab is selected through UI Automation, and the window is captured with
   `PrintWindow` (`PW_RENDERFULLCONTENT`). The image keeps the top `-Height` pixels (230 by default, the ribbon at 100%
   scaling).
+- **An open menu** (a pulldown's or split button's) is not in that image. Its items sit in the main window's UIA tree but
+  are drawn in a `Popup` window of their own: open the menu (`Toggle`), find an item's `Button`, walk up
+  `TreeWalker.RawViewWalker` to the first ancestor with a `NativeWindowHandle`, and `PrintWindow` that (TASK-350.09).
 - **Result.** Each theme's line reads OK when all three hold, and the exit code is 1 otherwise:
   - the image was saved;
   - the tab has panels;
