@@ -55,21 +55,9 @@ public sealed class CoreOutputChannel : IOutputChannel
     /// Pass an empty string for writes that are not command-scoped.
     /// </param>
     public CoreOutputChannel(string moduleId, string commandName)
-        : this(moduleId, commandName, opensWindow: false)
-    {
-    }
-
-    /// <param name="moduleId">As above.</param>
-    /// <param name="commandName">As above.</param>
-    /// <param name="opensWindow">
-    /// Whether a write opens the Output window at once (<c>output: window</c>); otherwise the command's end shows a
-    /// toast, and a write outside a command toasts its block (TASK-394).
-    /// </param>
-    internal CoreOutputChannel(string moduleId, string commandName, bool opensWindow)
     {
         _moduleId = moduleId;
         _commandName = commandName;
-        OpensWindow = opensWindow;
     }
 
     /// <summary>
@@ -182,7 +170,7 @@ public sealed class CoreOutputChannel : IOutputChannel
     /// <param name="outcome">The footer's phrase.</param>
     /// <param name="end">How the command ended: a failure opens the Output window whatever the channel's presentation
     /// (TASK-394); otherwise the block shows as <see cref="OpensWindow"/> says.</param>
-    internal void EndCommand(string outcome, CommandEnd end = CommandEnd.Succeeded) =>
+    internal void EndCommand(string outcome, CommandEnd end) =>
         OutputState.Instance.EndCommand(outcome, DateTimeOffset.Now,
             block => OutputPresenter.Default.CommandEnded(block, OpensWindow, end));
 }

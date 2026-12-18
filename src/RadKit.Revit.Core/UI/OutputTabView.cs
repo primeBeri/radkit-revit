@@ -106,9 +106,8 @@ internal sealed class OutputTabView : Grid
     {
         var history = OutputState.Instance.History;
         var mode = history.Blocks.Any(b => b.Sequence == sequence) ? OutputViewMode.Pinned(sequence) : OutputViewMode.LastCommand;
-        _selection.Select(mode);
         _list.SetSelectedMode(mode);
-        _pane.ShowView(mode, history);
+        OnUserSelected(mode);
     }
 
     // -----------------------------------------------------------------------

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace RadKit.Revit.Core.Output;
 
@@ -13,13 +14,13 @@ internal static class OutputToastText
     public static IReadOnlyList<string> Lines(OutputCommandBlock block)
     {
         var lines = new List<string>();
-        var open = string.Empty;
+        var open = new StringBuilder(); // a line of many inline writes stays linear
         var atLineStart = true;
 
         void Flush()
         {
-            lines.AddRange(open.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
-            open = string.Empty;
+            lines.AddRange(open.ToString().Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0));
+            open.Clear();
         }
 
         foreach (var entry in block.Entries)
@@ -30,7 +31,7 @@ internal static class OutputToastText
             if (segment.ClosesOpenLineFirst)
                 Flush();
             if (segment.Kind is not OutputSegmentKind.Separator)
-                open += segment.Text;
+                open.Append(segment.Text);
             if (segment.EndsLine)
                 Flush();
         }

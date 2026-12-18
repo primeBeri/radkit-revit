@@ -579,11 +579,11 @@ public class App : ExternalApplication, ICoreStartupHost
             Log.Information("{ModuleId} {Version} was kept out: Revit stopped while it was loading ({Phase}; crash marker {Marker})",
                 marker.ModuleId, marker.Version, marker.Phase?.ToString() ?? "unknown phase", marker.Path);
         // A module kept out of the session is an error the user must see: the window, not a toast (TASK-394).
-        var channel = new Output.CoreOutputChannel("Core", "Module Loading", opensWindow: true);
+        var channel = new Output.CoreOutputChannel("Core", "Module Loading") { OpensWindow = true };
         channel.BeginCommand(Loader.CrashMarkerReport.Title);
         foreach (var line in Loader.CrashMarkerReport.Lines(keptOut))
             channel.WriteLine(line);
-        channel.EndCommand($"{keptOut.Count} module(s) not loaded.");
+        channel.EndCommand($"{keptOut.Count} module(s) not loaded.", Output.CommandEnd.Succeeded);
     }
 
     /// <summary>Logs every failed or skipped startup step, then one summary line.</summary>
@@ -712,7 +712,7 @@ public class App : ExternalApplication, ICoreStartupHost
             channel.WriteLine(failed);
         foreach (var line in Updates.UpdatePolicyText.NoticeClosingLines(policy, awaitingCore: plan.AwaitingCore.Count > 0))
             channel.WriteLine(line);
-        channel.EndCommand(summary);
+        channel.EndCommand(summary, Output.CommandEnd.Succeeded); // a notice: a toast (TASK-394)
     }
 
     public override void OnShutdown()

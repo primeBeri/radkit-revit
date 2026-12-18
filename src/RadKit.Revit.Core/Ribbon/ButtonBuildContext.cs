@@ -19,7 +19,7 @@ internal readonly record struct ButtonBuildContext(
     bool IsDark,
     string ModuleIconDir,
     ModuleRibbonState RibbonState,
-    SDK.Config.OutputPresentation? ModuleOutput = null)
+    SDK.Config.OutputPresentation? ModuleOutput)
 {
     /// <summary>
     /// Derives the context for one panel of <paramref name="record"/>'s ribbon — the same

@@ -83,7 +83,7 @@ internal sealed class OutputToast : Window
         SourceInitialized += (_, _) => NeverActivate();
         Loaded += (_, _) => _timer.Start();
         // Its size is known, or changed: new content, or the monitor's DPI once it moves onto Revit's (TASK-394 I4).
-        SizeChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Guarded("placing", Place));
+        SizeChanged += (_, _) => PlaceSoon();
         MouseEnter += (_, _) => _timer.Stop();
         MouseLeave += (_, _) =>
         {
@@ -160,6 +160,7 @@ internal sealed class OutputToast : Window
         {
             up._frame = bounds;
             up.SetBlock(block);
+            up.PlaceSoon(); // the frame may have moved since; a block of the same height raises no SizeChanged
             return;
         }
         _current?.Close();
@@ -256,6 +257,9 @@ internal sealed class OutputToast : Window
         outer.SetResourceReference(Border.BorderBrushProperty, "RadBorderBrush");
         return outer;
     }
+
+    /// <summary>Places the toast once the layout pass in hand is done.</summary>
+    private void PlaceSoon() => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Guarded("placing", Place));
 
     /// <summary>
     /// Bottom right of Revit's frame, above its status bar, in device pixels from this window's real size and DPI. Once

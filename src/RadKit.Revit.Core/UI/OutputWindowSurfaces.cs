@@ -1,7 +1,7 @@
 using System;
+using System.Diagnostics;
 using System.Windows;
 using RadKit.Revit.Core.Output;
-using Serilog;
 
 namespace RadKit.Revit.Core.UI;
 
@@ -25,7 +25,8 @@ internal sealed class OutputWindowSurfaces : IOutputSurfaces
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "Output toast for {Title} failed; opening the Output window instead", block.Title);
+            // Trace, not Serilog: at a command's end this runs inside OutputState's drain, which Serilog's sink feeds.
+            Trace.TraceError("RAD·kit Output: the toast for {0} failed; opening the Output window instead: {1}", block.Title, ex);
             OutputWindow.EnsureVisibleForOutput();
         }
     }
