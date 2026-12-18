@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using Autodesk.Revit.UI;
+using RadKit.Revit.Core.UI;
 using RadKit.Revit.Core.Updates;
 using Serilog;
 
@@ -79,7 +80,7 @@ internal static class InstallAvailableFlow
 
             var available = AvailableModules.List(check, installed, AvailableModules.StagedIds(UpdateStaging.DefaultRootFor(year)));
             var window = new UI.AvailableModulesWindow(available, Header(available, check, installed, year)) { Owner = owner };
-            window.ShowDialog();
+            DialogChrome.ShowModal(window);
             chosen = window.Chosen;
         }
         finally
