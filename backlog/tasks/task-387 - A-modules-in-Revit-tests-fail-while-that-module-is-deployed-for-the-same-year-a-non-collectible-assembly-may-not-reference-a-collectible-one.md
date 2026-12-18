@@ -3,11 +3,11 @@ id: TASK-387
 title: >-
   A module's in-Revit tests fail while that module is deployed for the same
   year: a non-collectible assembly may not reference a collectible one
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T22:37:50Z'
-updated_date: '2026-12-18T12:17:11Z'
+updated_date: '2026-12-18T12:25:29Z'
 labels:
   - bug
   - should-v1
@@ -33,7 +33,7 @@ Found while: TASK-129 (template move of the pyRevit family, local SDK 0.9.1-loca
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
 - [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
 - [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
 - [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
