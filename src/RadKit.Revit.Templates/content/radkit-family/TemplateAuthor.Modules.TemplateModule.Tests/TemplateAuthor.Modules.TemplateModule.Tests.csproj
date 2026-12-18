@@ -24,4 +24,8 @@
   <ItemGroup>
     <ProjectReference Include="..\TemplateAuthor.Modules.TemplateModule\TemplateAuthor.Modules.TemplateModule.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- ManifestTests checks the module's manifest against the built assembly, so a copy sits beside the tests. -->
+    <None Include="..\TemplateAuthor.Modules.TemplateModule\module.huml" Link="module.huml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

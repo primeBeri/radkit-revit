@@ -56,6 +56,8 @@ Write new commands the same way: the more of a command lives in its core, the mo
 The headless tests use the fakes in `RadKit.Revit.SDK.Testing`: `FakeRadKitUiService` answers the dialogs and
 `FakeRadKitLogger` records the log. The in-Revit tests run the command's shell inside Revit with
 `RevitCommandRunner`, on a copy of the sample model `SampleModels.Basic`.
+`ManifestTests` checks `module.huml` against the built assembly: its `assembly`, its `entry-type` and every
+button's `command`. A misspelt one would otherwise build cleanly and only fail in Revit.
 
 ## Deploy and hot reload
 
