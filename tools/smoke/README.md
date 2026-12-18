@@ -116,6 +116,9 @@ pwsh tools\smoke\Save-RibbonImage.ps1 -Year 2026 -Tab 'RAD·kit Test' -OutDirect
 - **An open menu** (a pulldown's or split button's) is not in that image. Its items sit in the main window's UIA tree but
   are drawn in a `Popup` window of their own: open the menu (`Toggle`), find an item's `Button`, walk up
   `TreeWalker.RawViewWalker` to the first ancestor with a `NativeWindowHandle`, and `PrintWindow` that (TASK-350.09).
+- **A module's WPF window** (a Settings window, its colour picker) is not a top-level UIA child of the Revit process:
+  find it as a `Descendants` element of `ControlType.Window` and its title. UIA `Invoke` ignores modality, so close a
+  child dialog before invoking its parent's buttons, or the parent acts under it (TASK-350.10).
 - **Result.** Each theme's line reads OK when all three hold, and the exit code is 1 otherwise:
   - the image was saved;
   - the tab has panels;
