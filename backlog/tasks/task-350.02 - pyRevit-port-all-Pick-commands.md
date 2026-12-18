@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:08:01Z'
-updated_date: '2026-12-17T23:30:15Z'
+updated_date: '2026-12-18T00:42:17Z'
 labels:
   - pyrevit
   - must-v1
@@ -73,4 +73,8 @@ Review (Claude, 2026-12-17): ProductionReadiness Pass 1 found 0 Critical, 1 Impo
 - Not judged here: module unload after these commands. Every session tonight ran rvt-mcp scripts (TASK-154), so this goes to TASK-350.01's reload leg.
 - AC#2 waits on MANUAL-CHECKS item 3 (drag and Shift-click, 2026).
 - Learning capture: one sentence in revit-manual-test-checklist step 4a (Esc to a pending pick; the log line is the evidence).
+
+2026-12-18 (Claude, found under TASK-350.01): the Pick commands read Context.ModifierKeys (SDK, TASK-351; still in PublicAPI.Unshipped) while module.huml said min-core-version 0.9.0, so on a Core 0.9.0 a Pick click would fail with MissingMethodException instead of the module being turned away at load. Raised to 0.9.1 on feat/task-350.01-wipe-revit-tests, where Wipe Empty Tags' Shift-click now needs it too. RADKIT004 did not warn because the SDK added the member within 0.9.x; at rc.1 (1.0) it will.
+
+Deferred here from TASK-350.01 (2026-12-18): the reload/unload leg for the pyRevit module, run in a Revit session where rvt-mcp has run no script (TASK-154), covers the Wipe commands too.
 <!-- SECTION:NOTES:END -->
