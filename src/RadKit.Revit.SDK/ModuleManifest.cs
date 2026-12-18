@@ -141,7 +141,7 @@ public class ModuleManifest
     public Config.ModuleHighlightMode Highlight { get; set; }
 
     /// <summary>
-    /// Optional module-level output presentation (TASK-394), inherited by every command button and dropdown item that
+    /// Optional module-level output presentation, inherited by every command button and dropdown item that
     /// sets no <c>output</c> of its own, and by the module's writes outside a command. HUML field: <c>output: window</c>.
     /// Null when absent: Core's default, <see cref="Config.OutputPresentation.Toast"/>.
     /// <para><b>Failure mode: soft-fail.</b> An unrecognised value logs a warning and reads as absent (null) via

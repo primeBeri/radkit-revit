@@ -252,14 +252,16 @@ internal sealed class OutputHistory
     /// Closes the current command's block, recording the outcome and elapsed time. A no-op for a
     /// silent command (no block opened) or an unmatched end.
     /// </summary>
-    public void EndCommand(string outcome, DateTimeOffset endedAt)
+    /// <returns>The block closed, or <see langword="null"/> when the command wrote nothing (TASK-394: what it shows).</returns>
+    public OutputCommandBlock? EndCommand(string outcome, DateTimeOffset endedAt)
     {
-        if (!_pending.TryEnd() || Current is null) return;
+        if (!_pending.TryEnd() || Current is null) return null;
 
         var ended = Current;
         ended.Close(outcome, endedAt - ended.StartedAt);
         Current = null;
         BlockEnded?.Invoke(ended);
+        return ended;
     }
 
     /// <summary>

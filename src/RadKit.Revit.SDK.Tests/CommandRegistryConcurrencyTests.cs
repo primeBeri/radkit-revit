@@ -26,7 +26,7 @@ public sealed class CommandRegistryConcurrencyTests
             {
                 var module = modules[i % modules.Length];
                 var proxy = $"RadKit.Test.Proxy_{module:N}_{i % 7}";
-                CommandRegistry.RegisterProxy(proxy, module, "Cmd", "Button");
+                CommandRegistry.RegisterProxy(proxy, module, "Cmd", "Button", outputOpensWindow: false);
                 CommandRegistry.RegisterModuleAlc(module, AssemblyLoadContext.Default, "shadow", "module.dll");
                 CommandRegistry.RegisterUrl(proxy, "https://example.invalid/");
                 CommandRegistry.RegisterAvailability(proxy, AvailabilityPreset.Always);

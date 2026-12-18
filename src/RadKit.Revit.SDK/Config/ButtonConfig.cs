@@ -116,7 +116,7 @@ public class ButtonConfig
     public ModuleHighlightMode? Highlight { get; set; }
 
     /// <summary>
-    /// Optional per-command output presentation (TASK-394). <c>null</c> (omitted) inherits the module-level
+    /// Optional per-command output presentation. <c>null</c> (omitted) inherits the module-level
     /// <see cref="RadKit.Revit.SDK.ModuleManifest.Output"/>. HUML key: <c>output</c>. Applies to
     /// <see cref="ButtonType.Push"/> buttons, top-level or stacked; a dropdown item sets its own on
     /// <see cref="PulldownItem.Output"/>.

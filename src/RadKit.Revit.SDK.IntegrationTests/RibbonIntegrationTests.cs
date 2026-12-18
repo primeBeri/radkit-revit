@@ -721,7 +721,7 @@ public class RibbonIntegrationTests
 
             // Register a proxy mapping WITHOUT building the ribbon (avoids Revit's append-only button
             // registry). This is the same registry the real proxy reads at dispatch time.
-            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, CommandClass, Button);
+            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, CommandClass, Button, outputOpensWindow: false);
 
             Assert.That(CommandRegistry.TryGetEntry(proxyKey, out var entry), Is.True);
             Assert.That(CommandRegistry.TryGetModuleAlc(RibbonGuid, out var moduleInfo), Is.True);
@@ -759,8 +759,8 @@ public class RibbonIntegrationTests
         {
             loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
             Assert.That(loader.SnapshotModules().Single().State, Is.EqualTo(ModuleState.Active));
-            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, "RadKit.Fixtures.RibbonFixtureModule.KeysProbeCommand", "KeysProbe");
-            CommandRegistry.RegisterProxy(plainKey, RibbonGuid, CommandClass, Button);
+            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, "RadKit.Fixtures.RibbonFixtureModule.KeysProbeCommand", "KeysProbe", outputOpensWindow: false);
+            CommandRegistry.RegisterProxy(plainKey, RibbonGuid, CommandClass, Button, outputOpensWindow: false);
             CommandRegistry.RegisterModuleServices(RibbonGuid, null!);
             Assert.That(CommandRegistry.TryGetEntry(proxyKey, out var entry), Is.True);
             Assert.That(CommandRegistry.TryGetEntry(plainKey, out var plainEntry), Is.True);
@@ -795,7 +795,7 @@ public class RibbonIntegrationTests
         {
             loader.LoadAllWithoutStartup(dir, _uiapp, MakeConfig(dir));
             Assert.That(loader.SnapshotModules().Single().State, Is.EqualTo(ModuleState.Active));
-            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, probeClass, "KeysProbe");
+            CommandRegistry.RegisterProxy(proxyKey, RibbonGuid, probeClass, "KeysProbe", outputOpensWindow: false);
             Assert.That(CommandRegistry.TryGetEntry(proxyKey, out var entry), Is.True);
             Assert.That(CommandRegistry.TryGetModuleAlc(RibbonGuid, out var moduleInfo), Is.True);
 

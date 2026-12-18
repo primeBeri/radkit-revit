@@ -58,6 +58,13 @@ public class CoreConfig
     /// </summary>
     public int OutputHistorySize { get; set; } = 20;
 
+    /// <summary>
+    /// When true, every command's output opens the Output window, whatever its module's <c>output</c> says: for users who
+    /// keep the window open to the side (TASK-394). Default false: a command's success shows a toast unless its module
+    /// asks for the window; an error opens the window either way.
+    /// </summary>
+    public bool AlwaysOpenOutput { get; set; }
+
     /// <summary>When true, writes structured log entries to a rolling file sink.</summary>
     public bool LogToFile { get; set; } = true;
 

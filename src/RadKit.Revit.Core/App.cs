@@ -292,6 +292,7 @@ public class App : ExternalApplication, ICoreStartupHost
                 ModuleLoader.UseConfig(_config);
                 // Size the Output history ring before any output is produced (History is created lazily).
                 OutputState.Instance.ConfigureHistorySize(_config.OutputHistorySize);
+                OutputPresenter.Default.AlwaysOpenOutput = _config.AlwaysOpenOutput; // TASK-394
                 break;
 
             case StartupStep.InitializeLogging:
@@ -575,7 +576,8 @@ public class App : ExternalApplication, ICoreStartupHost
         foreach (var marker in keptOut)
             Log.Information("{ModuleId} {Version} was kept out: Revit stopped while it was loading ({Phase}; crash marker {Marker})",
                 marker.ModuleId, marker.Version, marker.Phase?.ToString() ?? "unknown phase", marker.Path);
-        var channel = new Output.CoreOutputChannel("Core", "Module Loading");
+        // A module kept out of the session is an error the user must see: the window, not a toast (TASK-394).
+        var channel = new Output.CoreOutputChannel("Core", "Module Loading", opensWindow: true);
         channel.BeginCommand(Loader.CrashMarkerReport.Title);
         foreach (var line in Loader.CrashMarkerReport.Lines(keptOut))
             channel.WriteLine(line);

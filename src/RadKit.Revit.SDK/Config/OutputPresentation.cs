@@ -1,7 +1,7 @@
 namespace RadKit.Revit.SDK.Config;
 
 /// <summary>
-/// How a command's output is presented when the command succeeds (TASK-394). A command that throws, or ends
+/// How a command's output is presented when the command succeeds. A command that throws, or ends
 /// <c>Failed</c> having written output, always opens the Output window, whatever is set. HUML field:
 /// <c>output: toast</c>, at module level and per button or dropdown item (kebab-case, via
 /// <c>HumlNamingPolicy.KebabCase</c>). Unset inherits: a button the module's value, the module Core's default, a toast.

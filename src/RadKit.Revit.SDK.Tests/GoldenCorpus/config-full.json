@@ -21,6 +21,7 @@
     "DeveloperMode": true,
     "LogBufferSize": 5000,
     "OutputHistorySize": 50,
+    "AlwaysOpenOutput": true,
     "LogToFile": false,
     "LogDirectory": "D:\\Logs\\RadKit"
   },

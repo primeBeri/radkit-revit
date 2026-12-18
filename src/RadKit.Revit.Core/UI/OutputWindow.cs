@@ -91,6 +91,25 @@ internal sealed class OutputWindow : Window
         }
     }
 
+    /// <summary>
+    /// Whether new output can be seen now: the window is open, in view (not minimised or rolled up) and on the Output
+    /// tab. A toast adds nothing then (TASK-394). UI thread.
+    /// </summary>
+    internal static bool IsShowingOutput =>
+        _instance is { IsLoaded: true, IsVisible: true, IsRolledUp: false } window
+        && window.WindowState != WindowState.Minimized
+        && window._tabContent.Child == window._outputTabContent;
+
+    /// <summary>
+    /// Opens the window, activated, on the Output tab pinned to the block with <paramref name="sequence"/>: a toast's
+    /// click (TASK-394). UI thread.
+    /// </summary>
+    internal static void ShowBlock(long sequence)
+    {
+        ShowOrActivate(showOutputTab: true);
+        _instance?._outputTabView.ShowBlock(sequence);
+    }
+
     /// <summary>1 while an <see cref="EnsureVisibleCore"/> is posted and has not run yet.</summary>
     private static int _ensurePosted;
 

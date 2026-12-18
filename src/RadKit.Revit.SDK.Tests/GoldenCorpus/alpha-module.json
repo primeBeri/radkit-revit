@@ -65,7 +65,7 @@
                 "HelpUrl": null,
                 "Availability": "document-open",
                 "Highlight": null,
-                "Output": null,
+                "Output": "Window",
                 "Items": [],
                 "Stacked": []
               },

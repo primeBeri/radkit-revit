@@ -50,7 +50,8 @@ internal static class RibbonLeafWalker
         ModuleHighlightMode? Highlight,
         string? Command,
         string? Url,
-        string? Availability);
+        string? Availability,
+        OutputPresentation? Output = null);
 
     /// <summary>
     /// The tab → panel level of the shared traversal: every panel with its tab, in declaration order,
@@ -144,7 +145,7 @@ internal static class RibbonLeafWalker
         {
             case ButtonType.Push when !string.IsNullOrWhiteSpace(button.Command):
                 yield return new RibbonLeaf(panelName, button.Name, LeafKind.Command, button.Icon,
-                    button.Highlight, button.Command, null, button.Availability);
+                    button.Highlight, button.Command, null, button.Availability, button.Output);
                 break;
 
             case ButtonType.ResourceLink when !string.IsNullOrWhiteSpace(button.Url):
@@ -172,7 +173,7 @@ internal static class RibbonLeafWalker
                 {
                     if (item.Type == ButtonType.Push && !string.IsNullOrWhiteSpace(item.Command))
                         yield return new RibbonLeaf(panelName, item.Name, LeafKind.Command, item.Icon,
-                            item.Highlight, item.Command, null, item.Availability);
+                            item.Highlight, item.Command, null, item.Availability, item.Output);
                     else if (item.Type == ButtonType.ResourceLink && !string.IsNullOrWhiteSpace(item.Url))
                         yield return new RibbonLeaf(panelName, item.Name, LeafKind.Link, item.Icon,
                             item.Highlight, null, item.Url, item.Availability);
