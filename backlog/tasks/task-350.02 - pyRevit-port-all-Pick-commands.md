@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:08:01Z'
-updated_date: '2026-12-18T00:42:17Z'
+updated_date: '2026-12-18T01:04:14Z'
 labels:
   - pyrevit
   - must-v1
@@ -77,4 +77,6 @@ Review (Claude, 2026-12-17): ProductionReadiness Pass 1 found 0 Critical, 1 Impo
 2026-12-18 (Claude, found under TASK-350.01): the Pick commands read Context.ModifierKeys (SDK, TASK-351; still in PublicAPI.Unshipped) while module.huml said min-core-version 0.9.0, so on a Core 0.9.0 a Pick click would fail with MissingMethodException instead of the module being turned away at load. Raised to 0.9.1 on feat/task-350.01-wipe-revit-tests, where Wipe Empty Tags' Shift-click now needs it too. RADKIT004 did not warn because the SDK added the member within 0.9.x; at rc.1 (1.0) it will.
 
 Deferred here from TASK-350.01 (2026-12-18): the reload/unload leg for the pyRevit module, run in a Revit session where rvt-mcp has run no script (TASK-154), covers the Wipe commands too.
+
+Unload leg (Claude, 2026-12-18 ~01:00): smoke leg 346-1 (Module Management's Reload all, driven through Revit's UI; no rvt-mcp in the session, per TASK-154) PASS on 2025.5, 2026.5 and 2027.3, 17 checks each. The pyRevit module was deployed in every year's Modules folder, so Reload all reloaded it too: each log has 'pyRevit for RAD·kit unloaded', then 'Module loaded: radberi.pyrevit-ports.tools v0.1.0'. After the start, the only warnings are the known missing icons: no unload timeout, no Error, no 'restart Revit', so the module's ALC was released. This covers the Pick and Wipe commands' unload (TASK-350.01's deferred leg).
 <!-- SECTION:NOTES:END -->
