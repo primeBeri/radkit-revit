@@ -98,8 +98,8 @@ ricaun has no `/viewer` option and no Revit-argument passthrough. Both of these 
   and shipped to module repositories in SDK.Testing, so keep it free of user paths and names). Prefer a link-free model; otherwise a
   `DialogBoxShowing` handler must dismiss the unresolved-references prompt
   (`OverrideResult(CommandLink1)`) or the run hangs to the timeout.
-- The opened document **cannot be closed** from the API — assert no-document presets first, then open
-  and leave it open.
+- A document opened with `OpenAndActivateDocument` **cannot be closed** from the API: assert no-document
+  presets first, then open it and leave it open. Close what `OpenDocumentFile` opened, in `finally`.
 - Keep the sample model in the **oldest supported year's format** (2025 now), and the fixture modules'
   `min-revit-version` at that year: Revit opens older formats but never newer ones, and the update path
   gates on the running year, so either one pinned higher fails every older year's run. Re-save it from Revit with `TEMP` outside the user
