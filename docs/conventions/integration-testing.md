@@ -334,7 +334,14 @@ differences from a real run:
   `RadKit.Revit.SDK.Testing` package: the runner starts the RevitAPI reference's year, so use one year for both.
 - With `GenerateAssemblyInfo=false`, the `NUnit.Open` and `NUnit.Close` defaults aren't emitted: add the
   attributes yourself.
-- If the module project deploys on build (`RadKitDeployModule`), the installed RAD·kit in the test's Revit
-  loads it too, so its start-up code runs beside the copy your test drives.
+- **A module deployed for the year under test** (a plain build deploys it: `RadKitDeployModule`) is loaded by the
+  installed RAD·kit at Revit start-up, into a collectible context. Without the template's `DeployedModuleBinding.cs`,
+  every test then fails at once with a `FileLoadException`: "A non-collectible assembly may not reference a
+  collectible assembly". ricaun.NUnit's resolver hands that copy to your test assembly (ricaun-io/ricaun.NUnit#40).
+  The file loads your test folder's own copy first. A family made from an older template needs a copy of the file.
+  The deployed copy's start-up code still runs beside your copy, so a test of something it does at start-up can see
+  both: pyRevit Tools' Tab Colouring tests fail while its saved setting has colouring on. To test without the
+  deployed copy, move `%APPDATA%\RadKit\Revit\{year}\Modules\{module}` aside, and run `dotnet test` with
+  `-p:RadKitDeployModule=false`, because a plain build deploys it again.
 - Run it with `dotnet test` from the test project's folder. Revit's unsigned-add-in prompt (above) applies
   to your own add-ins too.

@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-15T12:08:03Z'
-updated_date: '2026-12-17T23:47:25Z'
+updated_date: '2026-12-18T11:32:29Z'
 labels:
   - pyrevit
   - must-v1
@@ -57,6 +57,8 @@ Listing run (Claude, 2026-12-17, with TASK-382's fix): List Elements chose 'Leve
 Correction (Claude, 2026-12-17): the line above saying AC#2's smoke is met is wrong. AC#2 asks for a run of each command on every year; only List Elements and Find All Loaded Assemblies have run (on 2025.5, 2026.5 and 2027.3). Still owed: Open Journals Folder, Open Current Session Journal and Open Current Project Central Log on each year. They start Explorer or an editor, and the central log needs a workshared model. AC#2 stays unchecked.
 
 Opener leg (Claude, 2026-12-17 23:38-23:48): Open Journals Folder, Open Current Session Journal and Open Current Project Central Log run from the ribbon (rvt-mcp PostCommand) on Revit 2027.3, 2026.5 and 2025.5. Each year: Journals Folder opened the year's Journals folder in the default file manager (Output 'Opened …\Autodesk Revit {year}\Journals'); Session Journal opened the running journal (journal.0401 / 0965 / 0432) in Notepad++; Central Log on the non-workshared smoke model said 'Model is not workshared.' (Cancelled). With worksharing enabled on the scratch copy (2027, 2026), Revit returns an EMPTY central path until the model is saved as central, and the command printed 'The central model () is not a file on disk'. Fixed in the module (13fa0b2: an empty path is no central model); on 2026 it now says the model has no central model. R25/R26/R27 0 warnings, 149/149 tests each, format clean. Not reached in Revit: the found-a-.slog branch, because rvt-mcp refuses Save As central without a user; the .slog path is headless-tested (SpyPlanTests), and opening a real central is a step for the owner in MANUAL-CHECKS. The 2027 and 2026 Revits were killed at the save prompt their worksharing change raised (scratch copies only); 2025 closed cleanly. Startup each year: 5 modules active, 21 steps, 58 issues, all missing icons.
+
+2026-12-18, owner (MANUAL-CHECKS item 3): Pass. Open Current Project Central Log on a real local copy whose central is on a drive or UNC share opened the central's .slog. The last unreached branch is now covered.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

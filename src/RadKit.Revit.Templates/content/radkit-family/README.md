@@ -59,6 +59,14 @@ The headless tests use the fakes in `RadKit.Revit.SDK.Testing`: `FakeRadKitUiSer
 `ManifestTests` checks `module.huml` against the built assembly: its `assembly`, its `entry-type` and every
 button's `command`. A misspelt one would otherwise build cleanly and only fail in Revit.
 
+The in-Revit tests (if generated) also run while the module is deployed for that year, which a plain build does.
+- **Without `DeployedModuleBinding.cs`,** every test would fail at once with "A non-collectible assembly may not
+  reference a collectible assembly" (ricaun-io/ricaun.NUnit#40). That file binds the tests to their own copy of the
+  module.
+- **The deployed copy's start-up code still runs,** so a test of what the module does at start-up can see that copy
+  at work too. To test without it, move `%APPDATA%\RadKit\Revit\{year}\Modules\TemplateAuthor.Modules.TemplateModule`
+  aside, and run `dotnet test` with `-p:RadKitDeployModule=false`.
+
 ## Deploy and hot reload
 
 Every build deploys the module to `%APPDATA%\RadKit\Revit\{year}\Modules\`. Add `-p:RadKitDeployModule=false` to
