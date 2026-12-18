@@ -523,7 +523,9 @@ function Get-SmokeRibbonPanel {
     <#
     The panel names of a ribbon tab, read through UI Automation from Revit's main window (no write, no rvt-mcp):
     select the tab by invoking its Button, then each panel is the element whose AutomationId is
-    'CustomCtrl_%{tab}%{panel}' (an item: 'CustomCtrl_%CustomCtrl_%{tab}%{panel}%{item}'). The ribbon is in the UIA
+    'CustomCtrl_%{tab}%{panel}' (an item: 'CustomCtrl_%CustomCtrl_%{tab}%{panel}%{item}', where {item} is Core's proxy
+    slot, e.g. 'RadKit.Revit.Core.Commands.RadKitProxy_0006', or '{guid}_Pulldown_{panel}_{name}' for a pulldown, never
+    the manifest's button name: match items by their Name, the button text). The ribbon is in the UIA
     tree only with a model open, which Start-SmokeRevit ensures. Returns $null when the tab is not there.
     #>
     param([Parameter(Mandatory)]$Session, [Parameter(Mandatory)][string]$Tab)

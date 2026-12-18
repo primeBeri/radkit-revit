@@ -4,7 +4,7 @@ title: 'pyRevit for RAD·kit: a bundled subset of pyRevit on the RAD·kit tab'
 status: To Do
 assignee: []
 created_date: '2026-12-15T12:07:55Z'
-updated_date: '2026-12-17T00:26:39Z'
+updated_date: '2026-12-18T14:16:14Z'
 labels:
   - pyrevit
   - must-v1
@@ -37,7 +37,7 @@ Sequencing: the module builds against the published RAD·kit SDK package (TASK-1
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every subtask is Done, and the bundle installs the module with its panel "pyRevit for RAD·kit" on the RAD·kit tab
+- [ ] #1 Every subtask is Done, and the bundle installs the module with its panel "pyRevit Tools for RAD·kit" on the RAD·kit tab
 - [ ] #2 A gap analysis in the module repository maps each ported pyRevit command to its RAD·kit version, and lists every gap found (SDK, UI, settings, ribbon), each with a task or draft
 <!-- AC:END -->
 

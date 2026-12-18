@@ -173,7 +173,10 @@ var mode = PickMode.From(Context.ModifierKeys);   // the core decides: Shift add
 - **There is no click during a Revit command.** While Wall or another command or edit mode runs, Revit disables add-in
   buttons, RAD·kit's included (*"When no other commands or edit modes are active in Revit, registered external commands
   are enabled"*, the Revit API guide's External Commands page); `IExternalCommandAvailability` can't override that.
-- **Say so in the tooltip**, e.g. *Shift-click to add to the selection*: nothing else shows the user the variant exists.
+- **Mark the button, and say so in the tooltip.** End the button's `text` with ` ●` (`text: "Pick ●"`), the dot pyRevit
+  puts on its Shift-click buttons, and give the variant in the tooltip, e.g. *Shift-click to add to the selection*:
+  nothing else shows the user the variant exists. Mark only the commands that read `ModifierKeys`; a headless test that
+  compares the marked buttons in `module.huml` with those commands keeps the two in step.
 - RAD·kit reads the keys before it does anything else for the command, so a first run, which loads it, still sees the
   click's keys, also when the user lets go of the key at once (leg 351-1). A command
   run another way sees the keys held at that moment: a Revit keyboard shortcut that includes Shift or Ctrl always reports
