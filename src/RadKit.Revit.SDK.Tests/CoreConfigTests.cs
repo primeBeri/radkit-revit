@@ -307,6 +307,9 @@ public class CoreConfigTests
             var written = File.ReadAllText(configPath);
             Assert.Contains("output-history-size: 20", written);
             Assert.Equal(20, config.OutputHistorySize);
+            // TASK-394: and always-open-output, off.
+            Assert.Contains("always-open-output: false", written);
+            Assert.False(config.AlwaysOpenOutput);
         }
         finally
         {
@@ -329,7 +332,9 @@ public class CoreConfigTests
                 "log-directory: \"C:\\\\Logs\"\n";
             File.WriteAllText(tempPath, huml);
 
-            Assert.Equal(20, ConfigLoader.Load(tempPath).OutputHistorySize);
+            var config = ConfigLoader.Load(tempPath);
+            Assert.Equal(20, config.OutputHistorySize);
+            Assert.False(config.AlwaysOpenOutput); // TASK-394: absent, toasts as each module says
         }
         finally
         {

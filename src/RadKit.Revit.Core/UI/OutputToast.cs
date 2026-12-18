@@ -6,20 +6,23 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Material.Icons;
 using RadKit.Revit.Core.Output;
+using Serilog;
 
 namespace RadKit.Revit.Core.UI;
 
 /// <summary>
 /// A command's output as a toast (TASK-394): a small notice in the bottom right of Revit's frame naming the command and
 /// its first line, which goes away by itself and never takes focus from Revit. Clicking it opens the Output window at
-/// that command's block. One at a time: a new toast replaces the one up.
+/// that command's block. One at a time: a new block replaces the one up, in the same window.
 /// </summary>
 /// <remarks>
 /// The constructor takes its owner, the frame and the click's action, so the headless suite builds one without Revit;
-/// <see cref="Show(OutputCommandBlock)"/> is the production path, which finds Revit's frame.
+/// <see cref="Show(OutputCommandBlock)"/> is the production path, which finds Revit's frame. Every handler here runs
+/// from the dispatcher outside a Revit API call, where an exception ends Revit (TASK-392), so each one catches and logs.
 /// </remarks>
 internal sealed class OutputToast : Window
 {
@@ -36,8 +39,9 @@ internal sealed class OutputToast : Window
     private static DispatcherTimer? _waitForFrame;
     private static int _waitTicks;
 
-    private readonly long _sequence;
-    private readonly Rect _frame;
+    private long _sequence;
+    private bool _closed;
+    private Rect _frame;
     private readonly Action<long> _open;
     private readonly DispatcherTimer _timer;
 
@@ -51,11 +55,9 @@ internal sealed class OutputToast : Window
         WpfUiControls.Apply(this);
         SetResourceReference(BackgroundProperty, "RadBackgroundBrush");
 
-        _sequence = block.Sequence;
         _frame = frame;
         _open = open;
 
-        Title = "RAD·kit — " + block.Title;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -63,57 +65,105 @@ internal sealed class OutputToast : Window
         SizeToContent = SizeToContent.Height;
         Width = 340;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Left = -32000; // placed once its height is known (Loaded)
+        Left = -32000; // placed once its size is known
         Top = -32000;
         Cursor = Cursors.Hand;
         ToolTip = "Open the Output window at this command's output";
-        AutomationProperties.SetName(this, Title);
         if (owner != IntPtr.Zero)
             new WindowInteropHelper(this).Owner = owner;
 
-        Content = Build(block);
-
         _timer = new DispatcherTimer { Interval = lifetime };
-        _timer.Tick += (_, _) => Close();
-        SourceInitialized += (_, _) => NeverActivate();
-        Loaded += (_, _) =>
+        _timer.Tick += (_, _) => Guarded("closing", () =>
         {
-            Place();
-            _timer.Start();
-        };
+            _timer.Stop();
+            Close();
+        });
+        SetBlock(block);
+
+        SourceInitialized += (_, _) => NeverActivate();
+        Loaded += (_, _) => _timer.Start();
+        // Its size is known, or changed: new content, or the monitor's DPI once it moves onto Revit's (TASK-394 I4).
+        SizeChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Guarded("placing", Place));
         MouseEnter += (_, _) => _timer.Stop();
-        MouseLeave += (_, _) => _timer.Start();
+        MouseLeave += (_, _) =>
+        {
+            if (!_closed)
+                _timer.Start();
+        };
         MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            Close();
-            _open(_sequence);
+            Guarded("opening the Output window", () =>
+            {
+                Close();
+                _open(_sequence);
+            });
         };
         Closed += (_, _) =>
         {
+            _closed = true;
             _timer.Stop();
             if (_current == this)
                 _current = null;
         };
     }
 
+    /// <summary>Shows <paramref name="block"/> in this toast and starts its time again.</summary>
+    private void SetBlock(OutputCommandBlock block)
+    {
+        _sequence = block.Sequence;
+        Title = "RAD·kit — " + block.Title;
+        AutomationProperties.SetName(this, Title);
+        Content = Build(block);
+        if (IsLoaded && !IsMouseOver)
+        {
+            _timer.Stop();
+            _timer.Start();
+        }
+    }
+
+    /// <summary>Runs a dispatcher handler, logging what it throws rather than letting it end Revit.</summary>
+    private static void Guarded(string what, Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Output toast: {What} failed", what);
+        }
+    }
+
     /// <summary>
-    /// Shows a toast for <paramref name="block"/> on Revit's frame, replacing the one up. Before the frame is on screen
-    /// (Core's start-up notices) the newest block waits for it, for up to two minutes. UI thread.
+    /// Shows a toast for <paramref name="block"/> on Revit's frame, in the toast already up if there is one. Before the
+    /// frame is on screen (Core's start-up notices), or while Revit is minimised, the newest block waits for it, for up
+    /// to two minutes. UI thread; may throw, so the caller falls back to the window.
     /// </summary>
     internal static void Show(OutputCommandBlock block)
     {
-        var frame = RevitWindowOwner.Handle();
+        var frame = RevitWindowOwner.FrameOrZero();
         if (!IsOnScreen(frame))
         {
             WaitForFrame(block);
             return;
         }
 
-        _current?.Close();
+        // A block shown now is newer than one waiting for the frame.
+        _waiting = null;
+        _waitForFrame?.Stop();
+        _waitForFrame = null;
+
         GetWindowRect(frame, out var r);
-        _current = new OutputToast(block, frame, new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top),
-            OutputWindow.ShowBlock, Lifetime);
+        var bounds = new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+        if (_current is { _closed: false } up && new WindowInteropHelper(up).Owner == frame)
+        {
+            up._frame = bounds;
+            up.SetBlock(block);
+            return;
+        }
+        _current?.Close();
+        _current = new OutputToast(block, frame, bounds, OutputWindow.ShowBlock, Lifetime);
         _current.Show();
     }
 
@@ -124,18 +174,23 @@ internal sealed class OutputToast : Window
             return;
         _waitTicks = 0;
         _waitForFrame = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _waitForFrame.Tick += (_, _) =>
+        _waitForFrame.Tick += (_, _) => Guarded("waiting for Revit's frame", () =>
         {
-            var frameUp = IsOnScreen(RevitWindowOwner.Handle());
+            var frameUp = IsOnScreen(RevitWindowOwner.FrameOrZero());
             if (!frameUp && ++_waitTicks < 120)
                 return;
-            _waitForFrame!.Stop();
+            _waitForFrame?.Stop();
             _waitForFrame = null;
             var waiting = _waiting;
             _waiting = null;
-            if (frameUp && waiting is not null)
+            if (waiting is null)
+                return;
+            if (frameUp)
                 Show(waiting);
-        };
+            else
+                Log.Information("Output toast: Revit's frame was not on screen for two minutes; {Title} is in the Output window's history",
+                    waiting.Title);
+        });
         _waitForFrame.Start();
     }
 
@@ -143,11 +198,7 @@ internal sealed class OutputToast : Window
 
     private static UIElement Build(OutputCommandBlock block)
     {
-        var lines = block.Entries
-            .Where(e => e.Kind is OutputEntryKind.Line or OutputEntryKind.Header or OutputEntryKind.ElementLink or OutputEntryKind.Error)
-            .Select(e => e.Text.Split('\n')[0].Trim())
-            .Where(l => l.Length > 0)
-            .ToList();
+        var lines = OutputToastText.Lines(block);
 
         var title = new TextBlock
         {
@@ -165,13 +216,13 @@ internal sealed class OutputToast : Window
             Padding = new Thickness(4),
             MinWidth = 0,
             MinHeight = 0,
-            Background = System.Windows.Media.Brushes.Transparent,
+            Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Cursor = Cursors.Arrow,
             ToolTip = "Dismiss",
         };
         AutomationProperties.SetName(close, "Dismiss");
-        close.Click += (sender, _) => Window.GetWindow((DependencyObject)sender)?.Close();
+        close.Click += (sender, _) => Guarded("dismissing", () => Window.GetWindow((DependencyObject)sender)?.Close());
         DockPanel.SetDock(close, Dock.Right);
 
         var head = new DockPanel { LastChildFill = true };
@@ -186,8 +237,7 @@ internal sealed class OutputToast : Window
         };
         first.SetResourceReference(TextBlock.ForegroundProperty, "RadForegroundBrush");
 
-        var more = lines.Count > 1 ? $"and {lines.Count - 1} more line{(lines.Count == 2 ? "" : "s")} · " : string.Empty;
-        var hint = new TextBlock { Text = more + "Click to open Output", FontSize = 11, Margin = new Thickness(0, 6, 0, 0) };
+        var hint = new TextBlock { Text = OutputToastText.Hint(lines.Count), FontSize = 11, Margin = new Thickness(0, 6, 0, 0) };
         hint.SetResourceReference(TextBlock.ForegroundProperty, "RadDimmedForegroundBrush");
 
         var body = new StackPanel { Margin = new Thickness(12, 8, 8, 10) };
@@ -207,16 +257,20 @@ internal sealed class OutputToast : Window
         return outer;
     }
 
-    /// <summary>Bottom right of Revit's frame, above its status bar, in this window's own units.</summary>
+    /// <summary>
+    /// Bottom right of Revit's frame, above its status bar, in device pixels from this window's real size and DPI. Once
+    /// it moves onto a monitor of another DPI, Windows resizes it and <see cref="FrameworkElement.SizeChanged"/> places
+    /// it again, so it settles inside the frame whatever the monitors' scales.
+    /// </summary>
     private void Place()
     {
-        if (PresentationSource.FromVisual(this)?.CompositionTarget is not { } target)
+        var handle = new WindowInteropHelper(this).Handle;
+        if (_closed || handle == IntPtr.Zero || !GetWindowRect(handle, out var own))
             return;
-        var fromDevice = target.TransformFromDevice;
-        var bottomRight = fromDevice.Transform(_frame.BottomRight);
-        var topLeft = fromDevice.Transform(_frame.TopLeft);
-        Left = Math.Max(topLeft.X, bottomRight.X - ActualWidth - SideMargin);
-        Top = Math.Max(topLeft.Y, bottomRight.Y - ActualHeight - BottomMargin);
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var x = Math.Max(_frame.Left, _frame.Right - (own.Right - own.Left) - SideMargin * scale);
+        var y = Math.Max(_frame.Top, _frame.Bottom - (own.Bottom - own.Top) - BottomMargin * scale);
+        SetWindowPos(handle, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y), 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
     }
 
     /// <summary>WS_EX_NOACTIVATE: a click on the toast leaves the focus where it was; a tool window stays out of Alt+Tab.</summary>
@@ -229,6 +283,12 @@ internal sealed class OutputToast : Window
     private const int GwlExStyle = -20;
     private const int WsExNoActivate = 0x08000000;
     private const int WsExToolWindow = 0x00000080;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct NativeRect

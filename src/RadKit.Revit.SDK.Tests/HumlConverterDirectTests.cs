@@ -156,6 +156,21 @@ public class HumlConverterDirectTests
         Assert.Null(LogLevelConverter().Read(Seq()));
     }
 
+    // TASK-394: the manifest's output key, the same converter claimed for OutputPresentation?.
+    private static LenientNullableEnumConverter<RadKit.Revit.SDK.Config.OutputPresentation> OutputConverter() => new("output");
+
+    [Fact]
+    public void OutputPresentation_StringsAndOrdinals_Map_AndAnythingElseReadsAsUnset()
+    {
+        Assert.Equal(RadKit.Revit.SDK.Config.OutputPresentation.Toast, OutputConverter().Read(Str("toast")));
+        Assert.Equal(RadKit.Revit.SDK.Config.OutputPresentation.Window, OutputConverter().Read(Str("window")));
+        Assert.Equal(RadKit.Revit.SDK.Config.OutputPresentation.Window, OutputConverter().Read(Int(1)));
+        Assert.Null(OutputConverter().Read(Str("popup")));
+        Assert.Null(OutputConverter().Read(Int(2)));
+        Assert.Null(OutputConverter().Read(Null()));
+        Assert.Null(OutputConverter().Read(Seq()));
+    }
+
     // ------------------------------------------------- full-pipeline integer-scalar smoke
 
     [Fact]

@@ -123,7 +123,8 @@ public class App : ExternalApplication, ICoreStartupHost
         var channel = new CoreOutputChannel("Core", "Module Reload");
         channel.BeginCommand("Module reload");
         channel.WriteLine(warning);
-        channel.EndCommand(reloaded ? "reloaded; restart Revit when convenient" : "not reloaded: restart Revit");
+        channel.EndCommand(reloaded ? "reloaded; restart Revit when convenient" : "not reloaded: restart Revit",
+            reloaded ? Output.CommandEnd.Succeeded : Output.CommandEnd.Failed); // a refusal opens the window (TASK-394)
     }
 
     /// <summary>Disables a module by GUID (persists across restarts). Callable from management commands.</summary>
@@ -224,7 +225,7 @@ public class App : ExternalApplication, ICoreStartupHost
             var channel = new CoreOutputChannel("Core", "Module Enable");
             channel.BeginCommand("Module enable");
             channel.WriteLine(warning);
-            channel.EndCommand("not enabled: restart Revit");
+            channel.EndCommand("not enabled: restart Revit", Output.CommandEnd.Failed);
         }
         if (report is not null)
             RibbonSyncNotice.Publish(new[] { report });
@@ -546,7 +547,8 @@ public class App : ExternalApplication, ICoreStartupHost
                 channel.WriteLine(outcome.Text);
             }
         }
-        channel.EndCommand(warnings == 0 ? "Core update: done" : $"Core update: {warnings} warning(s); see bootstrap.log");
+        channel.EndCommand(warnings == 0 ? "Core update: done" : $"Core update: {warnings} warning(s); see bootstrap.log",
+            warnings == 0 ? Output.CommandEnd.Succeeded : Output.CommandEnd.Failed);
     }
 
     /// <summary>
@@ -561,7 +563,7 @@ public class App : ExternalApplication, ICoreStartupHost
         channel.BeginCommand(Updates.StartupUpdateReport.Title);
         foreach (var line in Updates.StartupUpdateReport.ComposeLines(results))
             channel.WriteLine(line);
-        channel.EndCommand(Updates.StartupUpdateReport.Summary(results));
+        channel.EndCommand(Updates.StartupUpdateReport.Summary(results), Updates.StartupUpdateReport.EndOf(results));
     }
 
     /// <summary>
@@ -673,9 +675,9 @@ public class App : ExternalApplication, ICoreStartupHost
                 else
                     Log.Information("Update check: {Summary}", summary);
 
-                // A notice opens the Output window, so it is written only when there is something to install
+                // A notice shows a toast (TASK-394), and is written only when there is something to install
                 // (naming any failed source). A failure alone stays in the log: an unreachable share writes no
-                // stamp, and the window would otherwise open at every start.
+                // stamp, and the notice would otherwise come at every start.
                 if (plan.Rows.Count == 0)
                     return;
                 var dispatcher = System.Windows.Application.Current?.Dispatcher;

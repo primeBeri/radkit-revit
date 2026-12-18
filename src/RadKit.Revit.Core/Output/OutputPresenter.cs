@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 
 namespace RadKit.Revit.Core.Output;
@@ -23,7 +24,8 @@ internal interface IOutputSurfaces
 /// </summary>
 internal sealed class OutputPresenter
 {
-    private static OutputPresenter? _default;
+    private static readonly Lazy<OutputPresenter> _default = new(() => new OutputPresenter(
+        () => OutputState.Instance.History, new UI.OutputWindowSurfaces(), OutputState.Instance.PostBehindInput));
 
     private readonly Func<OutputHistory> _history;
     private readonly IOutputSurfaces _surfaces;
@@ -41,8 +43,7 @@ internal sealed class OutputPresenter
     }
 
     /// <summary>Core's presenter, over <see cref="OutputState.Instance"/>'s history and the real window and toast.</summary>
-    public static OutputPresenter Default => _default ??= new OutputPresenter(
-        () => OutputState.Instance.History, new UI.OutputWindowSurfaces(), OutputState.Instance.PostBehindInput);
+    public static OutputPresenter Default => _default.Value;
 
     /// <summary>The user's <c>always-open-output</c> setting (<c>config.huml</c>): every write opens the window.</summary>
     public bool AlwaysOpenOutput { get; set; }
@@ -59,15 +60,32 @@ internal sealed class OutputPresenter
             return;
         }
         // Posted after the write applies, so the check sees the block it landed in; one post for a burst of lines.
-        if (Interlocked.Exchange(ref _adHocCheckPosted, 1) == 0)
+        if (Interlocked.Exchange(ref _adHocCheckPosted, 1) != 0)
+            return;
+        try
+        {
             _post(ToastAnOpenAdHocBlock);
+        }
+        catch
+        {
+            Interlocked.Exchange(ref _adHocCheckPosted, 0); // or no later write outside a command would toast
+            throw;
+        }
     }
 
     private void ToastAnOpenAdHocBlock()
     {
         Interlocked.Exchange(ref _adHocCheckPosted, 0);
-        if (_history().Current is { IsAdHoc: true } block && !_surfaces.WindowShowing)
-            _surfaces.Toast(block);
+        try
+        {
+            if (_history().Current is { IsAdHoc: true } block && !_surfaces.WindowShowing)
+                _surfaces.Toast(block);
+        }
+        catch (Exception ex)
+        {
+            // Posted straight to the dispatcher, outside the drain's guard: a throw here would end Revit.
+            Trace.TraceError("RAD·kit Output: showing output written outside a command failed: {0}", ex);
+        }
     }
 
     /// <summary>

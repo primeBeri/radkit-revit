@@ -98,6 +98,8 @@ public sealed class OutputToastTests
         toast.Show();
         try
         {
+            // Placed by a posted callback once its size is known (and again after any DPI change), not inline.
+            PumpUntil(() => toast.Left > -1000, TimeSpan.FromSeconds(5));
             var toDevice = PresentationSource.FromVisual(toast)!.CompositionTarget!.TransformToDevice;
             var bottomRight = toDevice.Transform(new Point(toast.Left + toast.ActualWidth, toast.Top + toast.ActualHeight));
             Assert.InRange(bottomRight.X, frame.Right - 200, frame.Right);

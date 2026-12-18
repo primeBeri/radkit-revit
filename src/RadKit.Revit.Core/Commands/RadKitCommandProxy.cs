@@ -204,7 +204,6 @@ public class RadKitCommandProxy : IExternalCommand
         return instance;
     }
 
-    /// <summary>Maps a command <see cref="Result"/> to the phrase used in the output-block footer.</summary>
     /// <summary>Maps a command <see cref="Result"/> to how it ended, for the output presentation (TASK-394).</summary>
     private static CommandEnd EndOf(Result result) => result switch
     {
@@ -213,6 +212,7 @@ public class RadKitCommandProxy : IExternalCommand
         _ => CommandEnd.Failed,
     };
 
+    /// <summary>Maps a command <see cref="Result"/> to the phrase used in the output-block footer.</summary>
     private static string OutcomePhrase(Result result) => result switch
     {
         Result.Succeeded => "completed successfully",

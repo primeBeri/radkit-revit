@@ -55,7 +55,8 @@ internal static class InstallFromFileFlow
             }
             finally
             {
-                channel.EndCommand(result is null ? $"{Title} stopped." : UpdateResults.Summary(new[] { result }));
+                channel.EndCommand(result is null ? $"{Title} stopped." : UpdateResults.Summary(new[] { result }),
+                    result is null ? Output.CommandEnd.Failed : UpdateResults.EndOf(new[] { result }));
             }
         }
         finally
