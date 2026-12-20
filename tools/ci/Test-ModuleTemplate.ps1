@@ -6,7 +6,8 @@
 .DESCRIPTION
     Everything is packed at an unpublished prerelease ({Version}-tpl.{stamp}), so nothing can come from nuget.org's
     packages of the same name. The run is isolated three ways (the Test-ConsumerModule.ps1 pattern):
-      - a private DOTNET_CLI_HOME, so the template install never touches the user's template cache;
+      - a private DOTNET_CLI_HOME, so the template install never touches the user's template cache (and, with
+        DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=false, the SDK's first run never adds that folder to the user's PATH);
       - a private NUGET_PACKAGES, so no package is taken from, or left in, the user's global packages folder;
       - a nuget.config above the generated repositories that maps RadKit.* to the packed feed only.
     It generates:
@@ -140,8 +141,12 @@ Invoke-Required 'locked restore of the template project' @('restore', $templateP
 Invoke-Required 'pack of the template project' @('pack', $templateProject, '-c', 'Release', '--no-restore', '-o', $feed, "-p:Version=$version")
 Write-Pass "packed the SDK, SDK.Testing ($($Years -join ', ')) and the templates at $version"
 
-$saved = @{ DOTNET_CLI_HOME = $env:DOTNET_CLI_HOME; NUGET_PACKAGES = $env:NUGET_PACKAGES; MSBUILDDISABLENODEREUSE = $env:MSBUILDDISABLENODEREUSE }
+$saved = @{ DOTNET_CLI_HOME = $env:DOTNET_CLI_HOME; NUGET_PACKAGES = $env:NUGET_PACKAGES; MSBUILDDISABLENODEREUSE = $env:MSBUILDDISABLENODEREUSE
+           DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH }
 $env:DOTNET_CLI_HOME = Join-Path $work 'cli-home'
+# A fresh DOTNET_CLI_HOME re-runs the SDK's first-run step, which on Windows appends {DOTNET_CLI_HOME}\.dotnet\tools
+# to the user's PATH for good: one stale entry per run, in the registry, after the work folder is gone.
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = 'false'
 $env:NUGET_PACKAGES = Join-Path $work 'packages'
 # No MSBuild node outlives its build: a reused node keeps the task DLLs it loaded from the private packages folder
 # (xunit.v3.msbuildtasks.dll, Microsoft.Testing.Platform.MSBuild.dll) open, and the next run on the runner then
