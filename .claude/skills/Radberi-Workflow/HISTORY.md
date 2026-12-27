@@ -14,6 +14,7 @@ old skill.
 - **Moved:** the pause and resume comments to `Radberi-BacklogMd`; the smoke steps to `revit-manual-test-checklist`; what to run before a push and after review fixes to `AGENTS.md`, which already had them.
 - **Tried:** two agents, given only the new instructions, worked through 12 sample situations and chose the intended action in each. Where they had to guess became text: which step the reviewer is given, how the next ready task is chosen, that the manifest schema is part of the SDK surface, and what closes a task after the merge.
 - **Squash only a branch that contains the base:** a squash in PR #155 silently undid #152 and #154 (numbers from the private repository, before the public seed).
+- **Corrected on the way:** the clean-up steps assumed Git can see that a branch is merged. Pull requests are squashed here, so it cannot, and an unattended run would have stopped there.
 - **Rejected:** a short skill that only points at the three old ones (a fourth thing to load); relying on the reviewer's judgement for the early look (a named list of surfaces is checkable).
 - **Also removed:** the third-party `improve` skill (`shadcn/improve`, two copies and a lock file, already in the public seed b82508a). It wrote the June 2026 plans in `plans/`, which `docs/roadmap.md` has since replaced, and no task record uses it. To bring it back, reinstall it from its source.
 - **Superseded entries:** the rules below on complexity tiers, Direction Checks and required plan tasks.

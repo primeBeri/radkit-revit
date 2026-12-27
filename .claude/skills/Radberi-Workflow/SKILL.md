@@ -85,13 +85,13 @@ Apply the simplifications you agree with yourself, within `Radberi-CodeSimplific
 4. **Learnings:** `CLAUDE.md` › *Recording Learnings*. Usually there are none, and then say nothing.
 5. **Pull request:** tick what is proven and write the final summary (`Radberi-BacklogMd` › *Project workflow*), then
    push and open the PR without offering a menu. The body is that summary, then the tiers run, the checks still owed,
-   and the drafts with their triage. If the task closes the last item of a phase gate, say that the gate review
-   is due.
+   and the drafts with their triage. Add the owed checks to `MANUAL-CHECKS.md`. If the task closes the last item of a
+   phase gate, say that the gate review is due.
 6. **Merge** once CI is green on the final commit and every finding is fixed or answered. If the merge is the owner's,
    name the rule in the body, list the PR in `MANUAL-CHECKS.md` and carry on with the next ready task.
-7. **Close**, only after the merge: set the task Done and commit that record with the next PR, update or close the
-   linked GitHub issue, and remove the worktree, then the branch. Bring `MANUAL-CHECKS.md` up to date: add what is owed,
-   remove what this branch settled.
+7. **Close**, only after the merge: remove the worktree, then the branch; update or close the linked GitHub issue; and
+   remove what this branch settled from `MANUAL-CHECKS.md`. Set the task Done on the next branch, so that the record
+   goes in with the next PR.
 
 ## Git traps
 
@@ -108,6 +108,7 @@ Apply the simplifications you agree with yourself, within `Radberi-CodeSimplific
 - **Discarding work needs the owner to type `discard`**, after you list the branch, its commits and the worktree path.
 - **Remove the worktree before the branch.** After `EnterWorktree`, call `ExitWorktree` with `action: "remove"` (add
   `discard_changes: true` when discarding). After `git worktree add`, use `git worktree remove`, then `git branch -d`
-  (`--force` and `-D` when discarding).
+  (`--force` and `-D` when discarding). After a squash merge Git calls the commits unmerged: once the PR shows as merged
+  at your HEAD and the tree is clean, `discard_changes: true` or `-D` is clean-up, not discarding.
 
 History: `HISTORY.md` in this skill's directory (read on demand).

@@ -1,7 +1,7 @@
 ---
 name: Radberi-ProductionReadiness
 description: |
-  Use this agent for the independent, read-only review in Radberi-Workflow: after each step on a high-risk surface, and once at the end of the branch. It asks whether the right thing was built, whether it is safe in Revit (security, reliability, host safety, maintainability), and which few simplifications are worth making now. Also use when the user asks for a production readiness review, a final review before merge, or a comprehensive code quality check. Give it the Backlog task ID and the base (the base branch; or, for one step, the commit before it and the step's number in the plan). Continue the same agent via SendMessage to re-check fixes.
+  Use this agent for the independent, read-only review that Radberi-Workflow › Review calls for: after a high-risk step that another step builds on, or at the end of the branch. It asks whether the right thing was built, whether it is safe in Revit (security, reliability, host safety, maintainability), and which few simplifications are worth making now. Also use when the user asks for a production readiness review, a final review before merge, or a comprehensive code quality check. Give it the Backlog task ID and the base (the base branch; or, for one step, the commit before it and the step's number in the plan). Continue the same agent via SendMessage to re-check fixes.
 
 model: opus
 effort: high
