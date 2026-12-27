@@ -1,5 +1,15 @@
 {
   "enabledPlugins": {
     "superpowers@claude-plugins-official": false
+  },
+  "permissions": {
+    "deny": [
+      "Edit(/backlog/tasks/**)",
+      "Edit(/backlog/drafts/**)",
+      "Edit(/backlog/docs/**)",
+      "Edit(/backlog/decisions/**)",
+      "Edit(/backlog/milestones/**)",
+      "Edit(/backlog/archive/**)"
+    ]
   }
 }

@@ -2,6 +2,11 @@
 
 Read on demand. See `.claude/history/README.md`.
 
+## One review pass, one retry limit, and a default for unattended runs
+- **Date / task:** 2026-12-27 · TASK-408 (decision-035)
+- **Rule now:** SKILL.md › *End-of-Plan Review* and *Failure Handling*. One read-only review; three failed fixes in a row, then stop and ask; unattended, pause the task and take the next ready one. Diffs are against `origin/master...HEAD`.
+- **Why:** "retry once, then escalate" contradicted the three in `AGENTS.md`. The second review pass asked the user to confirm tidy-ups. `git diff master` compares with a local branch that may be stale.
+
 ## Manual Revit smoke no longer holds a task open
 - **Date / task:** 2026-12-07 · decision-018 (P0b, roadmap r1)
 - **Rule now:** SKILL.md › verification tiers, *Manual Revit smoke*. List the steps for the user and add them to the next smoke window's checklist. The Revit behaviour is reported as unverified, but the task can close on merged code with headless tests.

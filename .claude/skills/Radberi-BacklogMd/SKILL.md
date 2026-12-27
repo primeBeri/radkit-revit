@@ -5,8 +5,9 @@ description: Use when creating tasks, updating task status, managing acceptance 
 
 # Backlog.md Task Management
 
-Written against Backlog.md **1.55**, CLI mode (the MCP server is disabled for this repo). The tool ships its
-own version-matched guides; read the one that fits before acting, and use this skill for what is specific
+Written against Backlog.md **1.57.4**, CLI mode (the MCP server is disabled for this repo). **Don't upgrade to 2.x in
+passing:** its first command migrates the whole repository, which `backlog_data_version` in `backlog/config.yml` holds
+off until the migration is done on its own branch. The tool ships its own version-matched guides; read the one that fits before acting, and use this skill for what is specific
 to this project:
 
 | Before… | Read |
@@ -26,9 +27,8 @@ you to edit the file.
 ## Project workflow
 
 1. **Before starting**: search for an existing task (`backlog search "<keywords>" --plain`).
-2. **Plan, then get approval.** This project always reviews plans (`Radberi-PlanWrite`), stricter than the
-   upstream guide's "routine plans need not block". Planning is read-only; don't touch the task yet.
-3. **On approval**, in one call: `backlog task edit <id> -s "In Progress" -a @claude --plan "…"`.
+2. **Plan** (`Radberi-PlanWrite`). Plans need no approval; the only stops are in `AGENTS.md` › *Who Decides*.
+3. **Start**, in one call: `backlog task edit <id> -s "In Progress" -a @claude --plan "…"`.
 4. **During work**: progress into notes (`--append-notes`); questions or review points as comments
    (`--comment`); check each criterion as it is proven (`--check-ac N`).
 5. **Wrap-up**: write the **final summary** (`--final-summary`). That is the PR description: outcome first,
@@ -57,11 +57,11 @@ else becomes a **draft** (next section). You triage drafts yourself (below); the
   inbox): `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"`. A draft is a proposal, so
   it needs no approval. This replaces the upstream guide's "stop and ask" for work that is neither a blocker
   nor a release threat (those two: `Radberi-PlanExecute` › *Work found mid-task*).
-- **Triage** (end of each task, and each phase gate): `backlog draft promote DRAFT-n` (it gets a new TASK ID),
-  then `backlog task edit TASK-m -m <milestone> --add-label <tier> --ordinal <n> --dep …`; or
-  `backlog draft archive DRAFT-n` after saying why. **Make the call yourself** (milestone, tier, priority,
-  ordinal, archive), with the reason in a task note, and list each call in your report: the owner delegates
-  triage, tiers and bug/stability work. Ask only when a call changes what the product does for its users.
+- **Triage** (end of each task, and each phase gate). **A draft becomes 1.0 work only if** a 1.0 user would meet the
+  defect, a Must task needs it, or the owner asked for it. Every other one worth keeping goes to `Ideas` as `post-v1`;
+  the rest are archived (`backlog draft archive DRAFT-n`), saying why. To promote: `backlog draft promote DRAFT-n` (it
+  gets a new TASK ID), then `backlog task edit TASK-m -m <milestone> --type <type> --priority <p> --add-label <tier>
+  --ordinal <n> --dep …`. **Make the call yourself**, with the reason in a task note, and list each in your report.
 - **Pausing:** the task stays In Progress with
   `--comment "Paused for TASK-y at <step>; resume from <point>"`.
 - Everything at a glance: `pwsh tools/roadmap-status.ps1`.
@@ -70,14 +70,14 @@ else becomes a **draft** (next section). You triage drafts yourself (below); the
 ## Details that aren't obvious
 
 - **`--check-ac`, `--uncheck-ac`, `--remove-ac`, `--check-dod`: one index per flag**, repeated
-  (`--check-ac 1 --check-ac 2`). No ranges, no commas.
+  (`--check-ac 1 --check-ac 2`). `--check-ac 1,2` ticks only the first and reports success.
 - **`--acceptance-criteria` replaces the whole list** (checks are kept where the text matches); `--ac` adds.
 - **`--plan`, `--notes` and `--final-summary` replace; the `--append-*` forms append.**
 - **Backticks and `$` in text:** in Bash use single quotes, or the shell substitutes them before Backlog
   sees the text. In PowerShell the backtick is the escape character: use single quotes there too. For long
   multi-line text, write it to a file and pass `"$(cat file)"` (Bash) or `(Get-Content -Raw file)` (PowerShell).
 - Newlines: Bash `$'a\nb'`; PowerShell `"a`nb"`. A `"\n"` in plain double quotes stays a literal backslash-n.
-- **Read the echo.** The CLI prints the task after an edit; if your change isn't in it, it wasn't written.
+- **Read the echo.** Add `--plain` to an edit and the CLI prints the task; if your change isn't in it, it wasn't written.
 - **Keep titles to about 100 characters; put the detail in the ACs.** The title becomes the file name, and the
   CLI reads other branches with `git show <sha>:./backlog/tasks/<file>`, which fails on Windows ("Filename too
   long") once the working folder, the SHA and that path pass 260 characters: about 140 title characters here.
@@ -100,7 +100,8 @@ else becomes a **draft** (next section). You triage drafts yourself (below); the
 
 ## Milestones: every task has one
 
-Pick on creation, in this order:
+Found work that fails the 1.0 filter (*Triage*, above) goes to `Ideas`, whatever its type. Otherwise pick on
+creation, in this order:
 
 1. **A current thread of work**: the milestone the task belongs to (the `RV1-*` route-to-v1 milestones,
    `Post-V1 — *`). Review follow-ups start as drafts; when promoted they go into the milestone under review.
@@ -113,7 +114,7 @@ Pick on creation, in this order:
 |---|---|---|
 | `Bug Fixes` | Defects found outside any current thread | `bug` |
 | `Mop-up` | Chores, cleanup, docs, rules upkeep, tech debt, review suggestions | `chore`, `docs`, `task`, `spike` |
-| `Ideas` | Future features for later planning | `feature`, `enhancement` |
+| `Ideas` | Future features, and found work that is not 1.0 work | `feature`, `enhancement` |
 
 `High` priority in a rolling milestone means "before the next feature is planned"; still `High` after two
 planning boundaries means mis-rated or it deserves its own thread milestone.

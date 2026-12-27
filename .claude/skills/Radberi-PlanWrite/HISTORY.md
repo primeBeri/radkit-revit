@@ -2,6 +2,12 @@
 
 Read on demand. See `.claude/history/README.md`.
 
+## Plans start without approval
+- **Date / task:** 2026-12-27 · TASK-408 (decision-035)
+- **Rule now:** SKILL.md › *Handoff*. Put the plan on the task and start; ask only for what `AGENTS.md` › *Who Decides* lists. Place an unplaced task yourself.
+- **Why:** the "Reply 'Approved'" step was skipped in practice, and stopped unattended runs when it was not. See `.claude/history/claude-md.md` › *Who Decides*.
+- **Replaced:** the Plan Mode suggestion, "placed with the user", "Ask clarifying questions", and the `Blocker` label, which no task carries.
+
 ## Unplaced tasks are placed before planning; backlog decisions are an input
 - **Date / task:** 2026-12-06 · TASK-144
 - **Rule now:** SKILL.md › *Input Sources*. Read the tier label and ordinal; place an unplaced task with the user before planning it. Read the backlog decisions alongside `docs/decisions/`.

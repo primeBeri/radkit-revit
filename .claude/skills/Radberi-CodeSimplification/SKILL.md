@@ -1,11 +1,11 @@
 ---
 name: Radberi-CodeSimplification
 description: >-
-  Use when simplifying, de-duplicating or modernising C# in RAD·kit — at the end-of-plan Pass 2 review,
-  when the user asks to clean up or modernise code, or before refactoring code already under test. Holds
-  the guardrails: what changes behaviour when applied mechanically here (the RevitAPI load wall, collectible
-  module ALCs, code-only WPF, the Revit API context), which language features are usable on .NET 10, and the
-  project rules every change respects.
+  Use when simplifying, de-duplicating or modernising C# in RAD·kit — when applying the end-of-plan
+  review's suggestions, when the user asks to clean up or modernise code, or before refactoring code already
+  under test. Holds the guardrails: what changes behaviour when applied mechanically here (the RevitAPI load
+  wall, collectible module ALCs, code-only WPF, the Revit API context), which language features are usable on
+  .NET 10, and the project rules every change respects.
 ---
 
 # Code Simplification and Modernisation (C#)
@@ -24,7 +24,7 @@ recent features are worth reaching for here, and the project rules every change 
 
 ## Never break these while simplifying
 
-- **The load wall.** Moving a Revit or WPF type into a field, property, base type or signature of a
+- **The load wall.** Moving a Revit type into a field, property, base type or signature of a
   headless-tested class makes the headless suite fail to load it. "Tidy" refactors that hoist a local into
   a field, or merge a Revit-free helper back into its Revit-touching caller, are the usual way this breaks.
 - **ALC unloadability.** Anything that lets the Default ALC hold a reference into a module ALC (a static
@@ -63,7 +63,7 @@ API surfaces.
 
 ## Project rules every change respects
 
-- **Scope to the diff** (`git diff master --name-only`); don't modernise untouched code.
+- **Scope to the diff** (`git diff --name-only origin/master...HEAD`); don't modernise untouched code.
 - British English for domain terms and UI text; American only in framework identifiers.
 - Zero analyser warnings and `dotnet format --verify-no-changes` clean.
 - Afterwards run the fast loop and the tiers covering the changed code; CI's matrix gates the PR (`AGENTS.md`). Never call a

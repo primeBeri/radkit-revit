@@ -35,6 +35,7 @@ modules outside it, before pushing:
 foreach ($y in 2025, 2026, 2027) {
     dotnet restore RadKit.Revit.sln /p:RevitYear=$y
     dotnet restore src/modules/AlphaModule/AlphaModule.csproj /p:RevitYear=$y
+    dotnet restore src/modules/AlphaModule.Tests/AlphaModule.Tests.csproj /p:RevitYear=$y
     dotnet restore src/modules/BetaModule/BetaModule.csproj /p:RevitYear=$y
 }
 ```
@@ -56,12 +57,11 @@ solution; CI builds them separately, so if you touch the SDK surface, check they
   [testing runbook](docs/conventions/testing.md); the in-Revit tier in depth in
   [integration testing](docs/conventions/integration-testing.md).
 - **CI runs only the headless tier** (on every Revit-year package surface). The integration tier
-  stays **local and manual** for now: RAD·kit is not yet Authenticode-signed, so Revit blocks
-  startup on a modal *"publisher could not be verified"* dialog — an unattended run hangs until
-  someone clicks **Load Once** (once per run). Never click **Always Load**: it is a lasting trust
-  change for an unsigned build. Signing is tracked as TASK-046; until it lands, run the integration
-  suite locally before submitting changes that touch Revit-bound paths, and expect to click through
-  that dialog.
+  is **local**, because the hosted runners have no Revit: run it before submitting changes that touch
+  Revit-bound paths. Builds are unsigned by default, so Revit stops at a *"publisher could not be
+  verified"* dialog once per run. Click **Load Once**, never **Always Load**: that is a lasting trust
+  change for an unsigned build. To avoid the prompt, sign your local builds
+  ([integration testing](docs/conventions/integration-testing.md#known-limitation--unsigned-add-in-prompt-on-launch)).
 - PRs that only touch Revit-free code need no local Revit at all — the headless suite plus CI
   is enough.
 
@@ -88,8 +88,9 @@ URL (`https://github.com/primeBeri/radkit-revit/blob/master/...`), not a relativ
 
 1. Fork/branch from `master`.
 2. Keep changes focused; reference the backlog task ID (`TASK-xxx`) if one exists.
-3. Make sure the headless suite passes for **both** years if you touched shared code:
-   `pwsh tools/run-tests.ps1` and `pwsh tools/run-tests.ps1 -Configuration "Debug R25"`.
+3. Make sure the headless suite passes for **every** supported year if you touched shared code:
+   `pwsh tools/run-tests.ps1` (the default year, 2026), then again with `-Configuration "Debug R25"` and
+   `-Configuration "Debug R27"`.
 4. Run `dotnet format RadKit.Revit.sln`.
 5. Fill in the PR template.
 
@@ -117,7 +118,7 @@ The custom rules' fixtures and their check live in `.github/secrets-fixtures/`. 
 
 - Modules are isolated in collectible `AssemblyLoadContext`s; module windows must be
   **code-only WPF** (no XAML) — pack URIs break in collectible ALCs.
-- Keep `Autodesk.Revit.*` and `System.Windows.*` types out of anything the headless suite
-  loads — see the [testing runbook](docs/conventions/testing.md) for the "Revit assembly load
+- Keep `Autodesk.Revit.*` types out of anything the headless suite loads (WPF is fine there, in a test
+  marked `[StaFact]`) — see the [testing runbook](docs/conventions/testing.md) for the "Revit assembly load
   wall" and how to structure testable command logic (functional core, imperative shell).
 - HUML over JSON for config; `DateTimeOffset` over `DateTime`; Serilog-style structured logging.

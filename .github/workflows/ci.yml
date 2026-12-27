@@ -1,11 +1,9 @@
 # QC-13 (TASK-090): hosted CI for the headless tier. No Revit install exists on the runner —
 # builds work because the Revit API comes from Nice3point.Revit.Api NuGet reference assemblies
-# (MV-01/TASK-080). The in-Revit integration suite stays local/manual until Authenticode signing
-# (TASK-046) makes unattended Revit startup possible — see CONTRIBUTING.md.
+# (MV-01/TASK-080). The in-Revit integration suite is local: hosted runners have no Revit — see CONTRIBUTING.md.
 #
-# TASK-254: every job runs on the runner the repository variable CI_RUNS_ON names (a JSON label list; this repository
-# uses the owner's self-hosted desktop runner, tools/ci/Install-SelfHostedRunner.ps1). Unset, it is windows-latest,
-# so a fresh repository (the public seed, TASK-148) runs on hosted runners. Every job is Windows either way.
+# TASK-254: every job runs on windows-latest unless the repository variable CI_RUNS_ON names other runners (a JSON
+# label list). Never set it on a public repository: anyone can open a pull request. Every job is Windows either way.
 name: CI
 
 on:

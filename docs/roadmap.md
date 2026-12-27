@@ -218,8 +218,9 @@ a task whose latest comment is a pause as paused.
 ### 4. Decide only at fixed points
 
 - **At the end of each task** (in Radberi-FinishingDevelopmentBranch): triage the drafts it produced, while they are
-  fresh. Promote each one with a milestone, a tier label, an ordinal and its dependencies, or archive it with a
-  reason. Then check that the diff stays within the task's scope.
+  fresh. A draft becomes 1.0 work only if a 1.0 user would meet the defect, a Must task needs it, or the owner asked
+  for it (decision-035). Promote it with a milestone, a type, a tier label, an ordinal and its dependencies, move it
+  to Ideas, or archive it with a reason. Then check that the diff stays within the task's scope.
 - **At each phase gate:** a review covering what is done, what slipped, whether the inbox is empty, whether the
   critical path has moved, and the drift measures. Record it in the change log. **The order changes only at
   these two points.** Take the drift measures (`pwsh tools/roadmap-status.ps1 -Since <last gate>`) *before*

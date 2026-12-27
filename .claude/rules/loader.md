@@ -15,12 +15,12 @@ Start-up updates (`ResolveStartupUpdates`, `CommitStartupUpdates`, `ReportStartu
 **field** type (instance and static) when it loads a type, but a **method-body** reference only when
 that method is first JIT-compiled.
 
-- Never add an `Autodesk.Revit.*` or `System.Windows.*` **field** to `ModuleRecordState`,
-  `ModuleLoader`, or any type they force to load — `new ModuleLoader()` then loads `RevitAPIUI` and
-  every headless loader test dies.
+- Never add an `Autodesk.Revit.*` **field** to `ModuleRecordState`, `ModuleLoader`, or any type they
+  force to load — `new ModuleLoader()` then loads `RevitAPIUI` and every headless loader test dies.
+  Keep `System.Windows.*` fields out too, so these types stay testable without an STA thread.
 - Pass the Revit application through the loader typed as `object`; cast only inside method bodies
   the headless tests never execute.
-- Never derive the running Revit year inside the loader by casting `_revitApplication` — the gate
+- Never derive the running Revit year inside the loader by casting the Revit application — the gate
   path runs headless; take it from the `runningRevitYear` ctor parameter (`App.OnStartup` resolves it
   from `ControlledApplication.VersionNumber`).
 - Keep `CommandRegistry` free of Revit-typed fields (it holds `UIApplication` via an AppDomain-store

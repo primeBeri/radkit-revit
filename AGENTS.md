@@ -8,20 +8,26 @@ Claude Code specifics; if the two disagree, fix the disagreement rather than cho
 **RAD·kit** is a modular, open-source Revit plugin framework targeting .NET 10 (decision-023).
 
 **Supported Revit versions: 2025, 2026 + 2027.** The dev-default build target is `RevitYear` in
-`Directory.Build.props` (currently **2026**); the per-year build matrix is in
-`.claude/rules/build.md`. Milestone status is in the backlog, not here. Design spec:
-`docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md`.
+`Directory.Build.props` (currently **2026**); the per-year build matrix is in `.claude/rules/build.md`.
+Design spec: `docs/superpowers/specs/2026-03-16-rad-revit-plugin-system-design.md`.
 
 - **Brand:** RAD·kit (interpunct) · **Code identifiers:** RadKit (PascalCase) · **CLI tools:** radkit (lowercase)
-- **Repository:** radkit-revit (GitHub: primeBeri/radkit-revit)
+
+## Who Decides (decision-035)
+
+**Plans need no approval:** write the plan on the task and start. **Stop and ask only for:** a change to what RAD·kit
+does for its users; work that contradicts a recorded decision; breaking or removing a public SDK member; a release
+threat; discarding work or anything else that cannot be undone; three failed fixes in a row. Everything else, draft
+triage and tiers included, is yours: decide, record the reason on the task, report it. Unattended: record the
+question, pause the task, take the next ready one.
+**Merge** a PR yourself once CI is green on its final commit and the review is closed. The owner merges anything that
+changes what users see, breaks the SDK or is a release, and approves every change to `AGENTS.md`, `CLAUDE.md`, the
+skills and the settings (a learning added to a rule file is yours).
 
 ## Solution Structure
 
-`AlphaModule` and `BetaModule` under `src/modules/` are local test/sample modules — flat naming,
-exempt from the module-naming convention.
-
-Production module families live in their own repositories (`radkit-module-{family}`), not in this
-repo. See `docs/conventions/module-naming.md` for the full layout of a family mono-repo.
+`src/modules/` holds only the sample modules, `AlphaModule` and `BetaModule`. Production module families live in their
+own repositories (`radkit-module-{family}`): `docs/conventions/module-naming.md`.
 
 ## Build & Test Commands
 
@@ -54,9 +60,8 @@ dotnet format  RadKit.Revit.sln --verify-no-changes --no-restore
 - **Revit smoke** (startup, ribbon, updater, hot-reload): **run it yourself** on every installed year, the legs the
   change touches (all of them at RCs and smoke windows): launch Revit, read the log, query via rvt-mcp
   (`revit-manual-test-checklist`). Encoded legs: `pwsh tools/smoke/Invoke-RadKitSmoke.ps1 -LegFile … -Leg …`.
-  **The owner is the bottleneck:** give them only checks needing human eyes or hands, PR merges and product
-  decisions, step by step in the gitignored `MANUAL-CHECKS.md` (main checkout root). Minor calls (draft triage,
-  tiers, bug/stability tasks, v1 inclusion of fixes) are yours: decide, record on the task, report.
+  **The owner is the bottleneck:** give them only checks needing human eyes or hands, their own merges and product
+  decisions (*Who Decides*), step by step in the gitignored `MANUAL-CHECKS.md` (main checkout root).
 
 **Before push** (and after review fixes, scoped to what they can affect; docs need nothing): the fast inner loop,
 `pwsh tools/run-tests.ps1` (headless, dev-default year), plus a build of any year whose code changed. Single test:
@@ -67,20 +72,16 @@ on VSTest via a nested `global.json`, so run it with `tools/run-integration-test
 ## Architecture
 
 - **Core** (`RadKit.Revit.Core`) is an `IExternalApplication` built on Nice3point.Revit.Toolkit
-- **SDK** (`RadKit.Revit.SDK`) defines `IRadKitModule`, `IRadKitLogger`, `IRadKitServiceProvider` — the contract between core and modules. It **references the Revit API** (Nice3point.Revit.Api NuGet reference assemblies) for the command/output/UI contract types (`IRevitCommandContext`, `IOutputChannel.WriteElementLink(ElementId)`, `RadKitCommandBase`); only a subset of the SDK is headless-safe — see `docs/conventions/testing.md`. Since TASK-080 the references are NuGet-resolvable, so hosted CI of the headless tier is possible (QC-13/TASK-090).
+- **SDK** (`RadKit.Revit.SDK`) defines `IRadKitModule`, `IRadKitLogger`, `IRadKitServiceProvider` — the contract between core and modules. It **references the Revit API** (Nice3point.Revit.Api NuGet reference assemblies) for the command/output/UI contract types (`IRevitCommandContext`, `IOutputChannel.WriteElementLink(ElementId)`, `RadKitCommandBase`); only a subset of the SDK is headless-safe — see `docs/conventions/testing.md`.
 - **Modules** are isolated via `AssemblyLoadContext` (collectible) for hot-reload support
-- **Module config** is HUML-driven (`module.huml`) — ribbon, icons, resource links, all via config
 - **Module identity** uses GUID as primary key + human-readable `id` field; naming convention in `docs/conventions/module-naming.md`
 - **Icons** are committed PNGs, made by hand with the Icon Helper CLI (Material.Icons + SkiaSharp)
 - **Theming** uses `_D`/`_L` suffix convention for dark/light icons; WPF dialogs use `RadKitTheme` resource dictionary
-- **Key libraries:** pins live in `Directory.Packages.props`. Material.Icons and SkiaSharp are Icon Helper only;
-  Serilog file output is optional.
 
 ## Coding Conventions
 
-- Namespaces: `RadKit.Revit.*` for core/SDK
-- **Module namespaces** follow `{Author}.Modules.{Family}.{SubModule}` (family) or `{Author}.Modules.{Module}` (standalone). Local sample modules (`AlphaModule`, `BetaModule`) are exempt. See `docs/conventions/module-naming.md`.
-- HUML over JSON for all config files
+- **Namespaces:** `RadKit.Revit.*` for core/SDK. Modules follow `{Author}.Modules.{Family}.{SubModule}` (family) or `{Author}.Modules.{Module}` (standalone). Local sample modules (`AlphaModule`, `BetaModule`) are exempt. See `docs/conventions/module-naming.md`.
+- HUML over JSON for all config files; a module's ribbon, icons and links are declared in `module.huml`
 - WPF for all UI (no WinForms); a module window is a plain code-built `Window`: no WPF subclass, bindings to module types only via an `INotifyPropertyChanged` view model
 - Serilog-style structured logging templates: `_log.Info("Processing {RoomId}", id)`
 - `DateTimeOffset` not `DateTime` for timestamps
@@ -92,8 +93,8 @@ xUnit suite (`src/RadKit.Revit.SDK.Tests/`, no skipped tests, no Revit process) 
 (`src/RadKit.Revit.SDK.IntegrationTests/`, ricaun.RevitTest). The tier-decision guide and the load wall:
 `docs/conventions/testing.md`, `docs/conventions/integration-testing.md`, `.claude/rules/testing.md`.
 
-**Debugging:** find the root cause before fixing, and reproduce it with a failing test first. After three
-failed fixes, each surfacing a new problem elsewhere, stop and discuss with the user: the design is probably wrong.
+**Debugging:** find the root cause before fixing, and reproduce it with a failing test first. Three failed fixes in
+a row usually mean the design is wrong: stop and ask.
 
 Before claiming any work complete: read the standard verification's result and each extra tier run — evidence first.
 

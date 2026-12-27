@@ -4,12 +4,13 @@ title: 'ModuleSettingsStore.Load: retry a read that finds the settings file busy
 status: To Do
 assignee: []
 created_date: '2026-12-18T15:46:06Z'
-updated_date: '2026-12-18T15:52:57Z'
+updated_date: '2026-12-27T17:48:26Z'
 labels:
   - should-v1
 milestone: m-19
 dependencies: []
 priority: low
+type: bug
 ordinal: 41780
 ---
 

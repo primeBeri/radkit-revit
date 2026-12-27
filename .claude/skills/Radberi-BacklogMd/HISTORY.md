@@ -3,6 +3,12 @@
 Read on demand: before reversing a rule, or when a rule's reason is unclear. See
 `.claude/history/README.md` for the format.
 
+## Draft filter, no plan approval, and holding off Backlog.md 2.x
+- **Date / task:** 2026-12-27 · TASK-408 (decision-035)
+- **Rule now:** SKILL.md › *Project workflow* and *Triage*. A draft becomes 1.0 work only if a 1.0 user would meet the defect, a Must task needs it, or the owner asked for it. Promotion sets a type and a priority.
+- **Why:** more than half of the tasks finished since 2026-12-07 began as found work. The promote command left out `--type`, so TASK-397, TASK-398 and TASK-401 were missing from the bug-bar query.
+- **Evidence (2.1.0, on a copy):** the first command that opens the project moves the archived tasks to `completed/` and rewrites `config.yml`, `AGENTS.md` and several docs, 122 paths in all. With `backlog_data_version: "v2.0.2"` in `config.yml` it changes nothing, and 1.57.4 ignores the key.
+
 ## Titles of about 100 characters
 - **Date / task:** 2026-12-07 · the P0 gate review (after P0b)
 - **Rule now:** SKILL.md › *Details that aren't obvious* (keep titles to about 100 characters).

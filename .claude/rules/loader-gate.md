@@ -42,9 +42,7 @@ Split from `loader.md` (ALC, unload pinning, year-scoped state, test seams). Sto
 
 Resolve every path built from a manifest field through
 `PathContainment.ResolveContained(root, relative, description)`; never hand-roll the prefix check.
-Current sites: `ReflectionModuleActivator.CreateModule`, `ModuleLoader.LoadModule` (assembly-reference
-checks), `RadKitCommandProxy.ResolveAndInitialize`,
-`ShadowCopyHelper.Copy` (from `Manifest.Id`), and the updater's install-directory resolution. Any
-new site that loads or writes from a manifest field joins them. `Validate()` stays the primary gate
+List the current sites with `grep -rn "ResolveContained(" src`; any new site that loads or writes from a
+manifest field joins them. `Validate()` stays the primary gate
 (it rejects separators/traversal/rooted values in `id` and `assembly`); containment is defence in
 depth.

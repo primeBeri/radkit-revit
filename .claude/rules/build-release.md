@@ -36,8 +36,8 @@ these files. Rationale: `.claude/history/rules/build.md`.
   (`workflow_call`) → pack → tag + GitHub release → NuGet **last** (its versions are immutable). Keep the tag's
   creation in `gh release create` at the checked SHA, never earlier. A publish runs only from the public repository
   (decision-021) and only after `Test-PackagesUnpublished.ps1` finds none of its packages on nuget.org.
-- In this private repository `release.yml` stays disabled (`gh workflow disable`): a dispatch runs the file on the
-  chosen ref, and older branches carry an unguarded one. Enable it only for a dry run on master, then disable it.
+- `release.yml` stays disabled between releases (`gh workflow disable`): a dispatch runs the file on the chosen ref,
+  not master's. Enable it only for a dry run or a release from master, then disable it again.
 - NuGet uses **Trusted Publishing** (OIDC via `NuGet/login`, `NUGET_USER` secret; the policy names the file
   `release.yml`) — never add a long-lived NuGet API-key secret. Log in just before the push (the key lives one
   hour). `pack-sdk.ps1 -Publish` (`NUGET_API_KEY` env var) is the CLI fallback.
@@ -64,7 +64,7 @@ these files. Rationale: `.claude/history/rules/build.md`.
 - **Changing these files:** prove deploy output byte-identical at ONE commit, every year (SourceLink
   stamps HEAD's SHA into every DLL): swap master's files in, hash a `RadKitModulesDir` build, swap back.
   Also run `tools/ci/Test-ConsumerModule.ps1` per year: a *PackageReference* consumer (in-repo modules hide
-  copy-local) that CI runs and the standard verification does not.
+  copy-local).
 - **A pack never ships the build machine's paths** (TASK-280): pack-only deterministic source paths plus a project- and obj-folder
   `PathMap` (no git, no source root), set in the targets because `RadKitPackModule` may come from the csproj;
   `RadKitPack`'s children build `--no-incremental -p:ContinuousIntegrationBuild=true` (a global, so helper projects

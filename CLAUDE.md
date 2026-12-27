@@ -11,7 +11,6 @@ Skills in `.claude/skills/` load on demand; each description states when to invo
 `Radberi-PlanWrite` (plan) → `Radberi-PlanExecute` (implement, verify, review) →
 `Radberi-FinishingDevelopmentBranch` (merge/PR). Supporting: `Radberi-TDD`, `Radberi-CodeSimplification`,
 `Radberi-BacklogMd`, `huml-dotnet`. End-of-plan review runs via the `Radberi-ProductionReadiness` agent.
-These are adapted from SpaceHub-Plan; keep shared improvements in step with it where sensible.
 
 ### Recording Learnings
 

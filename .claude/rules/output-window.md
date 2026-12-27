@@ -14,8 +14,8 @@ DataGrid/ComboBox templates in `wpf-templates.md`. Story behind these rules: `.c
 
 - Never add an `Autodesk.Revit.*` or `System.Windows.*` type to `OutputHistory`,
   `OutputCommandBlock`, `OutputBlockState`, `OutputEntry`, `OutputBlockText`, `OutputHistoryText`,
-  `OutputLineLayout` or `OutputViewSelection` — they are headless-tested and would fall behind the
-  `RevitAPI.dll` load wall. (`CoreOutputChannel` in the same folder is Revit-bound; don't move
+  `OutputLineLayout` or `OutputViewSelection` — a Revit type puts these headless-tested types behind the
+  `RevitAPI.dll` load wall, and a WPF one makes them need an STA thread. (`CoreOutputChannel` in the same folder is Revit-bound; don't move
   logic into it that needs a headless test. `OutputState` is WPF-only and STA-tested through its
   `IUiDispatcher` seam.)
 - Never block in `OutputState`'s write path; worker writes are posted, a UI-thread write drains the queue through its
