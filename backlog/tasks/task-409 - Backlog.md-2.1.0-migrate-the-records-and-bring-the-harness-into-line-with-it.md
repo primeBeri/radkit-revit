@@ -1,13 +1,14 @@
 ---
 id: TASK-409
 title: 'Backlog.md 2.1.0: migrate the records and bring the harness into line with it'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T18:25:06Z'
-updated_date: '2026-12-27T18:34:44Z'
+updated_date: '2026-12-27T19:05:50Z'
 field_updated_at:
-  content: '2026-12-27T18:34:44.039Z'
+  content: '2026-12-27T19:05:50.041Z'
+  status: '2026-12-27T19:05:50.041Z'
 labels:
   - should-v1
 milestone: m-20
@@ -18,6 +19,10 @@ ordinal: 41830
 workflow_history:
   - at: '2026-12-27T18:34:33Z'
     checked: {ac: [1, 2, 3, 4, 5], dod: [2, 3]}
+  - at: '2026-12-27T19:05:50Z'
+    from: In Progress
+    status: Done
+    checked: {dod: [1]}
 ---
 
 ## Description
@@ -37,7 +42,7 @@ Backlog.md 2.x changes how this project's records are stored, and migrates a rep
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification green on the final commit; extra tiers and the touched Revit smoke legs run by the agent and named in the final summary; a leg that cannot run now is in the next smoke window's checklist (decision-018); human-only checks are in MANUAL-CHECKS.md
+- [x] #1 Standard verification green on the final commit; extra tiers and the touched Revit smoke legs run by the agent and named in the final summary; a leg that cannot run now is in the next smoke window's checklist (decision-018); human-only checks are in MANUAL-CHECKS.md
 - [x] #2 Docs, rules and decision records match the change
 - [x] #3 Load wall, ALC unload and SDK compatibility checked
 <!-- DOD:END -->
@@ -50,6 +55,12 @@ Backlog.md 2.x changes how this project's records are stored, and migrates a rep
 3. Rewrite the backlog skill for 2.1.0; update AGENTS.md, the roadmap, the deny rules and roadmap-status.ps1; history entry.
 4. Run roadmap-status.ps1 before and after, and check every command the harness names.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Merged as #140 on 2026-12-27, CI green on its final commit for all three years. Still to see: the first run on Windows, by the owner.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
