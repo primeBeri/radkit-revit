@@ -1,13 +1,13 @@
 ---
+labels:
+  - route-to-v1
+  - testing
+  - manual
 id: doc-004
 title: RV1-D Manual Tests & Actions Log
 type: guide
 created_date: '2026-07-04 19:31'
 updated_date: '2026-07-04 20:34'
-tags:
-  - route-to-v1
-  - testing
-  - manual
 ---
 # RV1-D Manual Tests & Actions Log
 
