@@ -1,5 +1,8 @@
 # Implementation Plans
 
+> History (June and July 2026). `docs/roadmap.md` and the backlog replaced these plans, and the `improve` skill that
+> generated them is no longer in the repository.
+
 ## Route to V1 report series (2026-07-02)
 
 A second deep audit (against commit `cd7a0a3` + the in-flight TASK-036/037/057/058
@@ -16,8 +19,7 @@ worktree) produced a **report series**, not executor plans, under
 
 Recommendations carry register IDs (QC-/MV-/UP-/PY-/PV-) and per-report backlog
 conversion tables. Findings rejected in the 2026-06-19 round (below) were honoured
-and not re-reported. Run the `improve` skill with `plan <register-id>` to turn any
-recommendation into a self-contained executor plan.
+and not re-reported.
 
 ## Previous round (2026-06-19)
 
@@ -122,5 +124,4 @@ design/spike plan, not a build-everything plan:
 - **Diagnostics dump + config seeding** (pyRevit D5/D6) — cheap enterprise/support
   wins. Coarse effort: S each.
 
-Ask the `improve` skill for a spike plan on any of these when you want to pursue it.
 </content>

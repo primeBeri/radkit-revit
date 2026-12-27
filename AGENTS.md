@@ -108,7 +108,7 @@ items are project defaults in `backlog/config.yml`. **Every task belongs to a mi
 milestone for the current work, or one of the rolling milestones **`Bug Fixes`**, **`Mop-up`**,
 **`Ideas`**, which are drained, never archived.
 **Plan and order:** `docs/roadmap.md` (phases, ordinal bands, tier labels). Work found mid-task becomes a draft, not
-a fix (`Radberi-PlanExecute` › *Work Found Mid-Task*); `pwsh tools/roadmap-status.ps1` shows where things stand.
+a fix (`Radberi-Workflow` › *Work found mid-task*); `pwsh tools/roadmap-status.ps1` shows where things stand.
 
 ## Rules index (`.claude/rules/`)
 

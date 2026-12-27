@@ -5,7 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T09:10:13Z'
-updated_date: '2026-12-17T01:44:20Z'
+updated_date: '2026-12-27T19:12:15Z'
+field_updated_at:
+  content: '2026-12-27T19:12:15.767Z'
 labels:
   - must-v1
 milestone: m-18
@@ -161,6 +163,8 @@ RC-81 (TASK-133, Output window recovery) 2026-12-13, Claude, leg 133-1 on master
 2026-12-15: RC-83 step 5 (owner, by hand, 2026): the split drop-down item reports Shift. PASS.
 
 TASK-289 leg (Claude, 2026-12-17, Release builds of the TASK-289 branch), on 2025, 2026 and 2027, each 7/7 PASS: a path entry with no sidecar whose zip is another module (alpha-module 1.3.0 declaring another GUID) is offered, ticked; Update refuses it with the identity-conflict line saying the download is not offered again; Staging\module.refused-entries holds one line (installed GUID, declared GUID, id, version, asset path); the log has the warning and no 'could not record'; nothing is staged. In a second session (the Modules menu can be driven once per session), Update all offers the genuine 1.2.0 and a note names the refused 1.3.0 and the record's %APPDATA% path. Restored after each: the store, the record, the check stamp, the installed module (1.0.0).
+
+Found while: TASK-410 (2026-12-27). RC-52 in docs/release/rc-checklist.md names the scripted leg leg192, which is not in tools/smoke/legs or anywhere else in the repository. Its written steps stand alone, so run it by hand at the RC, or encode it as tools/smoke/legs/task-192.ps1 first.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

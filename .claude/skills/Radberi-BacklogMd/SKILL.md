@@ -23,7 +23,7 @@ the guides ask for approval of larger plans and of follow-up tasks, and here onl
 4. **Wrap-up**: `--final-summary` is the PR description: outcome first, then what changed, the tiers run, checks still
    owed, risks and follow-ups.
 5. **Done** needs every criterion and Definition of Done item ticked, or the CLI refuses it. **Never pass `--force`.** A
-   manual Revit leg is ticked when its steps are in the next smoke window's checklist; the window runs it, and a
+   Revit leg that cannot run now is ticked when its steps are in the next smoke window's checklist; the window runs it, and a
    failure comes back as a draft (decision-018). Leave Done tasks on the board until the tidy.
 
 `--plan`, `--notes` and `--final-summary` replace; their `--append-*` forms append.
@@ -39,7 +39,7 @@ the guides ask for approval of larger plans and of follow-up tasks, and here onl
   halve the gap to slot one in. The CLI's default (the highest + 1000) can land inside a band.
 - **Work found mid-task is a draft, not a fix and not a question**, with **no milestone** (that marks the inbox):
   `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"`. A blocker or a release threat is not a draft:
-  `Radberi-PlanExecute` › *Work Found Mid-Task*.
+  `Radberi-Workflow` › *Work found mid-task*.
 - **Triage** at the end of each task and at each phase gate. **A draft becomes 1.0 work only if** a 1.0 user would meet
   the defect, a Must task needs it, or the owner asked for it. Any other worth keeping goes to `Ideas` as `post-v1`,
   whatever its type; the rest are archived, saying why. `backlog draft promote DRAFT-n` gives it a new task ID, then set

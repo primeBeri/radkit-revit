@@ -7,10 +7,9 @@
 `.claude/rules/*.md` are path-scoped via `paths:` frontmatter and load automatically with matching files.
 The reasoning behind them lives in `.claude/history/` (not auto-loaded; see its `README.md`).
 
-Skills in `.claude/skills/` load on demand; each description states when to invoke it. Workflow chain:
-`Radberi-PlanWrite` (plan) → `Radberi-PlanExecute` (implement, verify, review) →
-`Radberi-FinishingDevelopmentBranch` (merge/PR). Supporting: `Radberi-TDD`, `Radberi-CodeSimplification`,
-`Radberi-BacklogMd`, `huml-dotnet`. End-of-plan review runs via the `Radberi-ProductionReadiness` agent.
+Skills in `.claude/skills/` load on demand; each description states when to invoke it. `Radberi-Workflow` takes a
+tracked change from plan to merged PR, with the `Radberi-ProductionReadiness` agent as its reviewer. Supporting:
+`Radberi-TDD`, `Radberi-CodeSimplification`, `Radberi-BacklogMd`, `huml-dotnet`.
 
 ### Recording Learnings
 
