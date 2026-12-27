@@ -22,8 +22,7 @@ Execute plan tasks sequentially, with proportionate verification per task and an
 
 ```
 1. Setup
-   └─ Locate plan file (from plan mode context or conversation)
-   └─ Read plan → Extract tasks with complexity tiers
+   └─ Read the plan on the Backlog task (`backlog task view <id> --plain`) → Extract tasks with complexity tiers
    └─ Track tasks with the harness task list
    └─ In a fresh worktree: the baseline is master's last CI run (stop and say so if it isn't green)
 2. Per Task
@@ -92,7 +91,7 @@ Findings from Direction Checks, Production Readiness, or any reviewer are sugges
 
 1. **Verify it's technically correct for THIS codebase** (.NET 10 runtime with `LangVersion latest` — the Bootstrap compiles for .NET 8 on 2025/2026 — Revit 2025/2026/2027 API, collectible module ALCs — a reviewer may suggest .NET 9+ APIs or Revit calls that are invalid outside an API context) and doesn't break existing functionality or conflict with an agreed architectural decision (`docs/decisions/`).
 2. **YAGNI check:** when a reviewer suggests "implementing properly" or adding features, grep for actual usage first. Unused → propose removal instead.
-3. Fix what survives; push back on the rest with technical reasoning (reference working tests/code). A finding that contradicts a recorded decision goes to the owner; settle any other disagreement yourself and record why.
+3. Fix what survives; push back on the rest with technical reasoning (reference working tests/code). Reject a finding that contradicts a recorded decision, and record why; ask the owner only if you think the decision itself should change.
 4. Re-check with the same review agent; repeat until it passes.
 5. Summarise what was found, fixed, and deferred.
 
@@ -109,8 +108,8 @@ to the task; the full protocol is `docs/roadmap.md` › *How the plan changes*.
 
 | The found work… | Do |
 |---|---|
-| **blocks this task's acceptance criteria** | In scope. `--append-plan` the step, do it, and name it in the final summary. Ask first only if it changes what RAD·kit does for its users |
-| **threatens the release**: data loss, a startup crash, a security or privacy leak, a Met criterion broken | Create a High `bug` in Bug Fixes with the evidence, tell the user now, and ask whether it interrupts. If it does, pause (below). Unattended: record the question on the bug, finish the current task, and put it first in the report |
+| **blocks this task's acceptance criteria** | In scope. `--append-plan` the step, do it, and name it in the final summary. Ask first only if the step is on the stop-list (`AGENTS.md` › *Who Decides*) |
+| **threatens the release**: data loss, a startup crash, a security or privacy leak, a Met criterion broken | Create a High `bug` in Bug Fixes with the evidence, tell the user now, and ask whether it interrupts. If it does, pause (below). Unattended: record the question on the bug, which waits for the answer; finish the current task, which doesn't; and put the bug first in the report |
 | **anything else**, including reviewer suggestions outside the task | `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"` (no milestone) and carry on. **Never fix it on this branch** |
 
 **Pausing:** the interrupted task stays In Progress with

@@ -100,7 +100,8 @@ else becomes a **draft** (next section). You triage drafts yourself (below); the
 
 ## Milestones: every task has one
 
-Pick on creation, in this order:
+Found work that fails the 1.0 filter (*Triage*, above) goes to `Ideas`, whatever its type. Otherwise pick on
+creation, in this order:
 
 1. **A current thread of work**: the milestone the task belongs to (the `RV1-*` route-to-v1 milestones,
    `Post-V1 — *`). Review follow-ups start as drafts; when promoted they go into the milestone under review.
@@ -113,7 +114,7 @@ Pick on creation, in this order:
 |---|---|---|
 | `Bug Fixes` | Defects found outside any current thread | `bug` |
 | `Mop-up` | Chores, cleanup, docs, rules upkeep, tech debt, review suggestions | `chore`, `docs`, `task`, `spike` |
-| `Ideas` | Future features for later planning | `feature`, `enhancement` |
+| `Ideas` | Future features, and found work that is not 1.0 work | `feature`, `enhancement` |
 
 `High` priority in a rolling milestone means "before the next feature is planned"; still `High` after two
 planning boundaries means mis-rated or it deserves its own thread milestone.

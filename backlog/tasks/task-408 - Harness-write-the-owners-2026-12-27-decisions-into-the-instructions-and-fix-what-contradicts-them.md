@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-27T17:48:50Z'
-updated_date: '2026-12-27T17:52:19Z'
+updated_date: '2026-12-27T18:07:46Z'
 labels:
   - should-v1
 milestone: m-20
@@ -55,6 +55,8 @@ A review of the agent harness found that its files disagree with each other and 
 
 <!-- SECTION:NOTES:BEGIN -->
 Checked on 2026-12-27: 2.1.0's overview and task list on a clone changed no file; the Edit tool was refused on a task file while the CLI still edited it; every skill, agent and rule header parses; AGENTS.md and CLAUDE.md are 199 lines together. Not run: anything on Windows or in Revit (no code changed; ci.yml changed in comments only), and the reworded skills on a real task. The harness edits are the owner's to merge (decision-035).
+
+Independent review of PR #139 (three reviewers, each checked by a second agent): ten findings, all confirmed and fixed. One was important: PlanExecute's blocker row quoted one stop-list item instead of pointing at the list.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

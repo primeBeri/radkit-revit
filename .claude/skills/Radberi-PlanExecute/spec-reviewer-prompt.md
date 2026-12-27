@@ -31,7 +31,7 @@ Agent tool:
     - Output: ✅ Spec compliant or ❌ Issues found with file:line references
 
     ## Context: Read Now
-    - [Plan file path]
+    - [The plan: its full text, or the Backlog task ID to read with `backlog task view <id> --plain`]
     - [Relevant .claude/rules/ files for this plan's domain]
     - AGENTS.md and CLAUDE.md
 

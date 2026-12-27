@@ -8,7 +8,7 @@ assignees: ''
 
 ## Environment
 
-- Revit version (2025 / 2026) and point release:
+- Revit version (2025 / 2026 / 2027) and point release:
 - RAD·kit version (About dialog or `Directory.Build.props` `<Version>` if building from source):
 - Install method (dev post-build deploy / bundle / other):
 

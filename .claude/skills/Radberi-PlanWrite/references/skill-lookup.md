@@ -5,7 +5,7 @@ Use this table to tag each plan task with the appropriate skills.
 | Task Type | Skills |
 |-----------|--------|
 | Implementing a feature/bugfix, or writing/modifying tests | `Radberi-TDD` |
-| Reading or writing HUML from C# (manifests, `core.huml`, converters) | `huml-dotnet` |
+| Reading or writing HUML from C# (manifests, `config.huml`, converters) | `huml-dotnet` |
 | Backlog task changes | `Radberi-BacklogMd` |
 | Simplifying or modernising code already covered by tests | `Radberi-CodeSimplification` |
 

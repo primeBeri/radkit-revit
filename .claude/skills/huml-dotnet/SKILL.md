@@ -58,8 +58,9 @@ The static facade is **`Huml.Net.HumlSerializer`** and the converter write conte
 **`HumlWriterContext`** — both renamed in `0.2.0-beta.1`. If you see `Huml.Net.Huml` or
 `HumlSerializerContext` anywhere, it is pre-beta code that no longer compiles.
 
-RAD·kit writes HUML in two places: `ModuleSettingsStore.Save`, through the serialiser, and
-`ConfigLoader.WriteDefaults`, a commented literal.
+Core writes HUML in two places: `ModuleSettingsStore.Save`, through the serialiser, and
+`ConfigLoader.WriteDefaults`, a commented literal. The SDK's pack target writes the release-notes sidecar by hand
+(`RadKitWritePackSidecar` in `RadKit.Revit.SDK.targets`).
 
 Huml.Net also ships property attributes (key-name override, ignore, per-property converter, enum
 member naming). **RAD·kit uses one, `[HumlIgnore]`**, on the `CoreConfig` members only the machine config may
