@@ -1,6 +1,6 @@
 #Requires -Version 7
 # Prints where RAD·kit stands against docs/roadmap.md: the current phase, the work in progress (and what is
-# paused, or ASKED: waiting for the owner's answer), the next placed tasks, the draft inbox, the unplaced tasks, the
+# paused), the tasks waiting for the owner's answer, the next placed tasks, the draft inbox, the unplaced tasks, the
 # Must work left per milestone, the V1-31 bug bar (TASK-149), and the drift measures since a date. Read-only: it runs only `backlog … list` and `backlog … view` (TASK-144).
 #
 #   pwsh tools/roadmap-status.ps1                     # the default window starts at the r0 baseline
@@ -120,7 +120,7 @@ try {
     foreach ($t in $inProgress) {
         $comments = @((Invoke-BacklogJson @('task', 'view', $t.id)).task.comments)
         $last = if ($comments.Count -gt 0) { $comments[-1] } else { $null }
-        $state = if ($last -and $last.body -match '^\s*Paused for') { 'PAUSED' } elseif ($t.needsFeedback) { 'ASKED' } else { 'active' }
+        $state = if ($last -and $last.body -match '^\s*Paused for') { 'PAUSED' } else { 'active' }
         $phase = Get-Placement $t
         Write-Host ("  {0,-9} {1,-7} {2,-9} {3}" -f $t.id, $state, ($phase ? $phase : 'unplaced'), (Format-Title $t.title))
         if ($state -eq 'PAUSED') {
@@ -130,6 +130,12 @@ try {
     foreach ($group in ($inProgress | Group-Object milestone | Where-Object Count -gt 2)) {
         Write-Host ("  ! {0} has {1} tasks In Progress: check the limit for each of its streams" -f (Get-MilestoneName $group.Name), $group.Count) -ForegroundColor Yellow
     }
+
+    # --- Waiting for the owner ----------------------------------------------------------------------------
+    $asked = @($open | Where-Object { $_.needsFeedback } | Sort-Object ordinal)
+    Write-Section "Waiting for the owner's answer: $($asked.Count) task(s)"
+    if ($asked.Count -eq 0) { Write-Host '  (none)' }
+    foreach ($t in $asked) { Write-Host ("  {0,-9} {1,-11} {2}" -f $t.id, $t.status, (Format-Title $t.title)) }
 
     # --- Next placed and ready ----------------------------------------------------------------------------
     $placed = @($open | Where-Object { Get-Placement $_ })

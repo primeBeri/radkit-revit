@@ -6,13 +6,13 @@ Read on demand: before reversing a rule, or when a rule's reason is unclear. See
 ## Backlog.md 2.1.0 · migrated, pinned, and the skill cut to what the tool does not say
 - **Date / task:** 2026-12-27 · TASK-409 (owner request)
 - **Rule now:** the whole of SKILL.md; the pin is in `AGENTS.md` › *Task Management*, and `tools/roadmap-status.ps1` refuses any JSON schema but 3.
-- **Why:** 1.57.4 ticked only the first of a comma list and reported success, and let a task be set Done with items open (23 of 263 Done tasks have some). 2.1.0 fixes the first and refuses the second.
+- **Why:** 1.57.4 ticked only the first of a comma list and reported success, and let a task be set Done with items open (38 of 377 Done tasks have some, archived ones included). 2.1.0 fixes the first and refuses the second.
 - **What the migration did:** 113 Done tasks moved byte-identical from `archive/tasks/` to `completed/`, six documents' `tags` became `labels`, `config.yml` gained the data version, and `AGENTS.md` took the tool's shorter block. All 314 tasks, the draft and 35 decisions read the same before and after, apart from fields the tool added, dropped or redefined (`isReady` is now false for a task already started).
-- **Traps in 2.1.0, each tried on a copy:** `-a` on an assigned task refuses the whole edit; plain lists stop at 50 rows; `milestone list` hides finished milestones without `--show-completed`; `backlog instructions <guide>` became `backlog agent-instructions <guide>`; its guides ask for approvals this project does not.
+- **Traps in 2.1.0, each tried on a copy:** `-a` on an assigned task refuses the whole edit; plain lists stop at 50 rows; `milestone list` hides finished milestones without `--show-completed`; `backlog instructions <guide>` became `backlog agent-instructions <guide>`; its guides ask for approvals this project does not; a new decision or document file carries no number in its name (the ID is in the front matter), so find it with `backlog decision view decision-NNN` or `backlog doc view doc-NNN`.
 - **Order of the tidy:** a milestone's count ignores archived tasks, so archiving the tasks first left RV1-H at 0/0 and never "finished". Milestones now go first.
 - **Dropped from the skill:** what the tool's guides or its own refusals now cover (restore, delete, newlines, `--acceptance-criteria`, the Definition of Done paragraph), and the bug-bar query, which `rc-checklist.md` and the status script hold.
 - **Rejected:** staying on 1.57.4 (it keeps both faults, and any fresh install brings 2.x); an unpinned install (seven 2.x releases came out in eight days).
-- **Superseded entries:** the stopgap `backlog_data_version` key in the entry below; the key is now the tool's own. *Lifecycle* (no `completed/` folder) and *CLI truncation* below, for 2.x.
+- **Superseded entries:** the stopgap `backlog_data_version` key in the entry below; the key is now the tool's own. *Lifecycle* (no `completed/` folder) and *CLI truncation* below, for 2.x. Section names used below: *The roadmap*, *Triage* and *Details that aren't obvious* are now *Placing and triaging*; *Definition of Done* is *Project workflow*, step 5.
 
 ## Draft filter, no plan approval, and holding off Backlog.md 2.x
 - **Date / task:** 2026-12-27 · TASK-408 (decision-035)

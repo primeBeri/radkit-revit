@@ -25,9 +25,9 @@ backlog task list --needs-feedback                  # questions waiting for the 
 ```
 
 `roadmap-status.ps1` is read-only. It shows the current phase (from this file's header), each In Progress task
-as active, paused (its latest comment) or asked (a question waits for the owner's answer), the next placed and
-ready tasks, the draft inbox, the unplaced tasks, the open `must-v1` tasks per milestone, and the drift measures
-since `-Since <date>`.
+as active or paused (its latest comment), the tasks waiting for the owner's answer, the next placed and ready
+tasks, the draft inbox, the unplaced tasks, the open `must-v1` tasks per milestone, and the drift measures since
+`-Since <date>`.
 
 ## Decisions
 

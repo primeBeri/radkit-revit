@@ -64,21 +64,23 @@ the guides ask for approval of larger plans and of follow-up tasks, and here onl
 
 ## Waiting and pausing
 
-- **Waiting on the owner**: `backlog task ask <id> "<one question; the steps are in MANUAL-CHECKS.md>"`, and record the
+- **Waiting on the owner**: `backlog task ask <id> "<one question; the steps are in MANUAL-CHECKS.md>"`, add
+  `--comment "Paused for the owner's answer to Q<n>; resume from <point>"`, and take the next ready task. Record the
   reply with `backlog task answer`. The owner's queue is `backlog task list --needs-feedback`.
 - **Interrupted**: the task stays In Progress with `--comment "Paused for TASK-y at <step>; resume from <point>"`, then
   `"Resumed from <point>"`. `tools/roadmap-status.ps1` reads those words.
 
 ## The tidy, at each phase gate
 
-1. Record the drift measures (`pwsh tools/roadmap-status.ps1 -Since <last gate>`): archived tasks drop out of them.
-2. Archive finished thread milestones **before** their tasks, because the count ignores archived tasks. They are hidden
+1. Close every In Progress task whose work is merged and whose items are all proven: final summary, then Done.
+2. Record the drift measures (`pwsh tools/roadmap-status.ps1 -Since <last gate>`): archived tasks drop out of them.
+3. Archive finished thread milestones **before** their tasks, because the count ignores archived tasks. They are hidden
    from `backlog milestone list` without `--show-completed`.
-3. Archive every Done task, one `backlog task archive <id>` at a time; `backlog cleanup` needs a person at a terminal.
+4. Archive every Done task, one `backlog task archive <id>` at a time; `backlog cleanup` needs a person at a terminal.
    Done tasks go to `backlog/completed/`, unfinished ones to `backlog/archive/tasks/`. Never delete a completed one.
-4. Check each open task against the code, not its text: still true, superseded (archive, naming what replaced it) or
+5. Check each open task against the code, not its text: still true, superseded (archive, naming what replaced it) or
    partly delivered (retitle to what remains). Record the verdict as a comment.
-5. Commit `backlog/` once for the batch.
+6. Commit `backlog/` once for the batch.
 
 ## Shell
 
