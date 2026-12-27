@@ -9,7 +9,8 @@
       "Edit(/backlog/docs/**)",
       "Edit(/backlog/decisions/**)",
       "Edit(/backlog/milestones/**)",
-      "Edit(/backlog/archive/**)"
+      "Edit(/backlog/archive/**)",
+      "Edit(/backlog/completed/**)"
     ]
   }
 }

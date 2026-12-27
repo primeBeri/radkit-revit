@@ -68,3 +68,11 @@
 - **Why:** `CONTRIBUTING.md`, the PR template and Radberi-TDD still described two years; `ci.yml`, `build-release.md` and `CONTRIBUTING.md` described a private repository, a self-hosted runner and signing as an open blocker (TASK-046 is Done). The lockfile loop missed `AlphaModule.Tests`, which CI restores in locked mode. `huml-dotnet` said RAD·kit uses no Huml.Net attribute, but `[HumlIgnore]` keeps the machine-only settings out of a user's `config.huml`.
 - **Definition of Done:** the old list told the agent to list smoke steps "for the user" (the agent runs them since 2026-12-08), and repeated what the finish skill and the final summary already require.
 - **Superseded entries:** —
+
+## Backlog.md pinned to 2.1.0
+- **Date / task:** 2026-12-27 · TASK-409 (owner request)
+- **Rule now:** `AGENTS.md` › *Task Management* names the version and the install command, once, outside the tool's managed block; `.claude/settings.json` also refuses hand edits to `backlog/completed/`.
+- **Why:** nothing pinned the version, and the old block told every session to run a command that, on a fresh 2.x install, migrates the whole repository.
+- **Evidence:** 2.1.0's own migration replaced the managed block (23 lines to 9). It no longer says to read the tool's overview in every conversation, so a session that only answers a question skips it.
+- **Rejected:** editing inside the managed block (the CLI rewrites it on an update).
+- **Superseded entries:** "Task Management" wording about the version-stamped block, in *Workflow adoption* above.

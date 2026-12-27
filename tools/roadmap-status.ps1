@@ -1,7 +1,7 @@
 #Requires -Version 7
 # Prints where RAD·kit stands against docs/roadmap.md: the current phase, the work in progress (and what is
-# paused), the next placed tasks, the draft inbox, the unplaced tasks, the Must work left per milestone, the
-# V1-31 bug bar (TASK-149), and the drift measures since a date. Read-only: it runs only `backlog … list` and `backlog … view` (TASK-144).
+# paused, or ASKED: waiting for the owner's answer), the next placed tasks, the draft inbox, the unplaced tasks, the
+# Must work left per milestone, the V1-31 bug bar (TASK-149), and the drift measures since a date. Read-only: it runs only `backlog … list` and `backlog … view` (TASK-144).
 #
 #   pwsh tools/roadmap-status.ps1                     # the default window starts at the r0 baseline
 #   pwsh tools/roadmap-status.ps1 -Since 2027-01-15   # drift since the last gate
@@ -28,6 +28,7 @@ $Bands = @(
     @{ Name = '1.1+'; Lo = 90000; Hi = 99999 }
 )
 $TierLabels = @('must-v1', 'should-v1', 'post-v1')
+$BacklogSchema = 3                  # the JSON format of the Backlog.md version pinned in AGENTS.md
 $UnplannedMarker = 'Found while:'   # the first line of every draft created by the capture rule
 
 function Get-Phase([object]$Ordinal) {
@@ -53,7 +54,11 @@ function Get-Placement([object]$Item) {
 function Invoke-BacklogJson([string[]]$CliArgs) {
     $raw = & backlog @CliArgs --json
     if ($LASTEXITCODE -ne 0) { throw "backlog $($CliArgs -join ' ') --json failed (exit $LASTEXITCODE)" }
-    return ($raw | Out-String) | ConvertFrom-Json
+    $json = ($raw | Out-String) | ConvertFrom-Json
+    if ($json.schemaVersion -ne $BacklogSchema) {
+        throw "backlog $($CliArgs -join ' ') returned JSON schema $($json.schemaVersion), and this script reads $BacklogSchema. Install the version pinned in AGENTS.md (Task Management), or update this script with the pin."
+    }
+    return $json
 }
 
 # ConvertFrom-Json already turns ISO-8601 strings into DateTime; never round-trip those through a
@@ -115,7 +120,7 @@ try {
     foreach ($t in $inProgress) {
         $comments = @((Invoke-BacklogJson @('task', 'view', $t.id)).task.comments)
         $last = if ($comments.Count -gt 0) { $comments[-1] } else { $null }
-        $state = if ($last -and $last.body -match '^\s*Paused for') { 'PAUSED' } else { 'active' }
+        $state = if ($last -and $last.body -match '^\s*Paused for') { 'PAUSED' } elseif ($t.needsFeedback) { 'ASKED' } else { 'active' }
         $phase = Get-Placement $t
         Write-Host ("  {0,-9} {1,-7} {2,-9} {3}" -f $t.id, $state, ($phase ? $phase : 'unplaced'), (Format-Title $t.title))
         if ($state -eq 'PAUSED') {

@@ -100,8 +100,10 @@ Before claiming any work complete: read the standard verification's result and e
 
 ## Task Management
 
-Backlog.md, CLI mode (block below). Track multi-step features, investigations and refactors; don't track
-quick fixes or questions. Project workflow: the `Radberi-BacklogMd` skill; the Definition of Done
+Backlog.md **2.1.0**, CLI mode (block below), pinned: `npm i -g backlog.md@2.1.0`. Try a newer version in a copy of the
+repository first: a major version may rewrite `backlog/` on its first read. Where the tool's guides and this project's
+rules differ, the project's win. Track multi-step features, investigations and refactors; don't track
+quick fixes or questions. Project workflow: the `Radberi-BacklogMd` skill (`.claude/skills/`); the Definition of Done
 items are project defaults in `backlog/config.yml`. **Every task belongs to a milestone**: a thread
 milestone for the current work, or one of the rolling milestones **`Bug Fixes`**, **`Mop-up`**,
 **`Ideas`**, which are drained, never archived.

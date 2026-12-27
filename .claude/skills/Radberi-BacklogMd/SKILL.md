@@ -1,151 +1,90 @@
 ---
 name: Radberi-BacklogMd
-description: Use when creating tasks, updating task status, managing acceptance criteria, archiving, or using the Backlog.md CLI for task tracking; invoke before any task file operations or when planning multi-step work that needs tracking
+description: Use when creating, placing, triaging, pausing, closing or archiving Backlog.md tasks, drafts, milestones or decisions in RAD·kit, and before any other change to a Backlog record. Holds what the tool's own guides do not know, such as tiers, ordinal bands, the draft filter, questions for the owner and the tidy.
 ---
 
-# Backlog.md Task Management
+# Backlog.md in RAD·kit
 
-Written against Backlog.md **1.57.4**, CLI mode (the MCP server is disabled for this repo). **Don't upgrade to 2.x in
-passing:** its first command migrates the whole repository, which `backlog_data_version` in `backlog/config.yml` holds
-off until the migration is done on its own branch. The tool ships its own version-matched guides; read the one that fits before acting, and use this skill for what is specific
-to this project:
+How the tool works is in its own guides (`backlog agent-instructions`, then the guide it names for the step) and
+`backlog <command> --help`. This skill holds only what is specific to this project, and **wins where the two differ**:
+the guides ask for approval of larger plans and of follow-up tasks, and here only the stop-list does
+(`AGENTS.md` › *Who Decides*). The pinned version is in `AGENTS.md` › *Task Management*.
 
-| Before… | Read |
-|---|---|
-| creating or splitting tasks | `backlog instructions task-creation` |
-| planning, changing status, adding notes | `backlog instructions task-execution` |
-| checking criteria, final summary, marking Done | `backlog instructions task-finalization` |
-| an unfamiliar flag | `backlog <command> --help` |
-
-## The golden rule
-
-**Never hand-edit task, draft, document, decision or milestone files under `backlog/`.** Every change goes
-through the CLI, with `--plain` on reads. Reading the files is fine. The one exception is
-`backlog/config.yml` keys the CLI refuses to set, such as `definition_of_done`, where the CLI itself tells
-you to edit the file.
+**Never hand-edit a record under `backlog/`**; the project settings refuse it. Reading the files is fine. Only
+`backlog/config.yml` is edited by hand, for keys the CLI refuses to set, such as `definition_of_done`.
 
 ## Project workflow
 
-1. **Before starting**: search for an existing task (`backlog search "<keywords>" --plain`).
-2. **Plan** (`Radberi-PlanWrite`). Plans need no approval; the only stops are in `AGENTS.md` › *Who Decides*.
-3. **Start**, in one call: `backlog task edit <id> -s "In Progress" -a @claude --plan "…"`.
-4. **During work**: progress into notes (`--append-notes`); questions or review points as comments
-   (`--comment`); check each criterion as it is proven (`--check-ac N`).
-5. **Wrap-up**: write the **final summary** (`--final-summary`). That is the PR description: outcome first,
-   then what changed, verification tiers run, manual smoke owed, risks and follow-ups. Notes are the working
-   log, not the PR text.
-6. **Done**: status `Done` only when the Definition of Done holds. Leave it on the board; archiving happens
-   at the tidy.
+1. **Search first**: `backlog search "<keywords>"`, and `backlog task list --completed --search "<keywords>"`.
+2. **Start** in one call: `backlog task edit <id> -s "In Progress" -a @claude --plan "…"`. Pass `-a` only on this
+   first claim: on a task that already has an assignee, the whole edit is refused, even for the same name.
+3. **While working**: progress in `--append-notes`, and only what the summary will not hold: measurements, rejected
+   options, how to resume. Tick each criterion as it is proven (`--check-ac 1,3`).
+4. **Wrap-up**: `--final-summary` is the PR description: outcome first, then what changed, the tiers run, checks still
+   owed, risks and follow-ups.
+5. **Done** needs every criterion and Definition of Done item ticked, or the CLI refuses it. **Never pass `--force`.** A
+   manual Revit leg is ticked when its steps are in the next smoke window's checklist; the window runs it, and a
+   failure comes back as a draft (decision-018). Leave Done tasks on the board until the tidy.
 
-Creation carries title, description (the *why*), acceptance criteria, milestone, `--type`, a tier label, an
-ordinal and dependencies, never a plan. Scope growth: a blocker becomes a criterion or a dependency; anything
-else becomes a **draft** (next section). You triage drafts yourself (below); the user is not asked.
+`--plan`, `--notes` and `--final-summary` replace; their `--append-*` forms append.
 
-## The roadmap: tier, order, and work found mid-task
+## Placing and triaging
 
-`docs/roadmap.md` is the living plan and owns the protocol (› *How the plan changes*). The backlog side:
+`docs/roadmap.md` › *How the plan changes* owns the protocol. A new task carries the *why*, criteria, a milestone,
+`--type`, a tier label, an ordinal and its dependencies, never a plan.
 
-- **Tier label, exactly one per open task:** `must-v1`, `should-v1` or `post-v1`, set when the task is placed
-  in the plan. **No tier label means unplaced.** `must-v1` only if the task traces to a Must criterion of the
-  v1 definition; changing a criterion is a `backlog decision create`.
-- **Decisions:** product and plan decisions are `backlog decision create` records; architecture records go
-  in `docs/decisions/`. A decision never changes silently: a new record amends or supersedes an old one.
-- **The ordinal is the order.** Set it explicitly in the task's phase band (the roadmap's table), in steps of
-  100; to slot a task in between, halve the gap. The CLI default is the highest ordinal + 1000, which can
-  land inside a band. Next task: `backlog task list --ready -m <milestone> --plain`.
-- **Work found mid-task is a draft, not a fix**, created with **no milestone** (that is what marks it as
-  inbox): `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"`. A draft is a proposal, so
-  it needs no approval. This replaces the upstream guide's "stop and ask" for work that is neither a blocker
-  nor a release threat (those two: `Radberi-PlanExecute` › *Work found mid-task*).
-- **Triage** (end of each task, and each phase gate). **A draft becomes 1.0 work only if** a 1.0 user would meet the
-  defect, a Must task needs it, or the owner asked for it. Every other one worth keeping goes to `Ideas` as `post-v1`;
-  the rest are archived (`backlog draft archive DRAFT-n`), saying why. To promote: `backlog draft promote DRAFT-n` (it
-  gets a new TASK ID), then `backlog task edit TASK-m -m <milestone> --type <type> --priority <p> --add-label <tier>
-  --ordinal <n> --dep …`. **Make the call yourself**, with the reason in a task note, and list each in your report.
-- **Pausing:** the task stays In Progress with
-  `--comment "Paused for TASK-y at <step>; resume from <point>"`.
-- Everything at a glance: `pwsh tools/roadmap-status.ps1`.
-- In PowerShell, quote `'@claude'`: a bare `@claude` is splatting, and `-a` swallows the next flag.
-
-## Details that aren't obvious
-
-- **`--check-ac`, `--uncheck-ac`, `--remove-ac`, `--check-dod`: one index per flag**, repeated
-  (`--check-ac 1 --check-ac 2`). `--check-ac 1,2` ticks only the first and reports success.
-- **`--acceptance-criteria` replaces the whole list** (checks are kept where the text matches); `--ac` adds.
-- **`--plan`, `--notes` and `--final-summary` replace; the `--append-*` forms append.**
-- **Backticks and `$` in text:** in Bash use single quotes, or the shell substitutes them before Backlog
-  sees the text. In PowerShell the backtick is the escape character: use single quotes there too. For long
-  multi-line text, write it to a file and pass `"$(cat file)"` (Bash) or `(Get-Content -Raw file)` (PowerShell).
-- Newlines: Bash `$'a\nb'`; PowerShell `"a`nb"`. A `"\n"` in plain double quotes stays a literal backslash-n.
-- **Read the echo.** Add `--plain` to an edit and the CLI prints the task; if your change isn't in it, it wasn't written.
-- **Keep titles to about 100 characters; put the detail in the ACs.** The title becomes the file name, and the
-  CLI reads other branches with `git show <sha>:./backlog/tasks/<file>`, which fails on Windows ("Filename too
-  long") once the working folder, the SHA and that path pass 260 characters: about 140 title characters here.
-- **`auto_commit` is off here**: Backlog writes are ordinary working-tree changes. Commit `backlog/` with
-  the work it describes, never in a separate drive-by commit on an unrelated branch.
-
-## Lifecycle: Done, archive, restore, delete
-
-`task complete` **no longer exists** (removed in 1.54), and there is no `completed/` folder.
-
-- **Archive** (`backlog task archive <id>`) takes a task in *any* status off the board into
-  `backlog/archive/tasks/`, keeping its ID, record and links: finished work at the tidy, and cancelled,
-  duplicate or invalid work at any time. A dependency on an archived task counts as satisfied only if that
-  task was Done.
-- **Archived tasks are read-only.** Write the notes, final summary and closing comment *before* archiving;
-  `backlog task restore <id>` to change one.
-- **Delete** (archive first, then `backlog task delete <id>`) erases the record and releases the ID. Only for
-  work that should leave no trace, and it asks no confirmation.
-- `backlog cleanup` is interactive-only; archive task by task instead.
+- **Tier**, exactly one label: `must-v1` (traces to a Must criterion of the v1 definition), `should-v1` or `post-v1`.
+  No tier label means unplaced.
+- **The ordinal is the execution order.** Always set it, in the phase band of the roadmap's table, in steps of 100;
+  halve the gap to slot one in. The CLI's default (the highest + 1000) can land inside a band.
+- **Work found mid-task is a draft, not a fix and not a question**, with **no milestone** (that marks the inbox):
+  `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"`. A blocker or a release threat is not a draft:
+  `Radberi-PlanExecute` › *Work Found Mid-Task*.
+- **Triage** at the end of each task and at each phase gate. **A draft becomes 1.0 work only if** a 1.0 user would meet
+  the defect, a Must task needs it, or the owner asked for it. Any other worth keeping goes to `Ideas` as `post-v1`,
+  whatever its type; the rest are archived, saying why. `backlog draft promote DRAFT-n` gives it a new task ID, then set
+  `-m`, `--type`, `--priority`, `--add-label <tier>`, `--ordinal` and `--dep`. **Make the call yourself**, with the
+  reason in a task note, and list each in your report.
+- **A bug** is incorrect shipped behaviour, in any milestone: `--type bug` and a priority, plus the label `data-loss` if
+  it can lose user data. No High or `data-loss` bug may be open at the RC (V1-31, TASK-149). Removing code that cannot
+  affect a 1.0 user is a chore (decision-001).
+- **Titles** stay under about 100 characters, with the detail in the criteria: the title becomes the file name, and a
+  long one breaks `git show` on Windows.
+- **Decisions**: product and plan in `backlog decision create`, architecture in `docs/decisions/`. A new record amends or
+  supersedes an old one; never rewrite it.
 
 ## Milestones: every task has one
 
-Found work that fails the 1.0 filter (*Triage*, above) goes to `Ideas`, whatever its type. Otherwise pick on
-creation, in this order:
+1. **The current thread of work**, if the task belongs to one.
+2. **A new thread milestone**, if it starts one: more than one task, and a description saying what closes it. The CLI
+   cannot edit that description later.
+3. **A rolling milestone** otherwise. These are drained, never archived: `Bug Fixes` (defects outside any thread),
+   `Mop-up` (chores, docs, rules, tech debt, spikes) and `Ideas` (future features, and found work that is not 1.0
+   work). `High` there means "before the next feature is planned".
 
-1. **A current thread of work**: the milestone the task belongs to (the `RV1-*` route-to-v1 milestones,
-   `Post-V1 — *`). Review follow-ups start as drafts; when promoted they go into the milestone under review.
-2. **A new thread milestone**, if the task starts one. It needs a **description saying what closes it**
-   (goal, trigger, link to the plan) and **more than one task**. There is no command to edit a milestone
-   description, so get it right at creation (`backlog milestone add "<name>" -d "…"`).
-3. **A rolling milestone** otherwise. These are drained, never archived:
+## Waiting and pausing
 
-| Milestone | Holds | Typical `--type` |
-|---|---|---|
-| `Bug Fixes` | Defects found outside any current thread | `bug` |
-| `Mop-up` | Chores, cleanup, docs, rules upkeep, tech debt, review suggestions | `chore`, `docs`, `task`, `spike` |
-| `Ideas` | Future features, and found work that is not 1.0 work | `feature`, `enhancement` |
+- **Waiting on the owner**: `backlog task ask <id> "<one question; the steps are in MANUAL-CHECKS.md>"`, and record the
+  reply with `backlog task answer`. The owner's queue is `backlog task list --needs-feedback`.
+- **Interrupted**: the task stays In Progress with `--comment "Paused for TASK-y at <step>; resume from <point>"`, then
+  `"Resumed from <point>"`. `tools/roadmap-status.ps1` reads those words.
 
-`High` priority in a rolling milestone means "before the next feature is planned"; still `High` after two
-planning boundaries means mis-rated or it deserves its own thread milestone.
+## The tidy, at each phase gate
 
-## Bugs: the V1-31 bar
+1. Record the drift measures (`pwsh tools/roadmap-status.ps1 -Since <last gate>`): archived tasks drop out of them.
+2. Archive finished thread milestones **before** their tasks, because the count ignores archived tasks. They are hidden
+   from `backlog milestone list` without `--show-completed`.
+3. Archive every Done task, one `backlog task archive <id>` at a time; `backlog cleanup` needs a person at a terminal.
+   Done tasks go to `backlog/completed/`, unfinished ones to `backlog/archive/tasks/`. Never delete a completed one.
+4. Check each open task against the code, not its text: still true, superseded (archive, naming what replaced it) or
+   partly delivered (retitle to what remains). Record the verdict as a comment.
+5. Commit `backlog/` once for the batch.
 
-A task that describes incorrect shipped behaviour is a bug, in any milestone: give it `--type bug`, a
-priority and one tier label, and add the label `data-loss` if it can lose user data. The saved query is
-`backlog task list --type bug --exclude-status Done --plain`; it is complete only while every bug is typed,
-so `pwsh tools/roadmap-status.ps1` flags a `bug` label without the type, a missing tier or priority, and
-lists the High or `data-loss` bugs, which must be 0 at the RC (V1-31, TASK-149). Removing code that cannot
-affect a 1.0 user (decision-001: no installed base) is a chore, not a bug.
+## Shell
 
-## The tidy at each planning boundary
-
-1. **Close what is finished.** `In Progress` tasks with every criterion checked and the work merged: write
-   the final summary, set `Done`, then archive each Done task. Commit `backlog/` once for the batch.
-2. **Archive thread milestones at 100%** (`backlog milestone list --plain`, then `backlog milestone archive
-   <id>`). Never the rolling ones: drained, they show as Completed and stay.
-3. **Review every open task against the code, not the task text**: still true, superseded (archive with a
-   comment naming what replaced it), or partly delivered (check what is done, retitle to what remains).
-   Record the verdict as a comment.
-4. **Re-home** everything still open into a thread or rolling milestone. Nothing stays without a milestone.
-
-## Definition of Done
-
-The project defaults live in `backlog/config.yml` (`definition_of_done`) and are added to every new task as
-checkable items, so they are checked with `--check-dod` like acceptance criteria. A task is Done only when
-every acceptance criterion and every DoD item is checked, the final summary is written, and the status is
-set. Never set Done with anything outstanding. A manual Revit leg is a smoke-window leg: it is checked when
-its steps are in the next window's checklist, so dependants are not held up by the owner's Revit time; the
-window runs it, and a failure comes back as a draft (decision-018).
+- Plain lists stop at 50 rows; the last line gives the command for the next page.
+- PowerShell: quote `'@claude'`, because bare it is splatting. In Bash and PowerShell alike, put text with backticks or
+  `$` in single quotes, or pass a file: `"$(cat file)"`, `(Get-Content -Raw file)`.
+- `auto_commit` is off: commit `backlog/` with the work it describes.
 
 History: `HISTORY.md` in this skill's directory (read on demand).

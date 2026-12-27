@@ -18,7 +18,7 @@ Drift is cheapest to stop here, while the context is fresh (`docs/roadmap.md` �
 
 1. **Triage this task's drafts.** `backlog draft list --plain`; for each whose description says
    "Found while: <this task>", decide and apply: 1.0 work if it passes the filter, `Ideas`, or archive with a
-   reason (`Radberi-BacklogMd` › *The roadmap*). Don't ask; list each call and its reason in the report and the
+   reason (`Radberi-BacklogMd` › *Placing and triaging*). Don't ask; list each call and its reason in the report and the
    PR body.
 2. **Scope check.** Compare `git diff --name-only $(git merge-base HEAD <base>)` with the task's plan. A file
    the plan does not account for is justified in the final summary or moved out as a draft.
