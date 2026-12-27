@@ -15,3 +15,6 @@ bypass_git_hooks: false
 check_active_branches: true
 active_branch_days: 30
 task_prefix: "task"
+# Stopgap, undocumented by Backlog.md: stops a 2.x CLI migrating this repository on its first command.
+# Remove it only for the deliberate 2.x migration, on its own branch.
+backlog_data_version: "v2.0.2"
