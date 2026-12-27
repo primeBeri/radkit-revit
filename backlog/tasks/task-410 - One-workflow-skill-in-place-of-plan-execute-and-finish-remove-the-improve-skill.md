@@ -3,13 +3,14 @@ id: TASK-410
 title: >-
   One workflow skill in place of plan, execute and finish; remove the improve
   skill
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T19:07:15Z'
-updated_date: '2026-12-27T19:13:55Z'
+updated_date: '2026-12-27T19:28:02Z'
 field_updated_at:
-  content: '2026-12-27T19:13:55.642Z'
+  content: '2026-12-27T19:28:02.198Z'
+  status: '2026-12-27T19:28:02.198Z'
 labels:
   - should-v1
 milestone: m-20
@@ -22,6 +23,10 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T19:13:55Z'
     checked: {ac: [1, 2, 3, 4, 5], dod: [2, 3]}
+  - at: '2026-12-27T19:28:02Z'
+    from: In Progress
+    status: Done
+    checked: {dod: [1]}
 ---
 
 ## Description
@@ -41,7 +46,7 @@ One task loads three skills and their attachments, about 27 KB, and they repeat 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification green on the final commit; extra tiers and the touched Revit smoke legs run by the agent and named in the final summary; a leg that cannot run now is in the next smoke window's checklist (decision-018); human-only checks are in MANUAL-CHECKS.md
+- [x] #1 Standard verification green on the final commit; extra tiers and the touched Revit smoke legs run by the agent and named in the final summary; a leg that cannot run now is in the next smoke window's checklist (decision-018); human-only checks are in MANUAL-CHECKS.md
 - [x] #2 Docs, rules and decision records match the change
 - [x] #3 Load wall, ALC unload and SDK compatibility checked
 <!-- DOD:END -->
@@ -54,6 +59,12 @@ One task loads three skills and their attachments, about 27 KB, and they repeat 
 3. Remove the old skills and improve; repoint AGENTS.md, CLAUDE.md, the roadmap and Radberi-BacklogMd.
 4. Check rule by rule that nothing was lost, with independent reviewers, and try the skill on sample situations.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Merged as #141 (585f044) on 2026-12-27. CI on the final commit 5e5892d: green on Revit 2025, 2026 and 2027, 2,375 headless tests passed on each, none skipped.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
