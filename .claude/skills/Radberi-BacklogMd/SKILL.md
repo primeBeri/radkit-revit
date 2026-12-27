@@ -39,7 +39,7 @@ the guides ask for approval of larger plans and of follow-up tasks, and here onl
   halve the gap to slot one in. The CLI's default (the highest + 1000) can land inside a band.
 - **Work found mid-task is a draft, not a fix and not a question**, with **no milestone** (that marks the inbox):
   `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"`. A blocker or a release threat is not a draft:
-  `Radberi-PlanExecute` › *Work Found Mid-Task*.
+  `Radberi-Workflow` › *Work found mid-task*.
 - **Triage** at the end of each task and at each phase gate. **A draft becomes 1.0 work only if** a 1.0 user would meet
   the defect, a Must task needs it, or the owner asked for it. Any other worth keeping goes to `Ideas` as `post-v1`,
   whatever its type; the rest are archived, saying why. `backlog draft promote DRAFT-n` gives it a new task ID, then set

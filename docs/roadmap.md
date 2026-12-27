@@ -219,7 +219,7 @@ a task whose latest comment is a pause as paused.
 
 ### 4. Decide only at fixed points
 
-- **At the end of each task** (in Radberi-FinishingDevelopmentBranch): triage the drafts it produced, while they are
+- **At the end of each task** (`Radberi-Workflow` › *Finish*): triage the drafts it produced, while they are
   fresh. A draft becomes 1.0 work only if a 1.0 user would meet the defect, a Must task needs it, or the owner asked
   for it (decision-035). Promote it with a milestone, a type, a tier label, an ordinal and its dependencies, move it
   to Ideas, or archive it with a reason. Then check that the diff stays within the task's scope.

@@ -15,3 +15,9 @@
 - **Also:** `effort: high`, because a subagent otherwise runs at the session's effort. The load-wall row no longer names WPF, which loads headless under `[StaFact]` (TASK-197).
 - **Rejected:** removing the `SendMessage` section (still how a named background agent delivers its report).
 - **Superseded entries:** —
+
+## Reviews a step as well as a branch
+- **Date / task:** 2026-12-27 · TASK-410
+- **Rule now:** the base it is given may be the commit before one step. It then judges only the criteria that step serves.
+- **Why:** it replaces the Direction Check, whose value was catching a wrong step before others were built on it. See `Radberi-Workflow`'s `HISTORY.md`.
+- **Superseded entries:** *One read-only pass*, on being given only the base branch.
