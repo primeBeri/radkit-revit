@@ -10,7 +10,8 @@ question itself, with a recommendation, never "is this plan OK?".
 
 **Unattended** (the overnight routine): run `pwsh tools/Test-UsageFloor.ps1` before each new task. On `stop`, start
 nothing new: finish the task in hand, put the reason in the morning report and end the loop. With the owner present,
-report it and let them decide.
+report it and let them decide. The next ready task is a paused one whose question has been answered, else the first under
+*Next* in `pwsh tools/roadmap-status.ps1`.
 
 ## Plan
 
@@ -48,14 +49,17 @@ At most two tasks are In Progress per stream: the current one and one paused. Th
 
 ## Review
 
-**High-risk surfaces:** updater staging, apply or rollback; the Bootstrap; module ALCs and unloading; the public SDK;
-signing and packaging; the per-year build.
+**High-risk surfaces:** updater downloads, staging, apply or rollback; the Bootstrap; the module loader (ALCs, unloading,
+the compatibility gate, path containment); the public SDK's API and the manifest schema; signing and packaging; the
+per-year build.
 
-Run the `Radberi-ProductionReadiness` agent, giving it the task ID and the base:
+Commit first, because the reviewer reads commits only. Then run the `Radberi-ProductionReadiness` agent with the task ID
+and the base:
 
-- **after each step on a high-risk surface, before you build on it**, with the commit before that step as the base;
-- **at the end**, with the base branch, when the plan had such a step, the change touches the manifest schema or
-  ribbon hot-reload, or the diff passes about 200 lines (leave out `backlog/` and generated files).
+- **after each step on a high-risk surface, if another step follows, before you start that one:** the base is the commit
+  before the step; name the step by its number in the plan;
+- **at the end**, with the base branch, when the plan had such a step, the change touches ribbon hot-reload, or the diff
+  passes about 200 lines (leave out `backlog/` and generated files).
 
 Otherwise read the final diff yourself, line by line, against the criteria and the rule files the plan names.
 
@@ -65,8 +69,8 @@ Findings are suggestions: the reviewer has not seen why the design was chosen. F
    are invalid outside an API context. Grep for real usage before "implementing it properly"; unused means remove.
 2. Fix what holds, and decline the rest with a reason. A finding that contradicts a recorded decision is declined; ask
    the owner only if you think the decision itself should change.
-3. Have the same agent re-check the fixes (`SendMessage`) until it passes, and re-run only what the fixes can affect.
-   Run every tier the plan names once more on the final code.
+3. Commit the fixes and have the same agent re-check them (`SendMessage`) until it passes. Re-run only what the fixes
+   can affect, then every tier the plan names once more on the final code.
 
 Apply the simplifications you agree with yourself, within `Radberi-CodeSimplification`'s guardrails.
 
@@ -79,13 +83,15 @@ Apply the simplifications you agree with yourself, within `Radberi-CodeSimplific
 3. **Scope check:** compare `git diff --name-only <base>...HEAD` with the plan. Justify a stray file in the final
    summary, or move it out as a draft.
 4. **Learnings:** `CLAUDE.md` › *Recording Learnings*. Usually there are none, and then say nothing.
-5. **Pull request:** push and open it without offering a menu. The body is the task's final summary, then the tiers
-   run, the checks still owed, and the drafts with their triage. If the task closes the last item of a phase gate, say
-   that the gate review is due.
+5. **Pull request:** tick what is proven and write the final summary (`Radberi-BacklogMd` › *Project workflow*), then
+   push and open the PR without offering a menu. The body is that summary, then the tiers run, the checks still owed,
+   and the drafts with their triage. If the task closes the last item of a phase gate, say that the gate review
+   is due.
 6. **Merge** once CI is green on the final commit and every finding is fixed or answered. If the merge is the owner's,
    name the rule in the body, list the PR in `MANUAL-CHECKS.md` and carry on with the next ready task.
-7. **Clean up:** remove the worktree, then the branch, only after the merge. Bring `MANUAL-CHECKS.md` up to date: add
-   what is owed, remove what this branch settled.
+7. **Close**, only after the merge: set the task Done and commit that record with the next PR, update or close the
+   linked GitHub issue, and remove the worktree, then the branch. Bring `MANUAL-CHECKS.md` up to date: add what is owed,
+   remove what this branch settled.
 
 ## Git traps
 
@@ -95,7 +101,7 @@ Apply the simplifications you agree with yourself, within `Radberi-CodeSimplific
   newer base silently reverts everything merged since the branch was cut.
 - **Stacked PRs:** open the PR against the branch it is stacked on, and say so in the body. Before merging the base PR,
   retarget the stacked one (`gh pr edit <n> --base master`): deleting the base branch closes it, and a closed PR can be
-  neither retargeted nor reopened.
+  neither retargeted nor reopened. After that merge, merge `origin/master` into yours and push, so CI runs on the result.
 - **Merge locally only when the owner asks,** and from the main checkout (listed first by
   `git worktree list --porcelain`): Git won't check the base branch out twice. If `git -C "$main" status --porcelain`
   isn't empty, stop and ask. CI does not run on a local merge, so run the local three-year loop there.

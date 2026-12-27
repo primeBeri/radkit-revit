@@ -23,7 +23,7 @@ the guides ask for approval of larger plans and of follow-up tasks, and here onl
 4. **Wrap-up**: `--final-summary` is the PR description: outcome first, then what changed, the tiers run, checks still
    owed, risks and follow-ups.
 5. **Done** needs every criterion and Definition of Done item ticked, or the CLI refuses it. **Never pass `--force`.** A
-   manual Revit leg is ticked when its steps are in the next smoke window's checklist; the window runs it, and a
+   Revit leg that cannot run now is ticked when its steps are in the next smoke window's checklist; the window runs it, and a
    failure comes back as a draft (decision-018). Leave Done tasks on the board until the tidy.
 
 `--plan`, `--notes` and `--final-summary` replace; their `--append-*` forms append.

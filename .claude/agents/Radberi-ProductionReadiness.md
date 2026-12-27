@@ -1,7 +1,7 @@
 ---
 name: Radberi-ProductionReadiness
 description: |
-  Use this agent for the independent, read-only review in Radberi-Workflow: after each step on a high-risk surface, and once at the end of the branch. It asks whether the right thing was built, whether it is safe in Revit (security, reliability, host safety, maintainability), and which few simplifications are worth making now. Also use when the user asks for a production readiness review, a final review before merge, or a comprehensive code quality check. Give it the Backlog task ID and the base (the base branch, or the commit before the step). Continue the same agent via SendMessage to re-check fixes.
+  Use this agent for the independent, read-only review in Radberi-Workflow: after each step on a high-risk surface, and once at the end of the branch. It asks whether the right thing was built, whether it is safe in Revit (security, reliability, host safety, maintainability), and which few simplifications are worth making now. Also use when the user asks for a production readiness review, a final review before merge, or a comprehensive code quality check. Give it the Backlog task ID and the base (the base branch; or, for one step, the commit before it and the step's number in the plan). Continue the same agent via SendMessage to re-check fixes.
 
 model: opus
 effort: high
@@ -31,7 +31,7 @@ only an idle notification. If the report is long, still send it whole.
 ## The review
 
 You are given a Backlog task ID and a base: the base branch (`origin/master` unless the branch is stacked), or the
-commit before one step. For one step, judge the criteria that step serves and say what later steps would build on;
+commit before one step, with that step's number in the plan. For one step, judge the criteria that step serves and say what later steps would build on;
 unfinished criteria are not findings. Read the task
 (`backlog task view <id> --plain`) for its acceptance criteria, then every changed file, whatever its type:
 

@@ -7,6 +7,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-27T19:07:15Z'
+updated_date: '2026-12-27T19:12:15Z'
+field_updated_at:
+  content: '2026-12-27T19:12:15.931Z'
 labels:
   - should-v1
 milestone: m-20
@@ -22,7 +25,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-One task loads three skills and their attachments, about 27 KB, and they repeat the same rules in several places. Those copies had already drifted apart once (TASK-408). Most plans no longer use the plan template. The improve skill is third-party, was added on 2026-12-16 as two copies, and no task record uses it. The owner asked for this on 2026-12-27, after the harness review.
+One task loads three skills and their attachments, about 27 KB, and they repeat the same rules in several places. Those copies had already drifted apart once (TASK-408). Most plans no longer use the plan template. The improve skill is third-party, is kept as two copies, and no task record uses it. The owner asked for this on 2026-12-27, after the harness review.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
