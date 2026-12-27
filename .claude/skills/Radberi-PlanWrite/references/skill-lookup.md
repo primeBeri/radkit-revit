@@ -11,7 +11,7 @@ Use this table to tag each plan task with the appropriate skills.
 
 **Test tier:** say in the task which tier proves it. Headless xUnit (`src/RadKit.Revit.SDK.Tests/`) is the
 default; a path that needs `RevitAPI.dll` at runtime goes to the in-Revit NUnit tier
-(`docs/conventions/integration-testing.md`) or, for UI, to a manual Revit smoke step the user runs.
+(`docs/conventions/integration-testing.md`) or, for UI, to a Revit smoke leg you run yourself.
 Prefer extracting the decision into a Revit-free type that the headless tier can reach.
 
 **Path-scoped rules:** `.claude/rules/*.md` files with `paths:` frontmatter load automatically with the

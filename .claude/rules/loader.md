@@ -20,7 +20,7 @@ that method is first JIT-compiled.
   every headless loader test dies.
 - Pass the Revit application through the loader typed as `object`; cast only inside method bodies
   the headless tests never execute.
-- Never derive the running Revit year inside the loader by casting `_revitApplication` — the gate
+- Never derive the running Revit year inside the loader by casting the Revit application — the gate
   path runs headless; take it from the `runningRevitYear` ctor parameter (`App.OnStartup` resolves it
   from `ControlledApplication.VersionNumber`).
 - Keep `CommandRegistry` free of Revit-typed fields (it holds `UIApplication` via an AppDomain-store

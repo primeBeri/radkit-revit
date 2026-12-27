@@ -61,3 +61,10 @@
 - **Removed to stay in budget:** the repository line, the sample modules' naming exemption (it is also under *Coding Conventions*), the *Key libraries* bullet (`Directory.Packages.props` shows the pins), the module-config bullet (merged into the HUML convention), the note that hosted CI "is possible" (CI has run hosted since TASK-090), and `CLAUDE.md`'s pointer to SpaceHub-Plan, where the skills came from.
 - **Rejected:** a list of approvals per skill (that is how they came to disagree); the agent editing the harness without approval (it would be changing its own limits).
 - **Superseded entries:** *Owner delegation* above, for merges and for "whether a fix is in v1": a found defect now has to pass decision-035's filter.
+
+## Stale facts corrected across the harness
+- **Date / task:** 2026-12-27 · TASK-408
+- **Rule now:** every supported year (2025, 2026 and 2027), not "both"; a public repository on hosted runners; the in-Revit tier is local because hosted runners have no Revit; WPF is not behind the load wall. The Definition of Done has three items, for new tasks only.
+- **Why:** `CONTRIBUTING.md`, the PR template and Radberi-TDD still described two years; `ci.yml`, `build-release.md` and `CONTRIBUTING.md` described a private repository, a self-hosted runner and signing as an open blocker (TASK-046 is Done). The lockfile loop missed `AlphaModule.Tests`, which CI restores in locked mode. `huml-dotnet` said RAD·kit uses no Huml.Net attribute, but `[HumlIgnore]` keeps the machine-only settings out of a user's `config.huml`.
+- **Definition of Done:** the old list told the agent to list smoke steps "for the user" (the agent runs them since 2026-12-08), and repeated what the finish skill and the final summary already require.
+- **Superseded entries:** —

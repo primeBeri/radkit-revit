@@ -45,7 +45,7 @@ dependency.
 - **In-Revit tier is NUnit pinned to exactly 3.13.3** (ricaun.RevitTest rejects any other version at load).
   Tests stay read-only: Viewer mode cannot save (2025, 2026), SDK.Testing's runner refuses saves on every year,
   and the suite must not mutate the user's documents.
-- Both Revit years: `-c "Debug R25"` runs the headless suite against the 2025 API surface. Year-specific
+- Every supported year: `-c "Debug R25"`, `"Debug R26"` or `"Debug R27"` picks the API surface. Year-specific
   code (`#if REVIT2025`) needs a test that runs under the year it guards.
 
 ## What a good test here asserts

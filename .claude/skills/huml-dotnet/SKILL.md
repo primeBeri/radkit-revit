@@ -25,7 +25,8 @@ bug `ManifestHuml` exists to prevent. Choose by *what you are parsing*:
 | Parsing | Use | Why |
 |---|---|---|
 | `module.huml` — `ModuleManifest`, `UpdateSidecar`, anything sharing the manifest format | **`ManifestHuml.Options`** (`Loader/ManifestHuml.cs`) | The single source: kebab-case + `LenientEnumConverterFactory`. `ModuleLoader` and the update-staging reconciler both parse `module.huml`; they must never diverge. |
-| `config.huml` — `CoreConfig` | `ConfigLoader.KebabCaseOptions` (private) | Plain kebab-case, no converters — `CoreConfig` has no `Guid` or lenient enum. |
+| `config.huml` — `CoreConfig`, and the machine config — `MachineConfig` | `ConfigLoader.KebabCaseOptions` (internal) | Plain kebab-case, no converters: neither has a `Guid` or a lenient enum. |
+| A module's settings file | `ModuleSettingsStore.Options` (default options, untyped tree) | Keys are written by `SettingsTree`, which owns the naming; no policy here. |
 | A genuinely new model/format | A new `static readonly HumlOptions` beside its loader | Huml.Net reads a `Guid` itself; see the failure-mode rule in `huml-schema.md` before adding an enum. |
 
 **Never construct `HumlOptions` inline at a call site for an existing format.** `ManifestHuml`'s doc
@@ -57,10 +58,13 @@ The static facade is **`Huml.Net.HumlSerializer`** and the converter write conte
 **`HumlWriterContext`** — both renamed in `0.2.0-beta.1`. If you see `Huml.Net.Huml` or
 `HumlSerializerContext` anywhere, it is pre-beta code that no longer compiles.
 
+RAD·kit writes HUML in two places: `ModuleSettingsStore.Save`, through the serialiser, and
+`ConfigLoader.WriteDefaults`, a commented literal.
+
 Huml.Net also ships property attributes (key-name override, ignore, per-property converter, enum
-member naming). **RadKit uses none of them** — every model binds by the kebab-case policy — so their
-exact names are not pinned by anything in this repo. Check the package before reaching for one; a
-name copied from older docs is how this file went stale before.
+member naming). **RAD·kit uses one, `[HumlIgnore]`**, on the `CoreConfig` members only the machine config may
+set; never remove it, or a user's `config.huml` could set them. Everything else binds by the kebab-case policy.
+Check the package for any other attribute's exact name before reaching for one.
 
 ---
 
