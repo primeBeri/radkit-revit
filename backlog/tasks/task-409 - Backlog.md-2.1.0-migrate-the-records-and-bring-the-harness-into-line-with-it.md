@@ -5,9 +5,9 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-27T18:25:06Z'
-updated_date: '2026-12-27T18:34:33Z'
+updated_date: '2026-12-27T18:34:44Z'
 field_updated_at:
-  content: '2026-12-27T18:34:33.421Z'
+  content: '2026-12-27T18:34:44.039Z'
 labels:
   - should-v1
 milestone: m-20
@@ -56,7 +56,7 @@ Backlog.md 2.x changes how this project's records are stored, and migrates a rep
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Backlog.md moves from 1.57.4 to 2.1.0, pinned in AGENTS.md.
 
-**Records.** The tool's own migration, in a commit of its own: 113 finished tasks move byte-identical to `backlog/completed/`, six documents' `tags` become `labels`, `config.yml` gains a data version, and AGENTS.md takes the tool's shorter block. All 314 tasks, the draft and the 35 decisions read the same through the CLI before and after, apart from fields the tool added, dropped or redefined.
+**Records.** The tool's own migration, in a commit of its own on the branch: 113 finished tasks move byte-identical to `backlog/completed/`, six documents' `tags` become `labels`, `config.yml` gains a data version, and AGENTS.md takes the tool's shorter block. All 314 tasks, the draft and the 35 decisions read the same through the CLI before and after, apart from fields the tool added, dropped or redefined.
 
 **Harness.** The backlog skill holds only what the tool's own guides do not say (151 lines to 92). A question for the owner is now recorded on the task and listed by `backlog task list --needs-feedback`. The tidy archives finished milestones before their tasks. Hand edits to completed records are refused.
 
@@ -66,5 +66,5 @@ Backlog.md moves from 1.57.4 to 2.1.0, pinned in AGENTS.md.
 
 **Not checked.** 2.1.0 on Windows.
 
-**On merge.** Run `npm i -g backlog.md@2.1.0` on each machine. Finish or push local branches that touch `backlog/` first. One `git revert` of the migration commit undoes it.
+**On merge.** Run `npm i -g backlog.md@2.1.0` on each machine. Finish or push local branches that touch `backlog/` first. Pull requests are squashed here, so one `git revert` of the merged commit undoes all of it, records and harness together.
 <!-- SECTION:FINAL_SUMMARY:END -->
