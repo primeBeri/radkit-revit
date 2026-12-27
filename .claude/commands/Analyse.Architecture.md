@@ -87,7 +87,7 @@ Assess each, scoring where useful and leading with the highest-impact findings. 
 
 Cover cross-cutting concerns where relevant: test coverage and tier balance, configuration, error
 handling consistency, observability (Serilog, Output window), and a technical-debt inventory with
-rough effort estimates. Cross-check open Backlog tasks (`backlog task list --plain`) so findings that are
+rough effort estimates. Cross-check open Backlog tasks (`backlog task list --exclude-status Done --max-count 500`) so findings that are
 already tracked are labelled with their task id rather than reported as new.
 
 ## Output

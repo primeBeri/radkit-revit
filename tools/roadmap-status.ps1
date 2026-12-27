@@ -1,7 +1,7 @@
 #Requires -Version 7
 # Prints where RAD·kit stands against docs/roadmap.md: the current phase, the work in progress (and what is
-# paused), the next placed tasks, the draft inbox, the unplaced tasks, the Must work left per milestone, the
-# V1-31 bug bar (TASK-149), and the drift measures since a date. Read-only: it runs only `backlog … list` and `backlog … view` (TASK-144).
+# paused), the tasks waiting for the owner's answer, the next placed tasks, the draft inbox, the unplaced tasks, the
+# Must work left per milestone, the V1-31 bug bar (TASK-149), and the drift measures since a date. Read-only: it runs only `backlog … list` and `backlog … view` (TASK-144).
 #
 #   pwsh tools/roadmap-status.ps1                     # the default window starts at the r0 baseline
 #   pwsh tools/roadmap-status.ps1 -Since 2027-01-15   # drift since the last gate
@@ -28,6 +28,7 @@ $Bands = @(
     @{ Name = '1.1+'; Lo = 90000; Hi = 99999 }
 )
 $TierLabels = @('must-v1', 'should-v1', 'post-v1')
+$BacklogSchema = 3                  # the JSON format of the Backlog.md version pinned in AGENTS.md
 $UnplannedMarker = 'Found while:'   # the first line of every draft created by the capture rule
 
 function Get-Phase([object]$Ordinal) {
@@ -53,7 +54,11 @@ function Get-Placement([object]$Item) {
 function Invoke-BacklogJson([string[]]$CliArgs) {
     $raw = & backlog @CliArgs --json
     if ($LASTEXITCODE -ne 0) { throw "backlog $($CliArgs -join ' ') --json failed (exit $LASTEXITCODE)" }
-    return ($raw | Out-String) | ConvertFrom-Json
+    $json = ($raw | Out-String) | ConvertFrom-Json
+    if ($json.schemaVersion -ne $BacklogSchema) {
+        throw "backlog $($CliArgs -join ' ') returned JSON schema $($json.schemaVersion), and this script reads $BacklogSchema. Install the version pinned in AGENTS.md (Task Management), or update this script with the pin."
+    }
+    return $json
 }
 
 # ConvertFrom-Json already turns ISO-8601 strings into DateTime; never round-trip those through a
@@ -125,6 +130,12 @@ try {
     foreach ($group in ($inProgress | Group-Object milestone | Where-Object Count -gt 2)) {
         Write-Host ("  ! {0} has {1} tasks In Progress: check the limit for each of its streams" -f (Get-MilestoneName $group.Name), $group.Count) -ForegroundColor Yellow
     }
+
+    # --- Waiting for the owner ----------------------------------------------------------------------------
+    $asked = @($open | Where-Object { $_.needsFeedback } | Sort-Object ordinal)
+    Write-Section "Waiting for the owner's answer: $($asked.Count) task(s)"
+    if ($asked.Count -eq 0) { Write-Host '  (none)' }
+    foreach ($t in $asked) { Write-Host ("  {0,-9} {1,-11} {2}" -f $t.id, $t.status, (Format-Title $t.title)) }
 
     # --- Next placed and ready ----------------------------------------------------------------------------
     $placed = @($open | Where-Object { Get-Placement $_ })

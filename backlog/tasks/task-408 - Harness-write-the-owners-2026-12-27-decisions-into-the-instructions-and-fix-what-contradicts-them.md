@@ -3,11 +3,11 @@ id: TASK-408
 title: >-
   Harness: write the owner's 2026-12-27 decisions into the instructions, and fix
   what contradicts them
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-27T17:48:50Z'
-updated_date: '2026-12-27T18:07:46Z'
+updated_date: '2026-12-27T18:24:11Z'
 labels:
   - should-v1
 milestone: m-20
@@ -35,7 +35,7 @@ A review of the agent harness found that its files disagree with each other and 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
+- [x] #1 Standard verification passes for every supported Revit year (AGENTS.md, Build & Test Commands); extra tiers run where the change needs them; manual Revit smoke steps listed for the user and in the next smoke window's checklist (decision-018)
 - [x] #2 Documentation updated where relevant (docs/conventions, design spec, decision records)
 - [x] #3 Self-reviewed: no regressions; load wall, ALC unloadability and SDK compatibility considered
 - [x] #4 Learning capture: admission test applied (CLAUDE.md, Recording Learnings); deferred scope logged in a milestone
@@ -57,6 +57,8 @@ A review of the agent harness found that its files disagree with each other and 
 Checked on 2026-12-27: 2.1.0's overview and task list on a clone changed no file; the Edit tool was refused on a task file while the CLI still edited it; every skill, agent and rule header parses; AGENTS.md and CLAUDE.md are 199 lines together. Not run: anything on Windows or in Revit (no code changed; ci.yml changed in comments only), and the reworded skills on a real task. The harness edits are the owner's to merge (decision-035).
 
 Independent review of PR #139 (three reviewers, each checked by a second agent): ten findings, all confirmed and fixed. One was important: PlanExecute's blocker row quoted one stop-list item instead of pointing at the list.
+
+Merged by the owner as PR #139 on 2026-12-27. CI's matrix was green on the final commit 7fec0c9: 2375 headless tests on each of 2025, 2026 and 2027, none skipped, plus format, bundle, template, secret scan and docs.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

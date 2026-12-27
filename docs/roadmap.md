@@ -21,11 +21,13 @@ pwsh tools/roadmap-status.ps1                       # all of the below, plus unp
 backlog task list -s "In Progress" --plain          # current and paused work; pause comments say where to resume
 backlog task list --ready -m <milestone> --plain    # the next task: unblocked, lowest ordinal first
 backlog draft list --plain                          # discovered work waiting for triage
+backlog task list --needs-feedback                  # questions waiting for the owner
 ```
 
 `roadmap-status.ps1` is read-only. It shows the current phase (from this file's header), each In Progress task
-as active or paused (its latest comment), the next placed and ready tasks, the draft inbox, the unplaced
-tasks, the open `must-v1` tasks per milestone, and the drift measures since `-Since <date>`.
+as active or paused (its latest comment), the tasks waiting for the owner's answer, the next placed and ready
+tasks, the draft inbox, the unplaced tasks, the open `must-v1` tasks per milestone, and the drift measures since
+`-Since <date>`.
 
 ## Decisions
 

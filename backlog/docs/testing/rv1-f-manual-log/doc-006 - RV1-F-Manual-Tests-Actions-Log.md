@@ -1,13 +1,13 @@
 ---
+labels:
+  - route-to-v1
+  - testing
+  - manual-log
 id: doc-006
 title: RV1-F Manual Tests & Actions Log
 type: other
 created_date: 2026-07-05 09:55
 updated_date: '2026-11-08T13:11:00Z'
-tags:
-  - route-to-v1
-  - testing
-  - manual-log
 ---
 # RV1-F Manual Tests & Actions Log
 

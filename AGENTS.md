@@ -100,8 +100,10 @@ Before claiming any work complete: read the standard verification's result and e
 
 ## Task Management
 
-Backlog.md, CLI mode (block below). Track multi-step features, investigations and refactors; don't track
-quick fixes or questions. Project workflow: the `Radberi-BacklogMd` skill; the Definition of Done
+Backlog.md **2.1.0**, CLI mode (block below), pinned: `npm i -g backlog.md@2.1.0`. Try a newer version in a copy of the
+repository first: a major version may rewrite `backlog/` on its first read. Where the tool's guides and this project's
+rules differ, the project's win. Track multi-step features, investigations and refactors; don't track
+quick fixes or questions. Project workflow: the `Radberi-BacklogMd` skill (`.claude/skills/`); the Definition of Done
 items are project defaults in `backlog/config.yml`. **Every task belongs to a milestone**: a thread
 milestone for the current work, or one of the rolling milestones **`Bug Fixes`**, **`Mop-up`**,
 **`Ideas`**, which are drained, never archived.
@@ -140,25 +142,11 @@ Each governs its `paths:` frontmatter. **Read the matching one before editing** 
 `[StaFact]`. Check `testing.md` before adding a Revit type anywhere.
 
 <!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.57.4 -->
-<CRITICAL_INSTRUCTION>
+<!-- backlog.md-instructions-version: 2.0.0 -->
+## Backlog.md
 
-## Backlog.md Workflow
+This project uses Backlog.md for tasks (plans, acceptance criteria, Q&A), drafts, milestones, docs and project decisions.
 
-This project uses Backlog.md for task and project management.
-
-**At the beginning of each conversation in this project, run `backlog instructions overview` before answering or taking action. Re-read it only if you have not read it yet in the current conversation.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Before task lifecycle actions, read the matching detailed guide:
-- `backlog instructions task-creation` before creating or splitting tasks
-- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
-- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
+- `backlog agent-instructions` — Start here for Backlog work.
+- `backlog <command> --help` — Commands and options (record changes via CLI only).
 <!-- BACKLOG.MD GUIDELINES END -->
