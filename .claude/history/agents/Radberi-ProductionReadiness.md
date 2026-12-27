@@ -7,3 +7,11 @@
 - **Kept from the source:** the `SendMessage` tool and the "deliver the report as one message" section — without it a named background agent finishes its review with nobody to send it to (SpaceHub finding, inherited).
 - **Added:** a "manual Revit checks" section in the Pass 1 output, because much of RAD·kit's UI and hot-reload behaviour has no automated tier.
 - **Superseded entries:** —
+
+## One read-only pass · the simplification pass and its approval prompt removed
+- **Date / task:** 2026-12-27 · TASK-408
+- **Rule now:** the agent reviews once, changes no file, and ends with at most five simplifications. The orchestrator applies what it agrees with. It is given the task ID and the base branch, and its first check is whether the change is what was asked for.
+- **Why:** Pass 2 had the agent ask the user through `AskUserQuestion` and then edit files, while its caller also asked the user to confirm. Its file list used `git diff master` with an extension filter, so it compared against a local `master` that may be stale, and never showed Markdown or JSON changes. Nothing told it to compare the change with the acceptance criteria.
+- **Also:** `effort: high`, because a subagent otherwise runs at the session's effort. The load-wall row no longer names WPF, which loads headless under `[StaFact]` (TASK-197).
+- **Rejected:** removing the `SendMessage` section (still how a named background agent delivers its report).
+- **Superseded entries:** —

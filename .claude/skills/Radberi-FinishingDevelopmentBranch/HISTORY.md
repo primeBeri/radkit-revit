@@ -2,6 +2,11 @@
 
 Read on demand. See `.claude/history/README.md`.
 
+## Push, open the PR, merge on green · the five-option menu removed
+- **Date / task:** 2026-12-27 · TASK-408 (decision-035)
+- **Rule now:** SKILL.md › *3. Integrate*. The agent merges its own green, reviewed PR; the owner merges what `AGENTS.md` › *Who Decides* reserves.
+- **Why:** work reaches master through pull requests anyway, and the menu held up a finished branch until someone chose.
+
 ## Triage and scope check before the options
 - **Date / task:** 2026-12-06 · TASK-144
 - **Rule now:** SKILL.md › *2. Triage and scope check*. Triage the drafts the task produced, compare the changed files with the plan, and flag a phase gate that falls due. The PR body lists the drafts.

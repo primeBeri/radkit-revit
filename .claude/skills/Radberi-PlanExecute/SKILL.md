@@ -1,6 +1,6 @@
 ---
 name: Radberi-PlanExecute
-description: Use when executing an implementation plan produced by Radberi-PlanWrite, or when resuming plan execution after a break. Trigger when the user says "execute the plan", "start implementing", approves a plan, or references a previously written plan to begin work on.
+description: Use when executing an implementation plan produced by Radberi-PlanWrite, or when resuming plan execution after a break. Trigger when a plan is ready to start, the user says "execute the plan" or "start implementing", or references a previously written plan to begin work on.
 ---
 
 **After context compaction:** Re-read this skill AND `./spec-reviewer-prompt.md` before continuing.
@@ -32,9 +32,8 @@ Execute plan tasks sequentially, with proportionate verification per task and an
    └─ Commit when the check passes
 3. Completion (after all tasks)
    └─ Fast loop and the tiers the plan names (below); CI's matrix gates the PR
-   └─ End-of-plan review, scaled (below): agent Pass 1 or inline self-review
+   └─ End-of-plan review, scaled (below): the review agent or an inline self-review
    └─ Findings: evaluate → fix → re-review (same agent, via SendMessage)
-   └─ Pass 2: Code Simplification only above ~200 changed lines or on request
    └─ Invoke Radberi-FinishingDevelopmentBranch
 ```
 
@@ -81,12 +80,11 @@ After each task (or trivial batch), briefly report to the user what was complete
 
 | Plan | Review |
 |------|--------|
-| Has a **Complex** task, or more than three tasks | **Pass 1** by the `Radberi-ProductionReadiness` agent, given the files-changed list |
-| Three or fewer tasks, all Standard/Trivial | **Inline self-review**: read `git diff master` against the rule files the plan's tasks name, line by line; no agent |
+| Has a **Complex** task, or more than three tasks | The `Radberi-ProductionReadiness` agent, given the task ID and the base branch |
+| Three or fewer tasks, all Standard/Trivial | **Inline self-review**: read `git diff origin/master...HEAD` against the rule files the plan's tasks name, line by line; no agent |
 
-**Pass 2 (Code Simplification)** runs only when the diff exceeds about 200 changed lines
-(`git diff --shortstat master`) or the user asks for it: present the suggestions, the user confirms,
-then apply.
+The agent is read-only and reports once: findings, then at most five simplifications worth making now. Apply the
+ones you agree with yourself (`Radberi-CodeSimplification` holds the guardrails). There is no second pass.
 
 ## Handling Review Findings
 
@@ -94,7 +92,7 @@ Findings from Direction Checks, Production Readiness, or any reviewer are sugges
 
 1. **Verify it's technically correct for THIS codebase** (.NET 10 runtime with `LangVersion latest` — the Bootstrap compiles for .NET 8 on 2025/2026 — Revit 2025/2026/2027 API, collectible module ALCs — a reviewer may suggest .NET 9+ APIs or Revit calls that are invalid outside an API context) and doesn't break existing functionality or conflict with an agreed architectural decision (`docs/decisions/`).
 2. **YAGNI check:** when a reviewer suggests "implementing properly" or adding features, grep for actual usage first. Unused → propose removal instead.
-3. Fix what survives; push back on the rest with technical reasoning (reference working tests/code). If a disagreement is architectural, stop and discuss with the user.
+3. Fix what survives; push back on the rest with technical reasoning (reference working tests/code). A finding that contradicts a recorded decision goes to the owner; settle any other disagreement yourself and record why.
 4. Re-check with the same review agent; repeat until it passes.
 5. Summarise what was found, fixed, and deferred.
 
@@ -102,7 +100,7 @@ When feedback is correct, fix it and say "Fixed. [what changed]". If you pushed 
 
 ## Failure Handling
 
-**Task failure:** retry once with a targeted fix → if still failing, escalate to the user.
+**Task failure:** find the root cause and fix it. After three failed fixes in a row, stop and ask (`AGENTS.md` › *Testing*); unattended, record what was tried, pause the task and take the next ready one.
 
 ## Work Found Mid-Task (drift control)
 
@@ -111,8 +109,8 @@ to the task; the full protocol is `docs/roadmap.md` › *How the plan changes*.
 
 | The found work… | Do |
 |---|---|
-| **blocks this task's acceptance criteria** | In scope. `--append-plan` the step, do it, and name it in the final summary. Ask first if it materially changes the task's size or outcome |
-| **threatens the release**: data loss, a startup crash, a security or privacy leak, a Met criterion broken | Create a High `bug` in Bug Fixes with the evidence, tell the user now, and ask whether it interrupts. If it does, pause (below) |
+| **blocks this task's acceptance criteria** | In scope. `--append-plan` the step, do it, and name it in the final summary. Ask first only if it changes what RAD·kit does for its users |
+| **threatens the release**: data loss, a startup crash, a security or privacy leak, a Met criterion broken | Create a High `bug` in Bug Fixes with the evidence, tell the user now, and ask whether it interrupts. If it does, pause (below). Unattended: record the question on the bug, finish the current task, and put it first in the report |
 | **anything else**, including reviewer suggestions outside the task | `backlog draft create "<title>" -d "Found while: TASK-xxx. <evidence>"` (no milestone) and carry on. **Never fix it on this branch** |
 
 **Pausing:** the interrupted task stays In Progress with

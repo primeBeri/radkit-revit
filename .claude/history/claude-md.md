@@ -53,3 +53,11 @@
   csproj's, audit C-095), `huml.md`'s `..` claim (`Validate` rejects `.` and `..` since TASK-275), and the in-Revit
   rule's R25 `Assert.Ignore` text (gone).
 - **Superseded entries:** —
+
+## Who Decides · one stop-list, and the agent merges on green
+- **Date / task:** 2026-12-27 · TASK-408 (harness review; decision-035)
+- **Rule now:** `AGENTS.md` › *Who Decides*. The skills point there and state no approval of their own.
+- **Why:** the approval rules disagreed. PlanWrite and BacklogMd waited for the owner's approval of every plan, while 117 of 433 task records say the plan was self-approved; PlanWrite's usage-floor section told the agent to merge on green CI, while `AGENTS.md` and Finishing gave every merge to the owner; and `AGENTS.md` allowed three failed fixes where PlanExecute allowed one retry.
+- **Removed to stay in budget:** the repository line, the sample modules' naming exemption (it is also under *Coding Conventions*), the *Key libraries* bullet (`Directory.Packages.props` shows the pins), the module-config bullet (merged into the HUML convention), the note that hosted CI "is possible" (CI has run hosted since TASK-090), and `CLAUDE.md`'s pointer to SpaceHub-Plan, where the skills came from.
+- **Rejected:** a list of approvals per skill (that is how they came to disagree); the agent editing the harness without approval (it would be changing its own limits).
+- **Superseded entries:** *Owner delegation* above, for merges and for "whether a fix is in v1": a found defect now has to pass decision-035's filter.
