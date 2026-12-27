@@ -28,7 +28,7 @@ internal sealed class ModuleSettingsStore
 
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    // How long a read or the move waits out another Revit session holding the file: about two seconds.
+    // How long a read or the move waits out another program or Revit session holding the file: about two seconds.
     private const int BusyAttempts = 20;
     private static readonly TimeSpan BusyRetryDelay = TimeSpan.FromMilliseconds(100);
 
@@ -54,7 +54,8 @@ internal sealed class ModuleSettingsStore
         string text;
         try
         {
-            text = ReadText();
+            // Waits out a virus scan or a sync client: defaults given here replace the user's values at the next save.
+            text = WhileTheFileIsBusy(ReadText);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
@@ -222,8 +223,8 @@ internal sealed class ModuleSettingsStore
         });
 
     /// <summary>
-    /// Runs <paramref name="action"/>, retrying while another Revit session holds the file (about two seconds at
-    /// most), then lets the failure out.
+    /// Runs <paramref name="action"/>, retrying while another program or Revit session holds the file (about two
+    /// seconds at most), then lets the failure out.
     /// </summary>
     private static TResult WhileTheFileIsBusy<TResult>(Func<TResult> action)
     {
