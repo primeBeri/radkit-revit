@@ -85,6 +85,8 @@ public sealed class RoomSyncModule : IRadKitModule
   `IOException`, or `UnauthorizedAccessException` when the folder may not be written.
 - **`GetSettings` never fails the module:**
   - with no file, it returns the defaults;
+  - while another program holds the file, such as a virus scan or a sync client, it waits, on the calling thread, up
+    to about two seconds. If it still cannot read the file, it returns the defaults with a warning;
   - if the file is empty or can't be parsed, it returns the defaults with a warning. An unparseable file is first
     copied to `settings.huml.unreadable-{time}` beside it, named in the warning, because the next save replaces it;
   - a value that can't be set keeps that property's default, with a warning naming its key. That covers a value of

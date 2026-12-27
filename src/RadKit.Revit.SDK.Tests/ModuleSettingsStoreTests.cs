@@ -655,6 +655,38 @@ public sealed class ModuleSettingsStoreTests : IDisposable
         Assert.Contains("added-in-a-later-version: true", File.ReadAllText(FilePath));
     }
 
+    [Fact]
+    public async Task ALoad_WaitsForAFileAnotherProgramHolds_RatherThanGivingTheDefaults()
+    {
+        // TASK-401: a virus scan or a sync client can hold the file for a moment. Defaults given then would replace the
+        // user's values at the module's next save.
+        var cancel = TestContext.Current.CancellationToken;
+        Store().Save(new Window { Width = 2 });
+        await using var holder = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        var starting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var load = Task.Run(() =>
+        {
+            starting.SetResult();
+            return Store().Load<Window>();
+        }, cancel);
+        await starting.Task.WaitAsync(TimeSpan.FromSeconds(10), cancel);
+        await Task.Delay(150, cancel);
+        await holder.DisposeAsync();
+
+        Assert.Equal(2, (await load.WaitAsync(TimeSpan.FromSeconds(10), cancel)).Width);
+        AssertNoWarnings();
+    }
+
+    [Fact]
+    public void ALoad_OfAFileHeldThroughout_GivesTheDefaults_WithAWarning()
+    {
+        Store().Save(new Window { Width = 2 });
+        using var holder = new FileStream(FilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        Assert.Equal(800, Store().Load<Window>().Width);
+        AssertWarnedWith(FilePath);
+    }
+
     public sealed class NothingToSave
     {
         public List<string> Recent { get; } = new();
